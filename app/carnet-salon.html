@@ -76,7 +76,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn[data-armed]{background:#b3261e;color:#fff;border-color:transparent}
 .btn:disabled{opacity:.6}
 .fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--act);color:#fff;border:0;border-radius:999px;height:52px;padding:0 22px;font-weight:700;font-size:16px;box-shadow:0 6px 18px rgba(60,10,45,.28)}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .tabs button{background:none;border:0;color:var(--mute);font-size:13px;font-weight:600;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:60px}
 .tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-current=page]{color:var(--pink)}
@@ -148,6 +148,36 @@ dialog::backdrop{background:rgba(25,8,20,.5)}
 .hist div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .hist .dt{white-space:nowrap;color:var(--mute);font-size:14px}
 .toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:15px;z-index:20;max-width:calc(100% - 32px)}
+/* network screens */
+.filt{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.3fr);gap:8px;margin-top:12px}
+.filt input,.filt select{min-height:46px}
+@media(max-width:600px){.filt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filt input[type=search]{grid-column:1/-1}}
+.seg2{display:inline-grid;grid-auto-flow:column;gap:2px;padding:3px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-top:14px}
+.seg2 button{border:0;background:none;border-radius:9px;padding:8px 14px;font-weight:600;font-size:15px;color:var(--mute);min-height:40px}
+.seg2 button[aria-pressed=true]{background:var(--act);color:#fff}
+.art{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px}
+.art img,.art .noimg{width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--line);display:grid;place-items:center}
+.art b{display:block;font-weight:650;line-height:1.25}
+.art .pr{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.btn.wa{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#1f8f4e;color:#fff;border-color:transparent;min-height:40px;padding:0 14px;font-size:14px}
+.lnk{background:none;border:0;padding:0;color:var(--pink);font-size:14px;text-align:left;text-decoration:underline;font-weight:600;display:block;margin-top:3px}
+p .lnk{display:inline;margin:0}
+.stat{border-radius:14px;padding:14px 16px;margin-top:14px;border:1.5px solid var(--line);background:var(--card)}
+.stat b{display:block;font-size:18px}
+.stat.ok{border-color:#5fb684}
+.stat.wait{border-color:#d9a441}
+.stat.ko{border-color:#d9776d}
+.dem{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px}
+.dem .btns{margin-top:10px;align-items:center}
+.dh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.stn{font-size:13px;font-weight:700;white-space:nowrap}
+.st-nouvelle{color:var(--cu)}
+.st-acceptee{color:var(--ok)}
+.st-refusee,.st-annulee{color:var(--mute)}
+.choix{display:grid;gap:12px;margin-top:14px}
+.choix button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.choix b{display:block;font-size:18px}
+.chip input{margin:0;accent-color:var(--act)}
 @media(min-width:900px){.list .row{grid-template-columns:80px minmax(0,1fr)}.nowl{padding-left:90px}}
 @media(prefers-reduced-motion:no-preference){.rib .sg{transition:width .3s,left .3s}}
 </style>
@@ -374,9 +404,12 @@ function render(){
   const app=g('app');
   if(st.mode==='locked'){app.innerHTML=head('Carnet privé','Ce carnet est réservé au salon. Demandez à la personne qui l’a créé un accès Éditeur.');g('fab').hidden=true;document.querySelector('.tabs').hidden=true;return}
   const ae=document.activeElement,fid=ae&&ae.id&&app.contains(ae)?ae.id:null,pos=fid&&ae.selectionStart!=null?ae.selectionStart:null,sy=window.scrollY;
-  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===st.tab?'page':'false'));
-  app.innerHTML=st.tab==='agenda'?vAgenda():st.tab==='clients'?vClients():st.tab==='caisse'?vCaisse():vTarifs();
-  g('fab').hidden=!(st.tab==='agenda'||st.tab==='clients');g('fab').textContent=st.tab==='clients'?'+ Nouvelle fiche':'+ Rendez-vous';
+  drawTabs();
+  const V={agenda:vAgenda,clients:vClients,caisse:vCaisse,tarifs:vTarifs,reseau:vReseau,boutique:vBoutique,catalogue:vCatalogue,compte:vCompte,salons:vSalons,achats:vAchats,demandes:vMesDemandes,admin:vAdmin,bienvenue:vBienvenue,
+    annuaire:()=>page(bandN('Annuaire','Les boutiques de mèches et de produits du réseau'),vAnnuaire('boutiques'))};
+  app.innerHTML=(V[st.tab]||vAgenda)();
+  const fl=st.tab==='clients'?'+ Nouvelle fiche':st.tab==='agenda'?'+ Rendez-vous':st.tab==='catalogue'&&st.nd.maboutique&&!st.nd.maboutique.erreur?'+ Article':'';
+  g('fab').hidden=!fl;g('fab').textContent=fl;
   if(fid){const e=g(fid);if(e){e.focus();try{if(pos!=null)e.setSelectionRange(pos,pos)}catch(_){}}}
   if(Math.abs(window.scrollY-sy)>2)window.scrollTo(0,sy);
 }
@@ -514,8 +547,8 @@ async function unDemo(){const L=[...Object.entries(st.clients).filter(([,c])=>c.
   for(let i=0;i<L.length;i+=6)await Promise.all(L.slice(i,i+6).map(j=>rm(...j)));toast('Exemples retirés')}
 
 /* ---------- events ---------- */
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;st.tab=b.dataset.tab;if(st.tab==='caisse')st.cday=today();render();window.scrollTo(0,0)});
-g('fab').addEventListener('click',()=>st.tab==='clients'?sheetCl(null):sheetRdv());
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;st.tab=b.dataset.tab;st.nd={};if(st.tab==='caisse')st.cday=today();render();window.scrollTo(0,0)});
+g('fab').addEventListener('click',()=>st.tab==='clients'?sheetCl(null):st.tab==='catalogue'?sheetArticle(null):sheetRdv());
 g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-day],[data-rv],[data-free],[data-cl],[data-sv],[data-act],[data-per]');if(!t)return;const D=t.dataset;
   if(D.day){st.day=D.day;render()}
   else if(D.rv)sheetRv(D.rv);
@@ -544,11 +577,285 @@ if(st.native&&CAP&&CAP.App)CAP.App.addListener('backButton',()=>{if(dlg.open)clo
 g('app').addEventListener('click',e=>{if(e.target.id==='jump'){try{e.target.showPicker()}catch(_){}}});
 setInterval(()=>{if(st.tab==='agenda'&&st.day===today()&&!dlg.open)render()},60000);
 
+/* ---------- network: salons, hair-extension and product sellers, clients ---------- */
+/* Off inside Claude (the page keeps its own online data there); on in the web app and the phone apps.
+   The server address comes from the build (window.CARNET_API); ?api= only accepts a local test server. */
+const API=(()=>{if(window.claude)return '';let a=window.CARNET_API||'';try{const q=new URLSearchParams(location.search).get('api');if(q&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q))a=q}catch(e){}return a.replace(/\/$/,'')})();
+const NS='carnet-session',NA='carnet-admin',NP='carnet-profil';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+st.net=(()=>{try{return JSON.parse(lsGet(NS)||'null')||{}}catch(e){return {}}})();
+st.nd={};st.ld={};st.f={q:'',ville:'',type:'',cat:'',vue:''};st.sub='fournisseurs';
+const role=()=>API&&st.net.compte?st.net.compte.role:'salon';
+const saveNet=()=>lsSet(NS,st.net.jeton?JSON.stringify(st.net):null);
+const qs=o=>Object.entries(o).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
+const fmt=(n,d)=>{n=+n||0;try{return new Intl.NumberFormat('fr-FR',{style:'currency',currency:d||st.set.devise,minimumFractionDigits:0,maximumFractionDigits:n%1?2:0}).format(n)}catch(e){return n+' '+(d||'')}};
+const netPays=()=>(st.net.compte&&st.net.compte.pays)||st.set.pays;
+const CATN={meches:'Mèches',perruques:'Perruques',soins:'Soins',coloration:'Coloration',accessoires:'Accessoires',autres:'Autres'};
+const STN={nouvelle:'En attente',acceptee:'Acceptée',refusee:'Refusée',annulee:'Annulée'};
+const LOADING='<p class="load">Chargement… Au premier appel, le serveur peut mettre jusqu’à une minute à se réveiller.</p>';
+const errBox=v=>v&&v.erreur?`<p class="empty">${esc(v.erreur)}</p>`:'';
+const waLink=(num,msg)=>'https://wa.me/'+String(num||'').replace(/\D/g,'')+'?text='+encodeURIComponent(msg);
+const waBtn=(num,msg,label='WhatsApp')=>num?`<a class="btn wa" href="${esc(waLink(num,msg))}" target="_blank" rel="noopener">${label}</a>`:'';
+const telLine=num=>num?`<p class="meta">${esc(num)} · <a href="tel:${esc(String(num).replace(/[^\d+]/g,''))}" style="color:var(--pink)">Appeler</a></p>`:'';
+
+async function api(path,{method='GET',body,auth=true,admin=false}={}){
+  const h={Accept:'application/json'};if(body)h['Content-Type']='application/json';
+  if(admin)h.Authorization='Bearer '+(lsGet(NA)||'');else if(auth&&st.net.jeton)h.Authorization='Bearer '+st.net.jeton;
+  let r;try{r=await fetch(API+path,{method,headers:h,body:body?JSON.stringify(body):undefined})}
+  catch(e){throw new Error('Serveur injoignable. Vérifiez la connexion Internet, puis réessayez.')}
+  if(r.status===401&&!admin&&auth&&st.net.jeton){st.net={};saveNet();drawTabs()}
+  if(!r.ok){let m='Erreur '+r.status;try{const j=await r.json();m=typeof j.detail==='string'?j.detail:(j.detail&&j.detail[0]&&j.detail[0].msg)||m}catch(e){}throw new Error(m)}
+  return r.status===204?null:r.json()}
+/* each list is fetched once, then kept until a tab change or an action asks for a fresh copy */
+function need(k,fn){if(k in st.nd)return st.nd[k];if(!st.ld[k]){st.ld[k]=1;fn().then(v=>{st.nd[k]=v}).catch(e=>{st.nd[k]={erreur:e.message}}).finally(()=>{delete st.ld[k];render()})}return undefined}
+const refresh=(...ks)=>{ks.forEach(k=>{Object.keys(st.nd).forEach(x=>{if(x===k||x.startsWith(k+'?'))delete st.nd[x]})});render()};
+
+const ICON={agenda:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',euro:'<path d="M17.5 6.5a7 7 0 1 0 0 11M4 10h9.5M4 14h9.5"/>',scissors:'<circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.6 8.6 20 18M8.6 15.4 20 6"/>',net:'<circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.2 10.8 16.8 6.2M7.2 13.2l9.6 4.6"/>',shop:'<path d="M4 9h16l-1.2-5H5.2L4 9zM5 9v11h14V9M9.5 20v-6h5v6"/>',tag:'<path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.5"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'};
+function tabsFor(){const r=role();
+  if(r==='vendeur')return [['boutique','Boutique','shop'],['catalogue','Catalogue','tag'],['annuaire','Annuaire','net'],['compte','Compte','person']];
+  if(r==='cliente')return [['salons','Salons','scissors'],['achats','Mèches','tag'],['demandes','Demandes','list'],['compte','Compte','person']];
+  const t=[['agenda','Agenda','agenda'],['clients','Clientèle','person'],['caisse','Caisse','euro'],['tarifs','Tarifs','scissors']];if(API)t.splice(3,0,['reseau','Réseau','net']);return t}
+function drawTabs(){const T=tabsFor(),nav=document.querySelector('.tabs'),sig=T.map(t=>t[0]).join();
+  if(nav.dataset.sig!==sig){nav.dataset.sig=sig;nav.style.setProperty('--n',T.length);nav.innerHTML=T.map(([k,l,i])=>`<button data-tab="${k}" type="button"><svg viewBox="0 0 24 24">${ICON[i]}</svg>${l}</button>`).join('')}
+  if(!['admin','bienvenue'].includes(st.tab)&&!T.some(t=>t[0]===st.tab))st.tab=T[0][0];
+  nav.hidden=st.tab==='bienvenue';nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===st.tab?'page':'false'))}
+const bandN=(title,sub,below='',extra='')=>`<header class="band g"><div class="wrap"><div class="top"><p class="sal">${esc(role()==='salon'?st.set.name:(st.net.compte?st.net.compte.nom:'Carnet du salon'))}</p>${extra}</div><h1 class="d">${title}</h1>${sub?`<p class="sum">${sub}</p>`:''}${below}</div></header>`;
+const page=(band,body)=>band+noteHTML()+`<section class="g"><div class="wrap list">${body}</div></section>`;
+const segBand=(cur,opts,attr)=>`<div class="seg3" role="group" style="margin-top:14px">${opts.map(([k,l])=>`<button type="button" data-n="${attr}" data-v="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div>`;
+
+/* ---- first launch: who is using the app ---- */
+function vBienvenue(){
+  const c=(k,t,d,cat)=>`<button type="button" data-n="profil" data-v="${k}">${tress([{c:cat}],44)}<span><b>${t}</b><span class="sv">${d}</span></span></button>`;
+  return `<header class="band g"><div class="wrap"><h1 class="d" style="margin-top:28px">Bienvenue</h1><p class="sum">Le carnet des salons de coiffure, relié aux vendeurs de mèches et de produits, et aux clientes.</p></div></header>
+  <section class="g"><div class="wrap list"><h2 style="font:400 28px/1.1 'Instrument Serif',Georgia,serif;margin:18px 0 0">Vous êtes…</h2><div class="choix">
+  ${c('salon','Un salon ou une coiffeuse','Agenda, fiches clients, caisse, fournisseurs et demandes de rendez-vous.','coupe')}
+  ${c('vendeur','Un vendeur de mèches ou de produits','Votre boutique et votre catalogue visibles par les salons et les clientes.','meches')}
+  ${c('cliente','Une cliente','Trouver un salon, demander un rendez-vous, savoir où acheter ses mèches.','tresses')}
+  </div><p class="small" style="margin-top:16px">Déjà un compte ? <button type="button" class="lnk" data-n="login">Se connecter</button></p></div></section>`}
+
+/* ---- sign up / log in ---- */
+function sheetAuth(mode='signup',r='salon'){
+  const paysOpt=sel=>PAYSDATA.pays.map(p=>`<option value="${p.code}"${p.code===sel?' selected':''}>${esc(p.nom)}${p.indicatif?' (+'+p.indicatif+')':''}</option>`).join('');
+  const RL={salon:'Salon / coiffeuse',vendeur:'Vendeur de mèches ou de produits',cliente:'Cliente'};
+  openSheet(shh(mode==='signup'?'Créer un compte':'Se connecter')+`<div class="seg2" role="group">${[['signup','Créer un compte'],['login','Se connecter']].map(([k,l])=>`<button type="button" data-m="${k}" aria-pressed="${mode===k}">${l}</button>`).join('')}</div>
+  <form id="fau" autocomplete="on">${mode==='signup'?`<fieldset class="fl"><legend>Je suis</legend><div class="chips">${Object.entries(RL).map(([k,l])=>`<label class="chip"><input type="radio" name="au-r" value="${k}"${k===r?' checked':''}> ${l}</label>`).join('')}</div></fieldset>
+  <div class="fl"><label for="au-n">Nom (du salon, de la boutique ou le vôtre)</label><input id="au-n" required autocomplete="name"></div>`:''}
+  <div class="two"><div class="fl"><label for="au-p">Pays</label><select id="au-p">${paysOpt(netPays())}</select></div><div class="fl"><label for="au-t">Téléphone</label><input id="au-t" type="tel" inputmode="tel" required autocomplete="tel" placeholder="07 00 00 00 00"></div></div>
+  ${mode==='signup'?`<div class="two"><div class="fl"><label for="au-v">Ville</label><input id="au-v" required></div><div class="fl"><label for="au-q">Quartier</label><input id="au-q"></div></div>`:''}
+  <div class="fl"><label for="au-m">Mot de passe${mode==='signup'?' (6 caractères minimum)':''}</label><input id="au-m" type="password" required minlength="${mode==='signup'?6:1}" autocomplete="${mode==='signup'?'new-password':'current-password'}"></div>
+  <p class="warn" id="au-e" hidden></p><div class="fl"><button class="btn p wide" type="submit">${mode==='signup'?'Créer mon compte':'Me connecter'}</button></div></form>`,
+  e=>{const b=e.target.closest('[data-m]');if(b)sheetAuth(b.dataset.m,(document.querySelector('[name=au-r]:checked')||{}).value||r)});
+  g('fau').addEventListener('submit',async e=>{e.preventDefault();const btn=e.target.querySelector('[type=submit]'),err=g('au-e');btn.disabled=true;err.hidden=true;
+    const body=mode==='signup'?{role:document.querySelector('[name=au-r]:checked').value,nom:g('au-n').value,telephone:g('au-t').value,mot_de_passe:g('au-m').value,pays:g('au-p').value,ville:g('au-v').value,quartier:g('au-q').value}
+      :{telephone:g('au-t').value,pays:g('au-p').value,mot_de_passe:g('au-m').value};
+    try{const r=await api('/api/comptes/'+(mode==='signup'?'inscription':'connexion'),{method:'POST',body,auth:false});
+      st.net={jeton:r.jeton,compte:r.compte};saveNet();lsSet(NP,r.compte.role);st.nd={};
+      /* a salon's account also names the salon and sets its country, unless the salon already chose them */
+      if(r.compte.role==='salon'&&st.mode==='local'&&(!st.set.paysOk||st.set.name==='Mon salon'))put('settings','main',{...strip(st.set),name:st.set.name==='Mon salon'?r.compte.nom:st.set.name,...(st.set.paysOk?{}:{pays:r.compte.pays,devise:PAYS[r.compte.pays].devise,paysOk:true})});
+      closeSheet();st.tab=r.compte.role==='salon'?'reseau':r.compte.role==='vendeur'?'boutique':'salons';render();window.scrollTo(0,0);
+      toast(mode==='signup'?'Compte créé':'Connecté : '+r.compte.nom)}
+    catch(x){err.textContent=x.message;err.hidden=false;btn.disabled=false}});
+}
+function logout(){api('/api/comptes/deconnexion',{method:'POST'}).catch(()=>{});st.net={};saveNet();lsSet(NP,null);st.nd={};st.tab='agenda';render();toast('Déconnecté')}
+
+/* ---- directory of sellers and their items (salons, clients and sellers all use it) ---- */
+function artCard(a,b){b=b||a.boutique||{};const msg=`Bonjour ${b.nom||''}, je vous contacte depuis Carnet du salon. Avez-vous : ${a.nom}${a.couleur?', couleur '+a.couleur:''}${a.longueur?', '+a.longueur:''} à ${fmt(a.prix,a.devise)} ?`;
+  return `<div class="art">${a.photo?`<img src="${esc(API)}/api/articles/${+a.id}/photo" alt="" loading="lazy">`:`<span class="noimg">${tress([{c:a.categorie==='meches'||a.categorie==='perruques'?'meches':'soin'}],34)}</span>`}
+  <div><b>${esc(a.nom)}</b><span class="sv">${esc([CATN[a.categorie],a.marque,a.couleur&&'couleur '+a.couleur,a.longueur].filter(Boolean).join(' · '))}</span>${a.boutique?`<button type="button" class="lnk" data-n="shop" data-id="${+b.id}">${esc(b.nom)}${b.quartier||b.ville?' · '+esc([b.quartier,b.ville].filter(Boolean).join(', ')):''}</button>`:''}</div>
+  <div class="pr">${fmt(a.prix,a.devise)}${a.disponible?'':'<em>Épuisé</em>'}${a.disponible?waBtn(b.whatsapp,msg):''}</div></div>`}
+function shopCard(b){const t=b.types.map(x=>x==='meches'?'Mèches':'Produits').join(' et ');
+  return `<button class="cl" type="button" data-n="shop" data-id="${+b.id}"><span class="av" style="background:${col(b.types.includes('meches')?'meches':'soin')}">${esc(initials(b.nom))}</span><span><b>${esc(b.nom)}</b><span class="sv">${esc([t,[b.quartier,b.ville].filter(Boolean).join(', '),b.livraison?'livraison':''].filter(Boolean).join(' · '))}</span><span class="sv">${b.nb_articles} article${b.nb_articles>1?'s':''}</span></span><span class="chev">›</span></button>`}
+function vAnnuaire(defVue){const f=st.f,vue=f.vue||defVue,pays=netPays();
+  const seg=`<div class="seg2" role="group">${[['boutiques','Boutiques'],['articles','Articles']].map(([k,l])=>`<button type="button" data-n="vue" data-v="${k}" aria-pressed="${vue===k}">${l}</button>`).join('')}</div>`;
+  const third=vue==='articles'?`<select id="nc" aria-label="Catégorie"><option value="">Toutes catégories</option>${Object.entries(CATN).map(([k,l])=>`<option value="${k}"${f.cat===k?' selected':''}>${l}</option>`).join('')}</select>`
+    :`<select id="nt" aria-label="Type"><option value="">Mèches et produits</option><option value="meches"${f.type==='meches'?' selected':''}>Mèches</option><option value="produits"${f.type==='produits'?' selected':''}>Produits</option></select>`;
+  const filt=`<div class="filt"><input id="nq" type="search" placeholder="${vue==='articles'?'X-pression, 1B, perruque, défrisant…':'Nom de boutique ou quartier'}" value="${esc(f.q)}" aria-label="Rechercher"><input id="nv" placeholder="Ville" value="${esc(f.ville)}" aria-label="Ville">${third}</div>`;
+  let list;
+  if(vue==='articles'){const p=qs({pays,ville:f.ville,categorie:f.cat,q:f.q}),v=need('art?'+p,()=>api('/api/articles?'+p,{auth:false}));
+    list=v===undefined?LOADING:errBox(v)||(v.length?v.map(a=>artCard(a)).join(''):'<p class="empty">Aucun article trouvé dans ce pays. Essayez une autre recherche ou une autre ville.</p>')}
+  else{const p=qs({pays,ville:f.ville,type:f.type,q:f.q}),v=need('shops?'+p,()=>api('/api/boutiques?'+p,{auth:false}));
+    list=v===undefined?LOADING:errBox(v)||(v.length?v.map(shopCard).join(''):'<p class="empty">Aucune boutique inscrite ici pour l’instant.</p>')}
+  return seg+filt+`<p class="small">${esc((PAYS[pays]||PAYS.XX).nom)}</p><div id="nlist">${list}</div>`}
+async function sheetShop(id){let b;try{b=await api('/api/boutiques/'+id,{auth:false})}catch(e){toast(e.message);return}
+  const msg=`Bonjour ${b.nom}, je vous contacte depuis Carnet du salon.`;
+  openSheet(shh(esc(b.nom),esc([b.types.map(x=>x==='meches'?'Mèches':'Produits').join(' et '),[b.quartier,b.ville].filter(Boolean).join(', ')].join(' · ')))+
+   (b.description?`<p>${esc(b.description)}</p>`:'')+(b.adresse?`<p class="meta"><b>Adresse :</b> ${esc(b.adresse)}</p>`:'')+`<p class="meta">${b.livraison?'Livraison possible':'Pas de livraison : retrait en boutique'}</p>`+telLine(b.whatsapp)+
+   `<div class="btns" style="margin-top:12px">${waBtn(b.whatsapp,msg,'Écrire sur WhatsApp')}</div><h3 style="margin:20px 0 4px;font-size:17px">Catalogue (${b.articles.length})</h3>`+
+   (b.articles.length?b.articles.map(a=>artCard(a,b)).join(''):'<p class="small">Pas encore d’article.</p>'))}
+
+/* ---- salon: Réseau tab ---- */
+function vReseau(){const sub=st.sub,c=st.net.compte;let body='';
+  if(!c)body+=`<div class="onb"><h2>Rejoignez le réseau</h2><p>Trouvez vos fournisseurs de mèches et de produits, publiez la vitrine de votre salon et recevez les demandes de rendez-vous des clientes.</p><div class="btns"><button class="btn p" type="button" data-n="signup" data-role="salon">Créer le compte du salon</button><button class="btn" type="button" data-n="login">J’ai déjà un compte</button></div></div>`;
+  if(sub==='fournisseurs')body+=vAnnuaire('boutiques');
+  else if(!c)body+=`<p class="empty">Connectez-vous pour ${sub==='demandes'?'recevoir les demandes de rendez-vous':'publier la vitrine de votre salon'}.</p>`;
+  else body+=sub==='demandes'?vDemandesSalon():vVitrine();
+  if(c)body+=`<p class="small" style="margin-top:22px">Connecté : ${esc(c.nom)} · ${esc(c.telephone)} · <button type="button" class="lnk" data-n="logout">Se déconnecter</button></p>`;
+  body+=`<p class="small" style="margin-top:${c?6:22}px"><button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`;
+  return page(bandN('Réseau','Fournisseurs, vitrine du salon et demandes des clientes',segBand(sub,[['fournisseurs','Fournisseurs'],['demandes','Demandes'],['vitrine','Ma vitrine']],'sub')),body)}
+function vDemandesSalon(){const v=need('dem',()=>api('/api/mon-salon/demandes'));if(v===undefined)return LOADING;if(v.erreur)return errBox(v);
+  if(!v.length)return `<p class="empty">Aucune demande pour l’instant. Publiez la vitrine du salon pour que les clientes vous trouvent.</p>`;
+  const dans=new Set(allRdv().map(r=>r.demande).filter(Boolean));
+  return v.map(d=>`<div class="dem"><div class="dh"><b>${esc(d.cliente.nom)}</b><span class="stn st-${esc(d.statut)}">${STN[d.statut]||esc(d.statut)}</span></div>
+   <p class="meta">${esc(dlong(d.date))} à ${esc(d.heure)} · ${esc(d.prestation)}</p>${d.note?`<p class="meta">« ${esc(d.note)} »</p>`:''}${telLine(d.cliente.telephone)}
+   <div class="btns">${d.statut==='nouvelle'?`<button class="btn p" type="button" data-n="accepter" data-id="${+d.id}">Accepter</button><button class="btn" type="button" data-n="refuser" data-id="${+d.id}">Refuser</button>`:''}
+   ${d.statut==='acceptee'?(dans.has(d.id)?'<span class="small">Dans le carnet</span>':`<button class="btn" type="button" data-n="carnet" data-id="${+d.id}">Ajouter au carnet</button>`):''}
+   ${waBtn(d.cliente.telephone,`Bonjour ${d.cliente.nom}, ici ${st.set.name}, au sujet de votre demande du ${dlong(d.date)} à ${d.heure}.`)}</div></div>`).join('')}
+async function addToCarnet(d){if(allRdv().some(r=>r.demande===d.id))return;
+  let c=findClient(d.cliente.nom),cid=c?c.id:uid();if(!c&&!await put('clients',cid,{name:d.cliente.nom,phone:d.cliente.telephone,formula:'',notes:'',created:today()}))return;
+  const s=servList().find(x=>norm(x.n)===norm(d.prestation));
+  await put('rdv',uid(),{date:d.date,time:d.heure,dur:s?+s.d:60,price:s?+s.p:0,clientId:cid,clientName:d.cliente.nom,items:s?[{sid:s.id,n:s.n,c:s.c,p:+s.p,d:+s.d}]:[],note:[d.prestation&&!s?d.prestation:'',d.note].filter(Boolean).join(' · '),status:'prevu',pay:null,demande:d.id});
+  toast('Ajouté au carnet le '+dshort(d.date))}
+function vVitrine(){const v=need('vitrine',()=>api('/api/mon-salon'));if(v===undefined)return LOADING;if(v&&v.erreur)return errBox(v);
+  if(!v)return `<div class="stat wait"><b>Votre vitrine n’est pas encore publiée</b><p class="small">Elle montre aux clientes votre salon, votre quartier et vos tarifs (repris de l’onglet Tarifs), et leur permet de demander un rendez-vous.</p><div class="btns" style="margin-top:10px"><button class="btn p" type="button" data-n="vitrine">Publier ma vitrine</button></div></div>`;
+  return `<div class="stat ${v.visible?'ok':'ko'}"><b>${v.visible?'Vitrine en ligne':'Vitrine masquée'}</b><p class="small">${esc(v.nom)} · ${esc([v.quartier,v.ville].filter(Boolean).join(', '))} · ${v.prestations.length} prestations</p><div class="btns" style="margin-top:10px"><button class="btn p" type="button" data-n="vitrine">Mettre à jour (tarifs compris)</button></div></div>
+  <h3 style="margin:20px 0 4px;font-size:17px">Ce que voient les clientes</h3>${v.prestations.slice(0,8).map(p=>`<div class="its"><div>${tress([{c:p.c}],24)}<span>${esc(p.n)}</span><b>${fmt(p.p,v.devise)}</b></div></div>`).join('')}`}
+function sheetVitrine(){const v=(st.nd.vitrine&&!st.nd.vitrine.erreur&&st.nd.vitrine)||{},c=st.net.compte;
+  openSheet(shh('Ma vitrine','Visible par les clientes du réseau')+`<form id="fvi"><div class="fl"><label for="vi-n">Nom du salon</label><input id="vi-n" required value="${esc(v.nom||(st.set.name!=='Mon salon'?st.set.name:c.nom))}"></div>
+  <div class="fl"><label for="vi-d">Présentation</label><textarea id="vi-d" placeholder="Spécialités, ambiance, langues parlées…">${esc(v.description||'')}</textarea></div>
+  <div class="two"><div class="fl"><label for="vi-v">Ville</label><input id="vi-v" required value="${esc(v.ville||c.ville)}"></div><div class="fl"><label for="vi-q">Quartier</label><input id="vi-q" value="${esc(v.quartier||c.quartier||'')}"></div></div>
+  <div class="fl"><label for="vi-a">Adresse ou repère</label><input id="vi-a" value="${esc(v.adresse||'')}" placeholder="Ex. : en face de la pharmacie"></div>
+  <div class="two"><div class="fl"><label for="vi-w">WhatsApp</label><input id="vi-w" type="tel" value="${esc(v.whatsapp||c.telephone)}"></div><div class="fl"><label for="vi-h">Horaires</label><input id="vi-h" value="${esc(v.horaires||st.set.open+' – '+st.set.close)}"></div></div>
+  <label class="chip" style="margin-top:14px"><input type="checkbox" id="vi-x"${v.visible===false?'':' checked'}> Visible par les clientes</label>
+  <p class="small">${servList().length} prestations et leurs prix seront repris de l’onglet Tarifs.</p>
+  <div class="fl"><button class="btn p wide" type="submit">Publier</button></div></form>`);
+  g('fvi').addEventListener('submit',async e=>{e.preventDefault();e.target.querySelector('[type=submit]').disabled=true;
+    try{st.nd.vitrine=await api('/api/mon-salon',{method:'PUT',body:{nom:g('vi-n').value,description:g('vi-d').value,ville:g('vi-v').value,quartier:g('vi-q').value,adresse:g('vi-a').value,whatsapp:g('vi-w').value,horaires:g('vi-h').value,visible:g('vi-x').checked,pays:st.set.pays||c.pays,prestations:servList().map(s=>({n:s.n,p:+s.p||0,d:Math.max(5,+s.d||30),c:s.c||''}))}});
+      closeSheet();render();toast('Vitrine publiée')}catch(x){toast(x.message);e.target.querySelector('[type=submit]').disabled=false}})}
+
+/* ---- seller: shop, catalogue ---- */
+function shopStatus(b){const fin=b.abonnement_fin?parse(b.abonnement_fin).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
+  if(b.statut==='suspendue')return ['ko','Boutique suspendue','L’administration a suspendu votre boutique. Contactez-la pour en savoir plus.'];
+  if(b.visible)return ['ok','Visible dans l’annuaire',`Abonnement actif jusqu’au ${fin}.`];
+  if(b.statut==='active')return ['ko','Abonnement terminé',`Terminé le ${fin} : votre boutique n’est plus visible.`];
+  return ['wait','En attente d’activation','Votre boutique apparaîtra dans l’annuaire dès que l’abonnement sera activé.']}
+function vBoutique(){const b=need('maboutique',()=>api('/api/ma-boutique')),p=need('params',()=>api('/api/parametres',{auth:false}));let body;
+  if(b===undefined)body=LOADING;else if(b&&b.erreur)body=errBox(b);
+  else if(!b)body=`<div class="onb"><h2>Créez votre boutique</h2><p>Nom, quartier, WhatsApp, ce que vous vendez : les salons et les clientes vous trouveront dans l’annuaire.</p><div class="btns"><button class="btn p" type="button" data-n="fiche">Créer la fiche de la boutique</button></div></div>`;
+  else{const [k,t,d]=shopStatus(b);body=`<div class="stat ${k}"><b>${t}</b><p class="small">${esc(d)}</p></div>`+
+    (!b.visible&&p&&!p.erreur?`<div class="stat"><b>Abonnement</b><p class="small" style="white-space:pre-line">${esc(p.abonnement)}</p></div>`:'')+
+    `<div class="sec"><h2>${esc(b.nom)}</h2><p class="small" style="font-size:16px">${esc([b.types.map(x=>x==='meches'?'Mèches':'Produits').join(' et '),[b.quartier,b.ville].filter(Boolean).join(', '),b.livraison?'livraison':'retrait en boutique'].join(' · '))}</p>${b.description?`<p>${esc(b.description)}</p>`:''}<p class="small">WhatsApp : ${esc(b.whatsapp||'non renseigné')} · ${b.articles.length} article${b.articles.length>1?'s':''} au catalogue</p>
+    <div class="btns" style="margin-top:12px"><button class="btn" type="button" data-n="fiche">Modifier la fiche</button><button class="btn p" type="button" data-n="tab" data-v="catalogue">Voir le catalogue</button></div></div>`}
+  return page(bandN('Ma boutique','Votre vitrine auprès des salons et des clientes'),body)}
+function sheetFiche(){const b=(st.nd.maboutique&&!st.nd.maboutique.erreur&&st.nd.maboutique)||{},c=st.net.compte,T=b.types||['meches'];
+  openSheet(shh(b.id?'Fiche de la boutique':'Nouvelle boutique')+`<form id="ffi"><div class="fl"><label for="fi-n">Nom de la boutique</label><input id="fi-n" required value="${esc(b.nom||c.nom)}"></div>
+  <fieldset class="fl"><legend>Vous vendez</legend><div class="chips"><label class="chip"><input type="checkbox" id="fi-m"${T.includes('meches')?' checked':''}> Mèches et perruques</label><label class="chip"><input type="checkbox" id="fi-p"${T.includes('produits')?' checked':''}> Produits (soins, coloration…)</label></div></fieldset>
+  <div class="fl"><label for="fi-d">Présentation</label><textarea id="fi-d" placeholder="Marques, spécialités, prix de gros…">${esc(b.description||'')}</textarea></div>
+  <div class="two"><div class="fl"><label for="fi-v">Ville</label><input id="fi-v" required value="${esc(b.ville||c.ville)}"></div><div class="fl"><label for="fi-q">Quartier</label><input id="fi-q" value="${esc(b.quartier||c.quartier||'')}"></div></div>
+  <div class="fl"><label for="fi-a">Adresse ou repère</label><input id="fi-a" value="${esc(b.adresse||'')}" placeholder="Ex. : marché, allée 3"></div>
+  <div class="two"><div class="fl"><label for="fi-w">WhatsApp</label><input id="fi-w" type="tel" value="${esc(b.whatsapp||c.telephone)}"></div><div class="fl" style="align-self:end"><label class="chip"><input type="checkbox" id="fi-l"${b.livraison?' checked':''}> Livraison possible</label></div></div>
+  <div class="fl"><button class="btn p wide" type="submit">Enregistrer</button></div></form>`);
+  g('ffi').addEventListener('submit',async e=>{e.preventDefault();const types=[g('fi-m').checked&&'meches',g('fi-p').checked&&'produits'].filter(Boolean);if(!types.length){toast('Cochez ce que vous vendez');return}
+    try{await api('/api/ma-boutique',{method:'PUT',body:{nom:g('fi-n').value,types,description:g('fi-d').value,ville:g('fi-v').value,quartier:g('fi-q').value,adresse:g('fi-a').value,whatsapp:g('fi-w').value,livraison:g('fi-l').checked,pays:b.pays||c.pays}});
+      closeSheet();refresh('maboutique');toast('Fiche enregistrée')}catch(x){toast(x.message)}})}
+function vCatalogue(){const b=need('maboutique',()=>api('/api/ma-boutique'));let body;
+  if(b===undefined)body=LOADING;else if(b&&b.erreur)body=errBox(b);
+  else if(!b)body=`<p class="empty">Créez d’abord la fiche de votre boutique.</p><div class="btns"><button class="btn p" type="button" data-n="fiche">Créer la fiche</button></div>`;
+  else body=(b.articles.length?b.articles.map(a=>`<button class="art" type="button" data-n="article" data-id="${+a.id}" style="width:100%;text-align:left">${a.photo?`<img src="${esc(API)}/api/articles/${+a.id}/photo?v=${encodeURIComponent(a.maj_le||'')}" alt="" loading="lazy">`:`<span class="noimg">${tress([{c:'meches'}],34)}</span>`}<span><b>${esc(a.nom)}</b><span class="sv">${esc([CATN[a.categorie],a.marque,a.couleur&&'couleur '+a.couleur,a.longueur].filter(Boolean).join(' · '))}</span></span><span class="pr">${fmt(a.prix,a.devise)}<em>${a.disponible?'En stock':'Épuisé'}</em></span></button>`).join('')
+    :'<p class="empty">Ajoutez vos mèches et produits : nom, couleur, longueur, prix et une photo.</p>');
+  return page(bandN('Catalogue',b&&b.articles?`${b.articles.length} article${b.articles.length>1?'s':''}`:''),body)}
+function resizePhoto(file){return new Promise((ok,ko)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const m=900,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);let q=.8,d=c.toDataURL('image/jpeg',q);while(d.length>380000&&q>.3){q-=.15;d=c.toDataURL('image/jpeg',q)}ok(d)};img.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('Image illisible'))};img.src=u})}
+function sheetArticle(id){const b=st.nd.maboutique;if(!b||b.erreur){toast('Créez d’abord la fiche de votre boutique');return}
+  const a=id?b.articles.find(x=>x.id===id):{nom:'',categorie:'meches',marque:'',couleur:'',longueur:'',prix:'',disponible:true,photo:false};if(!a)return;let photo=null,retirer=false;
+  openSheet(shh(id?'Modifier l’article':'Nouvel article')+`<form id="far"><div class="fl"><label for="ar-n">Nom</label><input id="ar-n" required value="${esc(a.nom)}" placeholder="Ex. : X-pression 3X pré-étirée"></div>
+  <div class="two"><div class="fl"><label for="ar-c">Catégorie</label><select id="ar-c">${Object.entries(CATN).map(([k,l])=>`<option value="${k}"${a.categorie===k?' selected':''}>${l}</option>`).join('')}</select></div><div class="fl"><label for="ar-m">Marque</label><input id="ar-m" value="${esc(a.marque)}"></div></div>
+  <div class="two"><div class="fl"><label for="ar-co">Couleur</label><input id="ar-co" value="${esc(a.couleur)}" placeholder="1B, 27, 613…"></div><div class="fl"><label for="ar-l">Longueur / taille</label><input id="ar-l" value="${esc(a.longueur)}" placeholder="24 pouces, 250 ml…"></div></div>
+  <div class="two"><div class="fl"><label for="ar-p">Prix (${esc(devName(b.devise))})</label><input id="ar-p" type="number" min="0" step="any" inputmode="decimal" required value="${a.prix===''?'':+a.prix}"></div><div class="fl" style="align-self:end"><label class="chip"><input type="checkbox" id="ar-d"${a.disponible?' checked':''}> En stock</label></div></div>
+  <div class="fl"><label for="ar-f">Photo</label><input id="ar-f" type="file" accept="image/*"><small class="hint" id="ar-fh">${a.photo?'Une photo est déjà enregistrée.':''}</small>${a.photo?'<button type="button" class="lnk" data-a="nophoto">Retirer la photo</button>':''}</div>
+  <div class="fl"><button class="btn p wide" type="submit">Enregistrer</button></div></form>${id?'<div class="acts"><button class="btn dg" type="button" data-a="del">Supprimer l’article</button></div>':''}`,
+  async e=>{const t=e.target.closest('[data-a]');if(!t)return;if(t.dataset.a==='nophoto'){retirer=true;photo=null;g('ar-fh').textContent='La photo sera retirée.'}
+    else if(t.dataset.a==='del'&&arm(t)){try{await api('/api/ma-boutique/articles/'+id,{method:'DELETE'});closeSheet();refresh('maboutique');toast('Article supprimé')}catch(x){toast(x.message)}}});
+  g('ar-f').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;g('ar-fh').textContent='Préparation de la photo…';try{photo=await resizePhoto(f);retirer=false;g('ar-fh').textContent='Photo prête ('+Math.round(photo.length*3/4/1024)+' Ko).'}catch(x){g('ar-fh').textContent=x.message}});
+  g('far').addEventListener('submit',async e=>{e.preventDefault();const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
+    const body={nom:g('ar-n').value,categorie:g('ar-c').value,marque:g('ar-m').value,couleur:g('ar-co').value,longueur:g('ar-l').value,prix:+g('ar-p').value||0,disponible:g('ar-d').checked,photo};
+    try{if(id)await api('/api/ma-boutique/articles/'+id+(photo||retirer?'':'?garder_photo=true'),{method:'PUT',body});else await api('/api/ma-boutique/articles',{method:'POST',body});
+      closeSheet();refresh('maboutique');toast('Article enregistré')}catch(x){toast(x.message);btn.disabled=false}})}
+
+/* ---- client: salons, buying hair, requests ---- */
+function vSalons(){const f=st.f,pays=netPays(),p=qs({pays,ville:f.ville,q:f.q}),v=need('salons?'+p,()=>api('/api/salons?'+p,{auth:false}));
+  const list=v===undefined?LOADING:errBox(v)||(v.length?v.map(s=>`<button class="cl" type="button" data-n="salon" data-id="${+s.id}"><span class="av" style="background:${col((s.prestations[0]||{}).c||'coupe')}">${esc(initials(s.nom))}</span><span><b>${esc(s.nom)}</b><span class="sv">${esc([[s.quartier,s.ville].filter(Boolean).join(', '),s.horaires].filter(Boolean).join(' · '))}</span><span class="sv">${esc(s.prestations.slice(0,3).map(x=>x.n).join(', '))}</span></span><span class="chev">›</span></button>`).join(''):'<p class="empty">Aucun salon trouvé. Essayez une autre ville ou une autre recherche.</p>');
+  return page(bandN('Salons','Trouvez un salon et demandez un rendez-vous'),`<div class="filt"><input id="nq" type="search" placeholder="Salon, quartier ou coiffure (knotless, tissage…)" value="${esc(f.q)}" aria-label="Rechercher"><input id="nv" placeholder="Ville" value="${esc(f.ville)}" aria-label="Ville"></div><p class="small">${esc((PAYS[pays]||PAYS.XX).nom)}</p>${list}`)}
+async function sheetSalon(id){let s;try{s=await api('/api/salons/'+id,{auth:false})}catch(e){toast(e.message);return}
+  const c=st.net.compte,demain=add(today(),1);
+  openSheet(shh(esc(s.nom),esc([[s.quartier,s.ville].filter(Boolean).join(', '),s.horaires].filter(Boolean).join(' · ')))+(s.description?`<p>${esc(s.description)}</p>`:'')+(s.adresse?`<p class="meta"><b>Adresse :</b> ${esc(s.adresse)}</p>`:'')+telLine(s.whatsapp)+
+   `<div class="btns" style="margin-top:10px">${waBtn(s.whatsapp,`Bonjour ${s.nom}, je vous contacte depuis Carnet du salon.`,'Écrire sur WhatsApp')}</div>
+   <h3 style="margin:20px 0 4px;font-size:17px">Prestations et prix</h3><div class="its">${s.prestations.map(p=>`<div>${tress([{c:p.c}],24)}<span>${esc(p.n)} <span class="small" style="display:inline">${dur(+p.d||0)}</span></span><b>${fmt(p.p,s.devise)}</b></div>`).join('')||'<p class="small">Tarifs non publiés.</p>'}</div>
+   <h3 style="margin:20px 0 4px;font-size:17px">Demander un rendez-vous</h3>`+(c&&c.role==='cliente'?`<form id="fde"><div class="fl"><label for="de-p">Prestation</label><select id="de-p">${s.prestations.map(p=>`<option>${esc(p.n)}</option>`).join('')}<option>Autre (préciser en note)</option></select></div>
+   <div class="two"><div class="fl"><label for="de-d">Date</label><input id="de-d" type="date" min="${today()}" required value="${demain}"></div><div class="fl"><label for="de-h">Heure</label><input id="de-h" type="time" step="900" required value="10:00"></div></div>
+   <div class="fl"><label for="de-n">Note</label><input id="de-n" placeholder="Ex. : j’apporte mes mèches, couleur 1B"></div><div class="fl"><button class="btn p wide" type="submit">Envoyer la demande</button></div></form>`
+   :`<p class="small">${c?'Les demandes de rendez-vous se font avec un compte cliente.':'Créez un compte cliente (gratuit) pour envoyer une demande.'}</p>${c?'':'<div class="btns"><button class="btn p" type="button" data-a="signup">Créer un compte cliente</button></div>'}`),
+   e=>{if(e.target.closest('[data-a=signup]'))sheetAuth('signup','cliente')});
+  const fde=g('fde');if(fde)fde.addEventListener('submit',async e=>{e.preventDefault();const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
+    try{await api('/api/salons/'+id+'/demandes',{method:'POST',body:{date:g('de-d').value,heure:g('de-h').value,prestation:g('de-p').value,note:g('de-n').value}});
+      closeSheet();refresh('mesdem');toast('Demande envoyée au salon')}catch(x){toast(x.message);btn.disabled=false}})}
+function vAchats(){return page(bandN('Mèches & produits','Où acheter, à quel prix, près de chez vous'),vAnnuaire('articles'))}
+function vMesDemandes(){const v=need('mesdem',()=>api('/api/mes-demandes'));let body;
+  if(v===undefined)body=LOADING;else if(v.erreur)body=errBox(v);
+  else body=v.length?v.map(d=>`<div class="dem"><div class="dh"><b>${esc(d.salon.nom)}</b><span class="stn st-${esc(d.statut)}">${STN[d.statut]||esc(d.statut)}</span></div><p class="meta">${esc(dlong(d.date))} à ${esc(d.heure)} · ${esc(d.prestation)}</p>${d.reponse?`<p class="meta">Réponse du salon : « ${esc(d.reponse)} »</p>`:''}
+   <div class="btns">${waBtn(d.salon.whatsapp,`Bonjour ${d.salon.nom}, au sujet de ma demande du ${dlong(d.date)} à ${d.heure}.`)}${(d.statut==='nouvelle'||d.statut==='acceptee')&&d.date>=today()?`<button class="btn" type="button" data-n="annuler" data-id="${+d.id}">Annuler</button>`:''}</div></div>`).join('')
+   :'<p class="empty">Pas encore de demande. Choisissez un salon dans l’onglet Salons.</p>';
+  return page(bandN('Mes demandes','Vos demandes de rendez-vous et les réponses des salons'),body)}
+
+/* ---- account (sellers and clients), administration ---- */
+function vCompte(){const c=st.net.compte;if(!c)return page(bandN('Compte',''),`<div class="btns"><button class="btn p" type="button" data-n="login">Se connecter</button></div>`);
+  return page(bandN('Compte',esc(c.nom)),`<div class="tile" style="margin-top:16px"><span>Téléphone</span><b style="font-size:18px">${esc(c.telephone)}</b></div><div class="tile" style="margin-top:10px"><span>Ville</span><b style="font-size:18px">${esc([c.quartier,c.ville].filter(Boolean).join(', '))} · ${esc((PAYS[c.pays]||PAYS.XX).nom)}</b></div>
+   <div class="btns" style="margin-top:16px"><button class="btn" type="button" data-n="logout">Se déconnecter</button></div><p class="small" style="margin-top:28px"><button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`)}
+const fin=(base,mois)=>{const d=parse(base&&base>today()?base:today());d.setMonth(d.getMonth()+mois);return iso(d)};
+function vAdmin(){if(!lsGet(NA))return page(bandN('Administration','Réservé à la gestion du réseau'),`<form id="fad"><div class="fl"><label for="ad-t">Jeton d’administration</label><input id="ad-t" type="password" required autocomplete="off"><small class="hint">C’est la valeur NEXORA_ADMIN_TOKEN du service Render.</small></div><div class="fl"><button class="btn p" type="submit">Entrer</button></div></form><p class="small"><button type="button" class="lnk" data-n="quitadmin">Retour</button></p>`);
+  const k=need('adm-ch',()=>api('/api/admin/chiffres',{admin:true})),L=need('adm-b',()=>api('/api/admin/boutiques',{admin:true})),p=need('params',()=>api('/api/parametres',{auth:false}));
+  if(k===undefined||L===undefined)return page(bandN('Administration',''),LOADING);
+  if(k.erreur||L.erreur)return page(bandN('Administration',''),errBox(k.erreur?k:L)+`<div class="btns"><button class="btn" type="button" data-n="admout">Changer de jeton</button><button class="btn" type="button" data-n="quitadmin">Retour</button></div>`);
+  const row=b=>{const[cl,t]=shopStatus(b);return `<div class="dem"><div class="dh"><b>${esc(b.nom)}</b><span class="stn ${cl==='ok'?'st-acceptee':cl==='wait'?'st-nouvelle':'st-refusee'}">${t}</span></div><p class="meta">${esc([b.compte.nom,b.compte.telephone,[b.quartier,b.ville].filter(Boolean).join(', '),(PAYS[b.pays]||PAYS.XX).nom].join(' · '))} · ${b.nb_articles} articles${b.abonnement_fin?' · fin '+esc(dshort(b.abonnement_fin)):''}</p>
+   <div class="btns">${[1,3,12].map(m=>`<button class="btn${m===1?' p':''}" type="button" data-n="activer" data-id="${+b.id}" data-v="${fin(b.abonnement_fin,m)}">${b.visible?'+':'Activer'} ${m===12?'1 an':m+' mois'}</button>`).join('')}${b.statut!=='suspendue'?`<button class="btn dg" type="button" data-n="suspendre" data-id="${+b.id}">Suspendre</button>`:''}${waBtn(b.compte.telephone,`Bonjour ${b.compte.nom}, ici l’administration du réseau Carnet du salon.`)}</div></div>`};
+  const att=L.filter(b=>b.statut==='en_attente'),act=L.filter(b=>b.statut==='active'),sus=L.filter(b=>b.statut==='suspendue');
+  return page(bandN('Administration',`${k.boutiques.visibles} boutiques visibles · ${k.comptes.salon} salons · ${k.comptes.cliente} clientes`),
+   `<div class="tiles" style="margin-top:16px">${[['En attente',k.boutiques.en_attente],['Expirent sous 7 jours',k.boutiques.expirent_sous_7_jours],['Articles',k.articles],['Demandes (30 j)',k.demandes_30_jours]].map(([l,v])=>`<div class="tile"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+   <div class="sec"><h2>À activer (${att.length})</h2>${att.map(row).join('')||'<p class="small">Aucune boutique en attente.</p>'}</div>
+   <div class="sec"><h2>Abonnées (${act.length})</h2>${act.map(row).join('')||'<p class="small">Aucune.</p>'}</div>
+   ${sus.length?`<div class="sec"><h2>Suspendues (${sus.length})</h2>${sus.map(row).join('')}</div>`:''}
+   <div class="sec"><h2>Texte d’abonnement</h2><p class="small">Montré aux vendeurs dont la boutique n’est pas visible : tarif, moyen de paiement, numéro à contacter.</p><form id="fab"><textarea id="ab-t" style="min-height:120px">${esc(p&&!p.erreur?p.abonnement:'')}</textarea><div class="fl"><button class="btn p" type="submit">Enregistrer le texte</button></div></form></div>
+   <p class="small" style="margin-top:22px"><button type="button" class="lnk" data-n="admout">Quitter l’administration sur cet appareil</button> · <button type="button" class="lnk" data-n="quitadmin">Retour</button></p>`)}
+
+/* ---- clicks, typing, forms of the network screens ---- */
+let typeT;
+g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-n]');if(!t)return;const n=t.dataset.n,id=+t.dataset.id,v=t.dataset.v;
+  if(n==='profil'){lsSet(NP,v);if(v==='salon'){st.tab='agenda';render()}else sheetAuth('signup',v)}
+  else if(n==='signup')sheetAuth('signup',t.dataset.role||'salon');
+  else if(n==='login')sheetAuth('login');
+  else if(n==='logout')logout();
+  else if(n==='sub'){st.sub=v;render()}
+  else if(n==='vue'){st.f.vue=v;render()}
+  else if(n==='tab'){st.tab=v;render();window.scrollTo(0,0)}
+  else if(n==='shop')sheetShop(id);
+  else if(n==='salon')sheetSalon(id);
+  else if(n==='vitrine')sheetVitrine();
+  else if(n==='fiche')sheetFiche();
+  else if(n==='article')sheetArticle(id);
+  else if(n==='accepter'||n==='refuser'){t.disabled=true;try{const d=await api('/api/mon-salon/demandes/'+id,{method:'POST',body:{statut:n==='accepter'?'acceptee':'refusee',reponse:n==='accepter'?'C’est noté, à bientôt !':'Désolé, ce créneau n’est pas possible.'}});if(n==='accepter')await addToCarnet(d);refresh('dem')}catch(x){toast(x.message);t.disabled=false}}
+  else if(n==='carnet'){const d=(st.nd.dem||[]).find(x=>x.id===id);if(d){await addToCarnet(d);render()}}
+  else if(n==='annuler'){if(!arm(t))return;try{await api('/api/mes-demandes/'+id+'/annuler',{method:'POST'});refresh('mesdem');toast('Demande annulée')}catch(x){toast(x.message)}}
+  else if(n==='admin'){st.back=st.tab;st.tab='admin';render();window.scrollTo(0,0)}
+  else if(n==='quitadmin'){st.tab=st.back||tabsFor()[0][0];render()}
+  else if(n==='admout'){lsSet(NA,null);refresh('adm-ch','adm-b');}
+  else if(n==='activer'||n==='suspendre'){t.disabled=true;try{await api('/api/admin/boutiques/'+id,{method:'POST',admin:true,body:n==='activer'?{statut:'active',abonnement_fin:v}:{statut:'suspendue',abonnement_fin:null}});refresh('adm-ch','adm-b');toast(n==='activer'?'Abonnement jusqu’au '+dshort(v):'Boutique suspendue')}catch(x){toast(x.message);t.disabled=false}}
+});
+g('app').addEventListener('input',e=>{const id=e.target.id;if(!['nq','nv'].includes(id))return;clearTimeout(typeT);typeT=setTimeout(()=>{st.f[id==='nq'?'q':'ville']=e.target.value.trim();render()},450)});
+g('app').addEventListener('change',e=>{if(e.target.id==='nt'){st.f.type=e.target.value;render()}else if(e.target.id==='nc'){st.f.cat=e.target.value;render()}});
+g('app').addEventListener('submit',async e=>{const f=e.target;
+  if(f.id==='fad'){e.preventDefault();lsSet(NA,g('ad-t').value.trim());refresh('adm-ch','adm-b')}
+  else if(f.id==='fab'){e.preventDefault();try{await api('/api/admin/parametres',{method:'PUT',admin:true,body:{abonnement:g('ab-t').value}});refresh('params');toast('Texte enregistré')}catch(x){toast(x.message)}}});
+
+/* ---- start: role screens, first-launch choice, session check ---- */
+function netBoot(){if(!API)return;
+  if(st.net.compte){if(role()!=='salon')st.tab=tabsFor()[0][0];api('/api/comptes/moi').then(c=>{st.net.compte=c;saveNet();render()}).catch(()=>{})}
+  else if(!lsGet(NP)&&!Object.keys(st.clients).length&&!Object.keys(st.rdv).length)st.tab='bienvenue';
+  render()}
+
 /* ---------- boot ---------- */
 render();
 (async()=>{const C=window.claude;let d=null;
   try{d=C&&C.use?await C.use('db'):null}catch(e){d=null}
-  if(!d){st.mode='local';await loadLocal();st.loaded=true;render();return}
+  if(!d){st.mode='local';await loadLocal();st.loaded=true;netBoot();render();return}
   try{const u=await C.use('user');if(u&&(await u.canEdit())===false){st.mode='locked';render();return}}catch(e){}
   db=d;st.mode='db';sub();render()})();
 }

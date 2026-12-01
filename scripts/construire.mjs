@@ -26,7 +26,11 @@ page = page.replace(/<link rel="preconnect"[^>]*>\n?/g, '')
            .replace(/<link href="https:\/\/fonts\.googleapis\.com[^>]*>\n?/, '<link rel="stylesheet" href="fonts/fonts.css">\n');
 if (page.length === avant) throw new Error('Lien Google Fonts introuvable dans app/carnet-salon.html');
 
-const version = createHash('sha1').update(page).digest('hex').slice(0, 10);
+// Adresse du serveur Réseau (Render) : config.json, ou la variable CARNET_API pour un essai.
+const api = (process.env.CARNET_API || JSON.parse(readFileSync(join(racine, 'config.json'), 'utf8')).api || '').replace(/\/$/, '');
+if (api && !/^https:\/\/[a-z0-9.-]+$/i.test(api) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(api)) throw new Error('Adresse de serveur invalide : ' + api);
+
+const version = createHash('sha1').update(page + api).digest('hex').slice(0, 10);
 
 const tete = `<!doctype html>
 <html lang="fr">
@@ -43,6 +47,7 @@ const tete = `<!doctype html>
 <link rel="icon" type="image/png" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<script>window.CARNET_API = ${JSON.stringify(api)};</script>
 <script>
 /* Hors ligne : service worker, seulement sur un site web (pas dans l'appli native ni en fichier local). */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) {
