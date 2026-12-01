@@ -7,11 +7,11 @@
 - Verrouillage temporaire d'un numéro après plusieurs mots de passe erronés.
 """
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import DateTime, Integer, String, select
+from sqlalchemy import Date, DateTime, Integer, String, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.db import Base, session
@@ -34,7 +34,15 @@ class Compte(Base):
     ville: Mapped[str] = mapped_column(String(80))
     quartier: Mapped[str] = mapped_column(String(80), default="")
     statut: Mapped[str] = mapped_column(String(10), default="actif")
+    pro_fin: Mapped[date | None] = mapped_column(Date, nullable=True)  # Salon Pro jusqu'à cette date
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_maintenant)
+
+
+ESSAI_PRO_JOURS = 30  # Salon Pro offert à l'inscription
+
+
+def est_pro(c: Compte) -> bool:
+    return c.role == "salon" and c.pro_fin is not None and c.pro_fin >= date.today()
 
 
 class SessionCompte(Base):
@@ -73,7 +81,8 @@ class ProfilIn(BaseModel):
 
 def public(c: Compte) -> dict:
     return {"id": c.id, "role": c.role, "nom": c.nom, "telephone": c.telephone,
-            "pays": c.pays, "ville": c.ville, "quartier": c.quartier}
+            "pays": c.pays, "ville": c.ville, "quartier": c.quartier,
+            "pro": est_pro(c), "pro_fin": c.pro_fin.isoformat() if c.pro_fin else None}
 
 
 def _telephone(saisie: str, pays: str) -> str:
@@ -129,7 +138,8 @@ def inscription(data: InscriptionIn, db: Session = Depends(session)):
     if db.scalar(select(Compte).where(Compte.telephone == tel)):
         raise HTTPException(409, "Un compte existe déjà avec ce numéro : connectez-vous.")
     compte = Compte(role=data.role, nom=data.nom, telephone=tel, mot_de_passe=hash_password(data.mot_de_passe),
-                    pays=data.pays, ville=data.ville, quartier=data.quartier)
+                    pays=data.pays, ville=data.ville, quartier=data.quartier,
+                    pro_fin=date.today() + timedelta(days=ESSAI_PRO_JOURS) if data.role == "salon" else None)
     db.add(compte)
     db.commit()
     return {"jeton": _ouvrir_session(db, compte), "compte": public(compte)}

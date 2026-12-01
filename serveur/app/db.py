@@ -76,7 +76,8 @@ def migrer() -> list[str]:
                     continue
                 sql = f'ALTER TABLE {table.name} ADD COLUMN {col.name} {col.type.compile(dialect=engine.dialect)}'
                 if col.server_default is not None:
-                    sql += " DEFAULT " + str(col.server_default.arg.compile(dialect=engine.dialect))
+                    arg = col.server_default.arg
+                    sql += " DEFAULT " + (f"'{arg}'" if isinstance(arg, str) else str(arg.compile(dialect=engine.dialect)))
                 cx.exec_driver_sql(sql)
                 ajoutees.append(f"{table.name}.{col.name}")
     return ajoutees

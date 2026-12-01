@@ -1,4 +1,4 @@
-"""Administration du réseau : validation des boutiques, abonnements, modération, chiffres.
+"""Administration du réseau : validation des boutiques, modération, chiffres, texte aux vendeurs.
 
 Protégée par le jeton `NEXORA_ADMIN_TOKEN` (variable d'environnement Render, jamais dans
 GitHub), envoyé dans l'en-tête `Authorization: Bearer <jeton>`, comme pour nexora-store.
@@ -18,8 +18,8 @@ from app.db import Base, session
 from app.salons import Demande, Salon
 
 router = APIRouter(prefix="/api", tags=["administration"])
-TEXTE_ABONNEMENT = ("Votre boutique apparaîtra dans l'annuaire dès que l'abonnement sera activé. "
-                    "Contactez l'administration du réseau pour connaître le tarif et le moyen de paiement.")
+TEXTE_ABONNEMENT = ("Inscription gratuite : votre boutique apparaît dans l'annuaire dès sa validation par l'administration. "
+                    "Vous ne payez qu'une commission sur les ventes payées dans l'application, retenue automatiquement.")
 
 
 class Parametre(Base):
@@ -59,7 +59,9 @@ def _texte_abonnement(db: Session) -> str:
 
 @router.get("/parametres")
 def parametres(db: Session = Depends(session)):
-    return {"abonnement": _texte_abonnement(db)}
+    from app import paiements
+    return {"abonnement": _texte_abonnement(db), "paiement_en_ligne": paiements.actif(),
+            "paiement_demo": paiements.fournisseur() == "demo"}
 
 
 @router.put("/admin/parametres", dependencies=[Depends(admin)])
@@ -88,9 +90,7 @@ def modifier_boutique(boutique_id: int, data: BoutiqueAdminIn, db: Session = Dep
     b = db.get(Boutique, boutique_id)
     if not b:
         raise HTTPException(404, "Boutique introuvable.")
-    if data.statut == "active" and not data.abonnement_fin:
-        raise HTTPException(422, "Indiquez la date de fin d'abonnement.")
-    b.statut, b.abonnement_fin = data.statut, data.abonnement_fin
+    b.statut = data.statut
     db.commit()
     return boutique_json(b, prive=True)
 
@@ -116,16 +116,12 @@ def moderer_compte(compte_id: int, data: CompteAdminIn, db: Session = Depends(se
 def chiffres(db: Session = Depends(session)):
     roles = dict(db.execute(select(Compte.role, func.count()).group_by(Compte.role)).all())
     statuts = dict(db.execute(select(Boutique.statut, func.count()).group_by(Boutique.statut)).all())
-    visibles = db.scalar(select(func.count()).select_from(Boutique).where(
-        Boutique.statut == "active", Boutique.abonnement_fin >= date.today()))
-    bientot = db.scalar(select(func.count()).select_from(Boutique).where(
-        Boutique.statut == "active", Boutique.abonnement_fin >= date.today(),
-        Boutique.abonnement_fin <= date.today() + timedelta(days=7)))
+    visibles = statuts.get("active", 0)
     depuis = datetime.now(timezone.utc) - timedelta(days=30)
     return {
         "comptes": {r: roles.get(r, 0) for r in ("salon", "vendeur", "cliente")},
         "boutiques": {"en_attente": statuts.get("en_attente", 0), "active": statuts.get("active", 0),
-                      "suspendue": statuts.get("suspendue", 0), "visibles": visibles, "expirent_sous_7_jours": bientot,
+                      "suspendue": statuts.get("suspendue", 0), "visibles": visibles,
                       "a_la_une": db.scalar(select(func.count()).select_from(Boutique).where(Boutique.une_fin >= date.today()))},
         "articles": db.scalar(select(func.count()).select_from(Article)),
         "salons_visibles": db.scalar(select(func.count()).select_from(Salon).where(Salon.visible.is_(True))),

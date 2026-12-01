@@ -44,11 +44,12 @@ def test_validation_puis_recherche(client):
     assert photo.status_code == 200 and photo.headers["content-type"] == "image/png"
 
 
-def test_abonnement_expire_masque_la_boutique(client):
+def test_validation_gratuite_suffit(client):
     h, b, _ = creer_boutique(client)
-    activer(client, b["id"], jours=-1)
+    assert client.post(f"/api/admin/boutiques/{b['id']}", headers=ADMIN, json={"statut": "active"}).status_code == 200
+    assert client.get("/api/ma-boutique", headers=h).json()["visible"] is True
+    assert client.post(f"/api/admin/boutiques/{b['id']}", headers=ADMIN, json={"statut": "suspendue"}).status_code == 200
     assert client.get("/api/boutiques").json() == []
-    assert client.get("/api/ma-boutique", headers=h).json()["visible"] is False
 
 
 def test_droits_du_vendeur(client):
@@ -83,14 +84,12 @@ def test_administration_protegee_et_chiffres(client):
     assert client.get("/api/admin/boutiques", headers={"Authorization": "Bearer faux"}).status_code == 401
     attente = client.get("/api/admin/boutiques?statut=en_attente", headers=ADMIN).json()
     assert attente[0]["compte"]["telephone"] == "+2250102030405"
-    assert client.post(f"/api/admin/boutiques/{attente[0]['id']}", headers=ADMIN,
-                       json={"statut": "active"}).status_code == 422
     chiffres = client.get("/api/admin/chiffres", headers=ADMIN).json()
     assert chiffres["comptes"]["vendeur"] == 1 and chiffres["boutiques"]["en_attente"] == 1
 
 
 def test_texte_abonnement_modifiable(client):
-    assert "abonnement" in client.get("/api/parametres").json()["abonnement"]
+    assert "gratuite" in client.get("/api/parametres").json()["abonnement"]
     texte = "Abonnement : 5 000 F CFA par mois, à payer par Wave au +225 01 00 00 00 00."
     assert client.put("/api/admin/parametres", headers=ADMIN, json={"abonnement": texte}).status_code == 200
     assert client.get("/api/parametres").json()["abonnement"] == texte

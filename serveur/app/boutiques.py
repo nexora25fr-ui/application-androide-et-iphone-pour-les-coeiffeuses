@@ -1,8 +1,9 @@
 """Boutiques des vendeurs de mèches et de produits, et leur catalogue.
 
-Une boutique n'apparaît dans l'annuaire que si son abonnement est actif : statut « active »
-ET date de fin d'abonnement non dépassée. L'abonnement est payé hors de l'application
-(Mobile Money, virement…) puis activé par l'administration (`app.admin`).
+Inscription gratuite : une boutique apparaît dans l'annuaire dès que l'administration l'a validée
+(statut « active », contre les fausses boutiques). Le réseau gagne une commission sur chaque vente
+payée dans l'application (`app.commandes`) et sur l'option payante « à la une » (`app.commerce`).
+Quand le paiement en ligne est ouvert, le WhatsApp du vendeur n'est montré qu'après un achat payé.
 """
 import base64
 import re
@@ -16,6 +17,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.comptes import Compte, exiger
 from app.db import Base, session
+from app import paiements
 from app.pays import CODES, PAYS, devise
 
 router = APIRouter(prefix="/api", tags=["boutiques"])
@@ -43,6 +45,8 @@ class Boutique(Base):
     abonnement_fin: Mapped[date | None] = mapped_column(Date, nullable=True)
     une_fin: Mapped[date | None] = mapped_column(Date, nullable=True)  # « à la une » (payant) jusqu'à cette date
     international: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # envoi dans d'autres pays
+    paiement_numero: Mapped[str | None] = mapped_column(String(25), nullable=True)  # où verser l'argent des ventes
+    paiement_moyen: Mapped[str | None] = mapped_column(String(20), nullable=True)
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_maintenant)
 
 
@@ -71,6 +75,8 @@ class BoutiqueIn(BaseModel):
     adresse: str = Field(default="", max_length=200)
     livraison: bool = False
     international: bool = False
+    paiement_numero: str = Field(default="", max_length=25)
+    paiement_moyen: str = Field(default="", max_length=20)
     pays: str = Field(min_length=2, max_length=2)
     ville: str = Field(min_length=2, max_length=80)
     quartier: str = Field(default="", max_length=80)
@@ -89,11 +95,11 @@ class ArticleIn(BaseModel):
 
 
 def visible(b: Boutique, aujourd_hui: date | None = None) -> bool:
-    return b.statut == "active" and b.abonnement_fin is not None and b.abonnement_fin >= (aujourd_hui or date.today())
+    return b.statut == "active"
 
 
 def _filtre_visible(q):
-    return q.where(Boutique.statut == "active", Boutique.abonnement_fin >= date.today())
+    return q.where(Boutique.statut == "active")
 
 
 def a_la_une(b: Boutique) -> bool:
@@ -107,14 +113,15 @@ def _une_d_abord():
 
 def boutique_json(b: Boutique, nb_articles: int | None = None, prive: bool = False) -> dict:
     d = {"id": b.id, "nom": b.nom, "types": [t for t in b.types.split(",") if t], "description": b.description,
-         "whatsapp": b.whatsapp, "adresse": b.adresse, "livraison": b.livraison, "pays": b.pays,
+         "whatsapp": b.whatsapp if prive or not paiements.actif() else "", "adresse": b.adresse,
+         "livraison": b.livraison, "pays": b.pays, "paiement_en_ligne": paiements.actif(),
          "ville": b.ville, "quartier": b.quartier, "devise": devise(b.pays), "une": a_la_une(b),
          "international": bool(b.international)}
     if nb_articles is not None:
         d["nb_articles"] = nb_articles
     if prive:
-        d.update(statut=b.statut, abonnement_fin=b.abonnement_fin.isoformat() if b.abonnement_fin else None,
-                 une_fin=b.une_fin.isoformat() if b.une_fin else None, visible=visible(b))
+        d.update(statut=b.statut, une_fin=b.une_fin.isoformat() if b.une_fin else None, visible=visible(b),
+                 paiement_numero=b.paiement_numero or "", paiement_moyen=b.paiement_moyen or "")
     return d
 
 
@@ -123,7 +130,8 @@ def article_json(a: Article, b: Boutique | None = None) -> dict:
          "couleur": a.couleur, "longueur": a.longueur, "prix": float(a.prix), "devise": a.devise,
          "disponible": a.disponible, "photo": bool(a.photo), "maj_le": a.maj_le.isoformat() if a.maj_le else None}
     if b is not None:
-        d["boutique"] = {"id": b.id, "nom": b.nom, "ville": b.ville, "quartier": b.quartier, "whatsapp": b.whatsapp,
+        d["boutique"] = {"id": b.id, "nom": b.nom, "ville": b.ville, "quartier": b.quartier,
+                         "whatsapp": "" if paiements.actif() else b.whatsapp,
                          "pays": b.pays, "une": a_la_une(b), "international": bool(b.international)}
     return d
 
