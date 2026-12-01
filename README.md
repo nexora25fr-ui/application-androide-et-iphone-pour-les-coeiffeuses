@@ -33,6 +33,29 @@ Au premier lancement (site web et applications Android et iPhone), l'application
 
 Dans la version Claude, le réseau n'apparaît pas : cette version garde ses propres données en ligne.
 
+## Gagner de l'argent avec le réseau
+
+| Source de revenus | Comment |
+| --- | --- |
+| **Abonnement des vendeurs** | Sans abonnement actif, une boutique n'apparaît ni dans l'annuaire ni dans les recherches. Offres par défaut : 1 mois 5 000 F CFA, 3 mois 13 500 F CFA (10 % d'économie), 1 an 48 000 F CFA (20 % d'économie), modifiables. |
+| **Mise à la une** | 10 000 F CFA par mois par défaut : la boutique passe en tête de l'annuaire et des recherches, avec l'étiquette « À la une ». |
+
+Le parcours de vente :
+1. Le vendeur voit les offres dans **sa** monnaie (5 000 F CFA à Abidjan ou Douala, 7,70 € à Paris…) et touche **Payer** : WhatsApp s'ouvre vers le numéro de l'administration avec le message déjà rédigé (offre, boutique, montant).
+2. Il paie par Mobile Money, Wave, virement… selon le texte d'abonnement que vous rédigez.
+3. Dans l'administration, **Paiement reçu** : offre, montant, moyen et référence de la transaction. L'abonnement (ou la mise à la une) est prolongé à partir de sa fin en cours, et le paiement compte dans les revenus.
+4. L'administration affiche les **revenus du mois en F CFA** (abonnements, mise à la une, montants reçus dans d'autres monnaies), mois par mois. **Essai gratuit 1 mois** pour lancer une nouvelle boutique.
+
+Les prix, le numéro WhatsApp de l'administration et le texte d'abonnement se modifient dans l'administration.
+
+## Monnaies et conversions
+
+- Chaque salon, boutique et cliente a la monnaie de son pays (42 pays, `donnees/pays.json`).
+- **Franc CFA : parité fixe**, 1 € = 655,957 F CFA, pour l'Afrique de l'Ouest (XOF) comme pour l'Afrique centrale (XAF) : 1 F CFA de l'un vaut 1 F CFA de l'autre. Même chose pour le franc comorien et l'escudo cap-verdien. Ces taux sont exacts et ne changent jamais.
+- Les autres monnaies (dollar, naira, cedi, dirham, livre…) sont mises à jour chaque jour par le serveur (open.er-api.com, gratuit). Si cette source ne répond pas : derniers taux connus, sinon taux de référence intégrés (`donnees/taux.json`, approximatifs). L'administration peut corriger un taux.
+- Dans l'annuaire, chaque prix est affiché dans la monnaie du vendeur, suivi de sa conversion dans celle de l'acheteur (« 1 500 F CFA ≈ 2,29 € »). Recherche dans **son pays** ou dans **tous les pays** ; les vendeurs peuvent indiquer qu'ils envoient à l'international.
+- Les prix des offres sont fixés en F CFA et convertis pour chaque pays, arrondis au-dessus (jamais vendus en dessous du prix en F CFA).
+
 ## Mettre le réseau en ligne (Render)
 
 Le serveur (`serveur/`, FastAPI + PostgreSQL) se déploie comme `nexora-store`.
@@ -57,7 +80,9 @@ Le serveur (`serveur/`, FastAPI + PostgreSQL) se déploie comme `nexora-store`.
 | `GET /api/salons`, `PUT /api/mon-salon` | public / salon | Vitrines des salons |
 | `POST /api/salons/{id}/demandes`, `GET /api/mes-demandes` | cliente | Demandes de rendez-vous |
 | `GET /api/mon-salon/demandes`, `POST /api/mon-salon/demandes/{id}` | salon | Accepter ou refuser |
-| `/api/admin/…` | administration | Boutiques, abonnements, modération, chiffres, texte d'abonnement |
+| `GET /api/devises`, `GET /api/abonnements?pays=` | public | Taux de change ; offres dans la monnaie d'un pays |
+| `POST /api/admin/boutiques/{id}/paiements`, `GET /api/admin/paiements?mois=` | administration | Enregistrer un paiement (prolonge l'abonnement ou la mise à la une) ; revenus du mois |
+| `/api/admin/…` | administration | Boutiques, modération, chiffres, prix des offres, taux, texte d'abonnement |
 
 ## Synchroniser le dossier du PC
 
