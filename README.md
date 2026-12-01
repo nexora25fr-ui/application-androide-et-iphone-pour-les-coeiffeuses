@@ -19,6 +19,16 @@ Dans les versions « sur l'appareil », l'onglet **Tarifs → Sauvegarde** expor
 - **Android, site web** : ouvrir le site dans Chrome, menu ⋮ puis « Installer l'application » (ou « Ajouter à l'écran d'accueil »).
 - **Android, application** : sur le téléphone, télécharger le fichier `carnet-du-salon-X.Y.Z.apk` depuis la page Releases, l'ouvrir, puis autoriser l'installation depuis cette source quand Android le demande.
 
+## Synchroniser le dossier du PC
+
+Une seule fois : ouvrir le dossier du PC dans l'Explorateur, cliquer dans la barre d'adresse, taper `powershell` puis Entrée, et coller :
+
+```powershell
+irm https://raw.githubusercontent.com/nexora25fr-ui/application-androide-et-iphone-pour-les-coeiffeuses/main/outils/synchro-pc.ps1 | iex
+```
+
+Le script (`outils/synchro-pc.ps1`) installe Git s'il manque, relie le dossier à ce dépôt, récupère tout le contenu, puis crée une tâche planifiée Windows qui récupère les nouveautés toutes les 5 minutes. Il n'écrase jamais un fichier qui existe déjà dans le dossier.
+
 ## Fonctionnalités
 
 - **Agenda** : la journée avec les heures en grand, la barre d'occupation du fauteuil, les créneaux libres (toucher un créneau libre pour y placer un rendez-vous) et une alerte quand deux rendez-vous se chevauchent.
