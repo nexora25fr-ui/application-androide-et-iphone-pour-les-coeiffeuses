@@ -48,7 +48,7 @@ Dans les versions « sur l'appareil », l'onglet **Tarifs → Sauvegarde** expor
 - **Android** : l'APK est construit et téléchargeable dans l'onglet *Actions* (rubrique *Artifacts* du dernier passage).
 - **iPhone** : l'application est compilée pour le simulateur, pour vérifier que le projet est sain.
 
-Pour publier une version : créer une étiquette `vX.Y.Z` (par exemple `git tag v1.0.1 && git push origin v1.0.1`). L'APK est alors joint automatiquement à la page Releases.
+Pour publier une nouvelle version : changer `"version"` dans `package.json` (par exemple `1.0.1`) et envoyer sur `main`. La construction Android crée alors la version `v1.0.1` dans la page Releases, avec l'APK joint. Le numéro de version de l'application Android est lu au même endroit.
 
 ## Travailler sur le code
 

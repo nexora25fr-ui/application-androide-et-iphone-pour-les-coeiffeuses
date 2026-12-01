@@ -1,5 +1,5 @@
 # Construit l'application Android (APK installable) à chaque envoi.
-# Sur une étiquette vX.Y.Z, l'APK est aussi joint à une version (page « Releases » du dépôt).
+# Quand la version de package.json est nouvelle, une version (page « Releases ») est créée avec l'APK.
 name: Application Android
 
 on:
@@ -41,9 +41,17 @@ jobs:
           name: carnet-du-salon-android
           path: sortie/*.apk
           if-no-files-found: error
-      - name: Joindre l'APK à la version
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v3
-        with:
-          files: sortie/*.apk
-          generate_release_notes: true
+      - name: Publier la version si elle est nouvelle
+        # Crée la version vX.Y.Z (page Releases, avec l'APK) quand la version de package.json
+        # n'a pas encore été publiée. Pour une nouvelle version : changer "version" dans package.json.
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "La version v$V est déjà publiée : rien à faire."
+          else
+            gh release create "v$V" sortie/*.apk --target "$GITHUB_SHA" \
+              --title "Carnet du salon $V" --generate-notes
+          fi
