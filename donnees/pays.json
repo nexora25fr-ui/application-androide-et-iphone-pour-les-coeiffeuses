@@ -1,0 +1,533 @@
+{
+ "pays": [
+  {
+   "code": "CI",
+   "nom": "Côte d'Ivoire",
+   "devise": "XOF",
+   "indicatif": "225",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "orange",
+    "mtn",
+    "moov",
+    "wave",
+    "carte"
+   ]
+  },
+  {
+   "code": "SN",
+   "nom": "Sénégal",
+   "devise": "XOF",
+   "indicatif": "221",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "wave",
+    "orange",
+    "free",
+    "carte"
+   ]
+  },
+  {
+   "code": "BJ",
+   "nom": "Bénin",
+   "devise": "XOF",
+   "indicatif": "229",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "mtn",
+    "moov",
+    "celtiis",
+    "carte"
+   ]
+  },
+  {
+   "code": "BF",
+   "nom": "Burkina Faso",
+   "devise": "XOF",
+   "indicatif": "226",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "orange",
+    "moov",
+    "carte"
+   ]
+  },
+  {
+   "code": "ML",
+   "nom": "Mali",
+   "devise": "XOF",
+   "indicatif": "223",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "orange",
+    "moov",
+    "wave",
+    "carte"
+   ]
+  },
+  {
+   "code": "TG",
+   "nom": "Togo",
+   "devise": "XOF",
+   "indicatif": "228",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "tmoney",
+    "flooz",
+    "carte"
+   ]
+  },
+  {
+   "code": "NE",
+   "nom": "Niger",
+   "devise": "XOF",
+   "indicatif": "227",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "airtel",
+    "moov",
+    "carte"
+   ]
+  },
+  {
+   "code": "GW",
+   "nom": "Guinée-Bissau",
+   "devise": "XOF",
+   "indicatif": "245",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "orange",
+    "mtn"
+   ]
+  },
+  {
+   "code": "CM",
+   "nom": "Cameroun",
+   "devise": "XAF",
+   "indicatif": "237",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "mtn",
+    "orange",
+    "carte"
+   ]
+  },
+  {
+   "code": "GA",
+   "nom": "Gabon",
+   "devise": "XAF",
+   "indicatif": "241",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "airtel",
+    "moov",
+    "carte"
+   ]
+  },
+  {
+   "code": "CG",
+   "nom": "Congo",
+   "devise": "XAF",
+   "indicatif": "242",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "mtn",
+    "airtel",
+    "carte"
+   ]
+  },
+  {
+   "code": "TD",
+   "nom": "Tchad",
+   "devise": "XAF",
+   "indicatif": "235",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "airtel",
+    "moov"
+   ]
+  },
+  {
+   "code": "CF",
+   "nom": "Centrafrique",
+   "devise": "XAF",
+   "indicatif": "236",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "orange",
+    "moov"
+   ]
+  },
+  {
+   "code": "GQ",
+   "nom": "Guinée équatoriale",
+   "devise": "XAF",
+   "indicatif": "240",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "carte"
+   ]
+  },
+  {
+   "code": "CD",
+   "nom": "RD Congo",
+   "devise": "CDF",
+   "indicatif": "243",
+   "zero": true,
+   "paiements": [
+    "especes",
+    "mpesa",
+    "orange",
+    "airtel"
+   ]
+  },
+  {
+   "code": "GN",
+   "nom": "Guinée",
+   "devise": "GNF",
+   "indicatif": "224",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "orange",
+    "mtn"
+   ]
+  },
+  {
+   "code": "MR",
+   "nom": "Mauritanie",
+   "devise": "MRU",
+   "indicatif": "222",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "mobile",
+    "carte"
+   ]
+  },
+  {
+   "code": "CV",
+   "nom": "Cap-Vert",
+   "devise": "CVE",
+   "indicatif": "238",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "carte"
+   ]
+  },
+  {
+   "code": "NG",
+   "nom": "Nigeria",
+   "devise": "NGN",
+   "indicatif": "234",
+   "zero": true,
+   "paiements": [
+    "especes",
+    "virement",
+    "carte"
+   ]
+  },
+  {
+   "code": "GH",
+   "nom": "Ghana",
+   "devise": "GHS",
+   "indicatif": "233",
+   "zero": true,
+   "paiements": [
+    "especes",
+    "mtn",
+    "airtel",
+    "carte"
+   ]
+  },
+  {
+   "code": "MA",
+   "nom": "Maroc",
+   "devise": "MAD",
+   "indicatif": "212",
+   "zero": true,
+   "paiements": [
+    "especes",
+    "carte"
+   ]
+  },
+  {
+   "code": "DZ",
+   "nom": "Algérie",
+   "devise": "DZD",
+   "indicatif": "213",
+   "zero": true,
+   "paiements": [
+    "especes",
+    "carte"
+   ]
+  },
+  {
+   "code": "TN",
+   "nom": "Tunisie",
+   "devise": "TND",
+   "indicatif": "216",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "carte"
+   ]
+  },
+  {
+   "code": "MG",
+   "nom": "Madagascar",
+   "devise": "MGA",
+   "indicatif": "261",
+   "zero": true,
+   "paiements": [
+    "especes",
+    "mvola",
+    "orange",
+    "airtel"
+   ]
+  },
+  {
+   "code": "RW",
+   "nom": "Rwanda",
+   "devise": "RWF",
+   "indicatif": "250",
+   "zero": true,
+   "paiements": [
+    "especes",
+    "mtn",
+    "airtel"
+   ]
+  },
+  {
+   "code": "BI",
+   "nom": "Burundi",
+   "devise": "BIF",
+   "indicatif": "257",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "mobile"
+   ]
+  },
+  {
+   "code": "KM",
+   "nom": "Comores",
+   "devise": "KMF",
+   "indicatif": "269",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "mobile"
+   ]
+  },
+  {
+   "code": "DJ",
+   "nom": "Djibouti",
+   "devise": "DJF",
+   "indicatif": "253",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "mobile"
+   ]
+  },
+  {
+   "code": "KE",
+   "nom": "Kenya",
+   "devise": "KES",
+   "indicatif": "254",
+   "zero": true,
+   "paiements": [
+    "mpesa",
+    "especes",
+    "carte"
+   ]
+  },
+  {
+   "code": "ZA",
+   "nom": "Afrique du Sud",
+   "devise": "ZAR",
+   "indicatif": "27",
+   "zero": true,
+   "paiements": [
+    "especes",
+    "carte"
+   ]
+  },
+  {
+   "code": "FR",
+   "nom": "France",
+   "devise": "EUR",
+   "indicatif": "33",
+   "zero": true,
+   "paiements": [
+    "especes",
+    "carte",
+    "cheque",
+    "virement"
+   ]
+  },
+  {
+   "code": "BE",
+   "nom": "Belgique",
+   "devise": "EUR",
+   "indicatif": "32",
+   "zero": true,
+   "paiements": [
+    "especes",
+    "carte",
+    "virement"
+   ]
+  },
+  {
+   "code": "LU",
+   "nom": "Luxembourg",
+   "devise": "EUR",
+   "indicatif": "352",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "carte",
+    "virement"
+   ]
+  },
+  {
+   "code": "CH",
+   "nom": "Suisse",
+   "devise": "CHF",
+   "indicatif": "41",
+   "zero": true,
+   "paiements": [
+    "especes",
+    "carte",
+    "twint"
+   ]
+  },
+  {
+   "code": "DE",
+   "nom": "Allemagne",
+   "devise": "EUR",
+   "indicatif": "49",
+   "zero": true,
+   "paiements": [
+    "especes",
+    "carte"
+   ]
+  },
+  {
+   "code": "IT",
+   "nom": "Italie",
+   "devise": "EUR",
+   "indicatif": "39",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "carte"
+   ]
+  },
+  {
+   "code": "ES",
+   "nom": "Espagne",
+   "devise": "EUR",
+   "indicatif": "34",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "carte"
+   ]
+  },
+  {
+   "code": "GB",
+   "nom": "Royaume-Uni",
+   "devise": "GBP",
+   "indicatif": "44",
+   "zero": true,
+   "paiements": [
+    "especes",
+    "carte"
+   ]
+  },
+  {
+   "code": "CA",
+   "nom": "Canada",
+   "devise": "CAD",
+   "indicatif": "1",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "carte",
+    "virement"
+   ]
+  },
+  {
+   "code": "US",
+   "nom": "États-Unis",
+   "devise": "USD",
+   "indicatif": "1",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "carte"
+   ]
+  },
+  {
+   "code": "HT",
+   "nom": "Haïti",
+   "devise": "HTG",
+   "indicatif": "509",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "mobile"
+   ]
+  },
+  {
+   "code": "XX",
+   "nom": "Autre pays",
+   "devise": "USD",
+   "indicatif": "",
+   "zero": false,
+   "paiements": [
+    "especes",
+    "mobile",
+    "carte",
+    "virement"
+   ]
+  }
+ ],
+ "paiements": {
+  "especes": "Espèces",
+  "carte": "Carte",
+  "orange": "Orange Money",
+  "mtn": "MTN MoMo",
+  "moov": "Moov Money",
+  "wave": "Wave",
+  "free": "Free Money",
+  "airtel": "Airtel Money",
+  "tmoney": "T-Money",
+  "flooz": "Flooz",
+  "celtiis": "Celtiis Cash",
+  "mpesa": "M-Pesa",
+  "mvola": "MVola",
+  "twint": "Twint",
+  "mobile": "Mobile Money",
+  "virement": "Virement",
+  "cheque": "Chèque",
+  "autre": "Autre"
+ }
+}
