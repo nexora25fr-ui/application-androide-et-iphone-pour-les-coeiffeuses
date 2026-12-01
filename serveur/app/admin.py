@@ -125,7 +125,8 @@ def chiffres(db: Session = Depends(session)):
     return {
         "comptes": {r: roles.get(r, 0) for r in ("salon", "vendeur", "cliente")},
         "boutiques": {"en_attente": statuts.get("en_attente", 0), "active": statuts.get("active", 0),
-                      "suspendue": statuts.get("suspendue", 0), "visibles": visibles, "expirent_sous_7_jours": bientot},
+                      "suspendue": statuts.get("suspendue", 0), "visibles": visibles, "expirent_sous_7_jours": bientot,
+                      "a_la_une": db.scalar(select(func.count()).select_from(Boutique).where(Boutique.une_fin >= date.today()))},
         "articles": db.scalar(select(func.count()).select_from(Article)),
         "salons_visibles": db.scalar(select(func.count()).select_from(Salon).where(Salon.visible.is_(True))),
         "demandes_30_jours": db.scalar(select(func.count()).select_from(Demande).where(Demande.cree_le >= depuis)),

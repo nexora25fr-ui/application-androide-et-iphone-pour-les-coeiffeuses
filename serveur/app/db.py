@@ -53,6 +53,33 @@ def configurer(url: str | None) -> None:
 def creer_tables() -> None:
     if engine is not None:
         Base.metadata.create_all(bind=engine)
+        migrer()
+
+
+def migrer() -> list[str]:
+    """Ajoute aux tables existantes les colonnes apparues dans le code, sans rien supprimer.
+
+    Suffit pour les ajouts de colonnes (facultatives ou avec valeur par défaut). Pour un
+    changement plus profond (renommage, type), il faudra un vrai outil de migration (Alembic).
+    """
+    from sqlalchemy import inspect
+
+    ajoutees = []
+    insp = inspect(engine)
+    with engine.begin() as cx:
+        for table in Base.metadata.sorted_tables:
+            if not insp.has_table(table.name):
+                continue
+            existantes = {c["name"] for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                if col.name in existantes:
+                    continue
+                sql = f'ALTER TABLE {table.name} ADD COLUMN {col.name} {col.type.compile(dialect=engine.dialect)}'
+                if col.server_default is not None:
+                    sql += " DEFAULT " + str(col.server_default.arg.compile(dialect=engine.dialect))
+                cx.exec_driver_sql(sql)
+                ajoutees.append(f"{table.name}.{col.name}")
+    return ajoutees
 
 
 def session():

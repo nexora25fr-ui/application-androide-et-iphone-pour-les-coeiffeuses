@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import admin, boutiques, comptes, salons  # noqa: F401 (enregistre les tables)
+from app import admin, boutiques, commerce, comptes, salons  # noqa: F401 (enregistre les tables)
 from app import db
 from app.pays import DONNEES
 
@@ -36,7 +36,7 @@ app = FastAPI(title="Carnet du salon — Réseau", version="1.0.0", lifespan=dem
 # Jetons dans l'en-tête Authorization, jamais dans des cookies : l'ouverture à toutes les
 # origines (appli Android/iPhone, site web, fichier ouvert sur le PC) ne donne accès à aucune session.
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
-for module in (comptes, boutiques, salons, admin):
+for module in (comptes, boutiques, salons, admin, commerce):
     app.include_router(module.router)
 
 

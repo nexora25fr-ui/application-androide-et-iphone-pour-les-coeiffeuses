@@ -1,0 +1,6 @@
+{
+ "base": "EUR",
+ "note": "Unités de chaque monnaie pour 1 euro. « fixes » : parités officielles, toujours appliquées. « reference » : valeurs approximatives (fin 2025) utilisées seulement si la mise à jour automatique échoue ; l'administration peut les corriger.",
+ "fixes": {"XOF": 655.957, "XAF": 655.957, "KMF": 491.96775, "CVE": 110.265},
+ "reference": {"EUR": 1, "USD": 1.16, "GBP": 0.87, "CHF": 0.93, "CAD": 1.62, "NGN": 1700, "GHS": 12.5, "MAD": 10.7, "DZD": 151, "TND": 3.4, "KES": 150, "ZAR": 20.3, "CDF": 3300, "GNF": 10050, "MRU": 46, "MGA": 5200, "RWF": 1680, "BIF": 3450, "DJF": 206, "HTG": 152}
+}

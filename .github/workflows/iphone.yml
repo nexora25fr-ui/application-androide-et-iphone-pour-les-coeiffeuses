@@ -24,10 +24,22 @@ jobs:
       - run: npm ci
       - name: Construire www/ et le copier dans le projet iOS
         run: npm run build && npx cap sync ios
+      # SwiftPM échoue parfois quand plusieurs paquets téléchargent le même composant en même temps
+      # (« already exists in file system ») : on résout d'abord, avec jusqu'à 3 essais sur cache vide.
+      - name: Télécharger les composants Swift
+        run: |
+          for essai in 1 2 3; do
+            rm -rf ~/Library/Caches/org.swift.swiftpm build/SourcePackages
+            xcodebuild -project ios/App/App.xcodeproj -scheme App -clonedSourcePackagesDirPath build/SourcePackages \
+              -resolvePackageDependencies && exit 0
+            echo "Essai $essai échoué, nouvel essai dans 15 s"; sleep 15
+          done
+          exit 1
       - name: Compiler pour le simulateur iOS
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -clonedSourcePackagesDirPath build/SourcePackages \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
       - name: Empaqueter l'app du simulateur
         run: cd build/Build/Products/Debug-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/carnet-du-salon-simulateur.zip" App.app

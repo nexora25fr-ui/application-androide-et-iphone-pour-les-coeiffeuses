@@ -11,7 +11,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, func, or_, select
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, case, false, func, or_, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.comptes import Compte, exiger
@@ -41,6 +41,8 @@ class Boutique(Base):
     quartier: Mapped[str] = mapped_column(String(80), default="")
     statut: Mapped[str] = mapped_column(String(12), default="en_attente")
     abonnement_fin: Mapped[date | None] = mapped_column(Date, nullable=True)
+    une_fin: Mapped[date | None] = mapped_column(Date, nullable=True)  # « à la une » (payant) jusqu'à cette date
+    international: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # envoi dans d'autres pays
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_maintenant)
 
 
@@ -68,6 +70,7 @@ class BoutiqueIn(BaseModel):
     whatsapp: str = Field(default="", max_length=25)
     adresse: str = Field(default="", max_length=200)
     livraison: bool = False
+    international: bool = False
     pays: str = Field(min_length=2, max_length=2)
     ville: str = Field(min_length=2, max_length=80)
     quartier: str = Field(default="", max_length=80)
@@ -93,15 +96,25 @@ def _filtre_visible(q):
     return q.where(Boutique.statut == "active", Boutique.abonnement_fin >= date.today())
 
 
+def a_la_une(b: Boutique) -> bool:
+    return b.une_fin is not None and b.une_fin >= date.today()
+
+
+def _une_d_abord():
+    """Tri : les boutiques « à la une » (option payante) passent devant."""
+    return case((Boutique.une_fin >= date.today(), 0), else_=1)
+
+
 def boutique_json(b: Boutique, nb_articles: int | None = None, prive: bool = False) -> dict:
     d = {"id": b.id, "nom": b.nom, "types": [t for t in b.types.split(",") if t], "description": b.description,
          "whatsapp": b.whatsapp, "adresse": b.adresse, "livraison": b.livraison, "pays": b.pays,
-         "ville": b.ville, "quartier": b.quartier, "devise": devise(b.pays)}
+         "ville": b.ville, "quartier": b.quartier, "devise": devise(b.pays), "une": a_la_une(b),
+         "international": bool(b.international)}
     if nb_articles is not None:
         d["nb_articles"] = nb_articles
     if prive:
         d.update(statut=b.statut, abonnement_fin=b.abonnement_fin.isoformat() if b.abonnement_fin else None,
-                 visible=visible(b))
+                 une_fin=b.une_fin.isoformat() if b.une_fin else None, visible=visible(b))
     return d
 
 
@@ -110,7 +123,8 @@ def article_json(a: Article, b: Boutique | None = None) -> dict:
          "couleur": a.couleur, "longueur": a.longueur, "prix": float(a.prix), "devise": a.devise,
          "disponible": a.disponible, "photo": bool(a.photo), "maj_le": a.maj_le.isoformat() if a.maj_le else None}
     if b is not None:
-        d["boutique"] = {"id": b.id, "nom": b.nom, "ville": b.ville, "quartier": b.quartier, "whatsapp": b.whatsapp}
+        d["boutique"] = {"id": b.id, "nom": b.nom, "ville": b.ville, "quartier": b.quartier, "whatsapp": b.whatsapp,
+                         "pays": b.pays, "une": a_la_une(b), "international": bool(b.international)}
     return d
 
 
@@ -144,7 +158,7 @@ def lister_boutiques(pays: str = "", ville: str = "", type: str = "", q: str = "
         req = req.where(_contient(Boutique.types, type))
     if q:
         req = req.where(or_(_contient(Boutique.nom, q), _contient(Boutique.description, q), _contient(Boutique.quartier, q)))
-    boutiques = db.scalars(req.order_by(Boutique.nom).limit(200)).all()
+    boutiques = db.scalars(req.order_by(_une_d_abord(), Boutique.nom).limit(200)).all()
     comptes = dict(db.execute(select(Article.boutique_id, func.count()).where(
         Article.boutique_id.in_([b.id for b in boutiques] or [0]), Article.disponible.is_(True)).group_by(Article.boutique_id)).all())
     return [boutique_json(b, comptes.get(b.id, 0)) for b in boutiques]
@@ -171,7 +185,7 @@ def chercher_articles(pays: str = "", ville: str = "", categorie: str = "", q: s
         req = req.where(Article.categorie == categorie)
     if q:
         req = req.where(or_(_contient(Article.nom, q), _contient(Article.marque, q), _contient(Article.couleur, q)))
-    return [article_json(a, b) for a, b in db.execute(req.order_by(Article.prix).limit(200)).all()]
+    return [article_json(a, b) for a, b in db.execute(req.order_by(_une_d_abord(), Article.prix).limit(200)).all()]
 
 
 @router.get("/articles/{article_id}/photo")
