@@ -751,7 +751,7 @@ function vAnnuaire(defVue){const f=st.f,vue=f.vue||defVue,pays=f.monde?'':netPay
   const seg=`<div class="seg2" role="group">${[['boutiques','Boutiques'],['articles','Articles']].map(([k,l])=>`<button type="button" data-n="vue" data-v="${k}" aria-pressed="${vue===k}">${l}</button>`).join('')}</div>`;
   const third=vue==='articles'?`<select id="nc" aria-label="Catégorie"><option value="">Toutes catégories</option>${Object.entries(CATN).map(([k,l])=>`<option value="${k}"${f.cat===k?' selected':''}>${l}</option>`).join('')}</select>`
     :`<select id="nt" aria-label="Type"><option value="">Mèches et produits</option><option value="meches"${f.type==='meches'?' selected':''}>Mèches</option><option value="produits"${f.type==='produits'?' selected':''}>Produits</option></select>`;
-  const filt=`<div class="filt"><input id="nq" type="search" placeholder="${vue==='articles'?'X-pression, 1B, perruque, défrisant…':'Nom de boutique ou quartier'}" value="${esc(f.q)}" aria-label="Rechercher"><input id="nv" placeholder="Ville" value="${esc(f.ville)}" aria-label="Ville">${third}${scopeSel()}</div>`;
+  const filt=`<div class="filt"><input id="nq" type="search" placeholder="${vue==='articles'?'Mèches 1B, perruque, défrisant…':'Nom de boutique ou quartier'}" value="${esc(f.q)}" aria-label="Rechercher"><input id="nv" placeholder="Ville" value="${esc(f.ville)}" aria-label="Ville">${third}${scopeSel()}</div>`;
   let list;
   if(vue==='articles'){const p=qs({pays,ville:f.ville,categorie:f.cat,q:f.q}),v=need('art?'+p,()=>api('/api/articles?'+p,{auth:false}));
     list=v===undefined?LOADING:errBox(v)||(v.length?v.map(a=>artCard(a)).join(''):'<p class="empty">Aucun article trouvé. Essayez une autre recherche, une autre ville ou « Tous les pays ».</p>')}

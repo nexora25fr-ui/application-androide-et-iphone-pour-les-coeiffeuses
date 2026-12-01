@@ -70,6 +70,10 @@ CinetPay encaisse en F CFA (XOF, XAF), franc guinéen, franc congolais et dollar
 - Elles décrivent le fonctionnement réel de l'application et les taux par défaut. À compléter avec l'identité légale de l'éditeur (forme, siège, RCCM, IFU) et à faire relire par un juriste avant le lancement commercial.
 - **Supprimer mon compte** (Compte, ou Réseau pour un salon), exigé par Google Play : le compte est anonymisé, la boutique et son catalogue effacés, la vitrine retirée, la sauvegarde en ligne supprimée. Refusé tant qu'une commande, une vente ou un acompte est en cours. API : `POST /api/comptes/moi/suppression` (mot de passe requis).
 
+## Kit de lancement commercial
+
+Dossier `kit-lancement/` : affiches A4 pour les salons et pour les vendeurs (PDF et PNG, avec QR code vers l'application), visuel carré pour WhatsApp et Facebook, messages prêts à envoyer, argumentaire avec les réponses aux objections et plan de lancement sur 4 semaines. À lire d'abord : `kit-lancement/README.md` (activer CinetPay avant d'imprimer en quantité).
+
 ## Ouvrir le paiement en ligne (CinetPay)
 
 1. Ouvrir un **compte marchand CinetPay** au nom de l'entreprise (pièces demandées par CinetPay).

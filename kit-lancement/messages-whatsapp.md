@@ -1,0 +1,89 @@
+# Messages prêts à envoyer (WhatsApp, Facebook, statuts)
+
+Copiez, remplacez ce qui est entre crochets, envoyez. Joignez le visuel `visuel-whatsapp.png`
+ou l'affiche qui correspond à la personne. Le lien est toujours le même :
+**https://nexora-carnet-salon.onrender.com**
+
+Conseil : envoyez un message **personnel** (avec le prénom) plutôt qu'un message groupé.
+Un message en face à face, montré sur votre téléphone, marche encore mieux.
+
+---
+
+## 1. Vendeurs de mèches et de produits
+
+### Premier contact
+> Bonjour [prénom] 👋
+> Je lance **Carnet du salon**, une application où les coiffeuses et leurs clientes de [ville]
+> cherchent leurs mèches et leurs produits.
+> Vous pouvez y mettre votre boutique **gratuitement** : vos mèches, vos couleurs, vos prix.
+> Vous ne payez rien tant que vous ne vendez pas (8 % seulement sur ce que vous vendez).
+> L'acheteur paie dans l'application **avant** la livraison : plus de crédit, plus d'impayés.
+> Ça prend 2 minutes : https://nexora-carnet-salon.onrender.com
+> → choisissez « Un vendeur de mèches ou de produits ».
+> Je peux passer vous aider à remplir votre catalogue si vous voulez.
+
+### Relance (3 à 5 jours après)
+> Bonjour [prénom], vous avez pu ouvrir votre boutique sur Carnet du salon ?
+> Les salons du quartier [quartier] commencent à s'inscrire. Les premières boutiques
+> sont les premières vues. Je passe [jour] pour vous aider si besoin.
+
+### Après l'inscription
+> Bravo, votre boutique est en ligne ✅
+> Trois conseils pour vendre vite :
+> 1. Une photo nette pour chaque article (fond clair, en journée).
+> 2. La couleur et la longueur dans le nom : « Mèches 1B 24 pouces ».
+> 3. Le stock à jour : un article épuisé déçoit l'acheteur.
+> Quand une commande arrive, marquez-la « expédiée » dès que vous livrez.
+
+---
+
+## 2. Salons de coiffure
+
+### Premier contact
+> Bonjour [prénom] 👋
+> Vous en avez marre des clientes qui réservent et ne viennent pas ?
+> Avec **Carnet du salon**, la cliente réserve et paie un **acompte** par Mobile Money.
+> Si elle ne vient pas, l'acompte vous reste.
+> Dans la même application : votre agenda, les fiches de vos clientes, votre caisse
+> en F CFA, et les vendeurs de mèches de la ville avec leurs prix.
+> **Inscription gratuite**, et **1 mois de Salon Pro offert**.
+> https://nexora-carnet-salon.onrender.com → « Un salon ou une coiffeuse ».
+
+### Relance
+> Bonjour [prénom], avez-vous essayé Carnet du salon ?
+> Le plus simple pour commencer : notez vos rendez-vous de demain dans l'agenda.
+> L'application vous prépare même le message de rappel à envoyer à la cliente.
+
+### Après l'inscription
+> Bienvenue ! 🎉 Pour recevoir vos premières réservations :
+> 1. Onglet **Tarifs** : mettez vos prestations et vos prix.
+> 2. Onglet **Réseau → Vitrine & Pro** : publiez votre vitrine (30 % d'acompte conseillé
+>    pour les prestations longues).
+> 3. Partagez le lien de l'application à vos clientes dans votre statut.
+
+---
+
+## 3. Clientes (à faire envoyer par les salons)
+
+Donnez ce message aux salons inscrits : c'est le salon qui l'envoie à ses clientes.
+
+> Bonjour ! Vous pouvez maintenant **réserver chez [nom du salon]** directement depuis
+> votre téléphone, sans appeler : https://nexora-carnet-salon.onrender.com
+> (choisissez « Une cliente »). Vous y trouverez aussi les mèches et les produits
+> de la ville, avec les prix. C'est gratuit.
+
+---
+
+## 4. Statut WhatsApp / publication Facebook
+
+Avec `visuel-whatsapp.png` :
+
+> 💇🏾‍♀️ Coiffeuses, vendeurs de mèches, clientes : tout se passe ici.
+> ✅ Réservations avec acompte : fini les rendez-vous non honorés
+> ✅ Mèches et produits de la ville, avec les prix
+> ✅ Paiement Mobile Money sécurisé
+> Gratuit 👉 https://nexora-carnet-salon.onrender.com
+
+Pour les groupes Facebook de coiffeuses et de vendeuses, ajoutez une question à la fin
+(« Combien de rendez-vous non honorés avez-vous eu ce mois-ci ? ») : les publications
+avec une question reçoivent plus de réponses.
