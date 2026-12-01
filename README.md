@@ -64,6 +64,12 @@ Carnet sauvegardé en ligne automatiquement et récupérable sur un autre télé
 ### Monnaies encaissables
 CinetPay encaisse en F CFA (XOF, XAF), franc guinéen, franc congolais et dollar. Pour les boutiques et salons d'autres pays (euro, naira…), le contact WhatsApp reste visible et la vente se fait en direct, sans commission, tant qu'un autre service de paiement n'est pas ajouté.
 
+## Pages légales et suppression de compte
+
+- `www/legal/conditions.html` (conditions d'utilisation), `www/legal/vente.html` (conditions de vente et de paiement : commission, argent protégé, acomptes, options) et `www/legal/confidentialite.html` (politique de confidentialité), en ligne sur https://nexora-carnet-salon.onrender.com/legal/conditions.html. Liens dans l'application (accueil, inscription, commande, acompte, Compte, Réseau) et sur Nexora Store.
+- Elles décrivent le fonctionnement réel de l'application et les taux par défaut. À compléter avec l'identité légale de l'éditeur (forme, siège, RCCM, IFU) et à faire relire par un juriste avant le lancement commercial.
+- **Supprimer mon compte** (Compte, ou Réseau pour un salon), exigé par Google Play : le compte est anonymisé, la boutique et son catalogue effacés, la vitrine retirée, la sauvegarde en ligne supprimée. Refusé tant qu'une commande, une vente ou un acompte est en cours. API : `POST /api/comptes/moi/suppression` (mot de passe requis).
+
 ## Ouvrir le paiement en ligne (CinetPay)
 
 1. Ouvrir un **compte marchand CinetPay** au nom de l'entreprise (pièces demandées par CinetPay).

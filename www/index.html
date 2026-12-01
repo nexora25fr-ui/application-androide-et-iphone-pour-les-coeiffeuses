@@ -17,7 +17,7 @@
 <script>
 /* Hors ligne : service worker, seulement sur un site web (pas dans l'appli native ni en fichier local). */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=0cfac3e765').catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=b7df72398d').catch(() => {}));
 }
 </script>
 </head>
@@ -194,6 +194,7 @@ dialog::backdrop{background:rgba(25,8,20,.5)}
 .btn.wa{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#1f8f4e;color:#fff;border-color:transparent;min-height:40px;padding:0 14px;font-size:14px}
 .lnk{background:none;border:0;padding:0;color:var(--pink);font-size:14px;text-align:left;text-decoration:underline;font-weight:600;display:block;margin-top:3px}
 p .lnk{display:inline;margin:0}
+p.small a{color:var(--pink)}
 .stat{border-radius:14px;padding:14px 16px;margin-top:14px;border:1.5px solid var(--line);background:var(--card)}
 .stat b{display:block;font-size:18px}
 .stat.ok{border-color:#5fb684}
@@ -638,6 +639,14 @@ st.pinfo=null;st.artIdx={};
 const payOK=()=>!!(st.pinfo&&st.pinfo.paiement_en_ligne),payDemo=()=>!!(st.pinfo&&st.pinfo.paiement_demo);
 const RETOUR=()=>!st.native&&/^https:$/.test(location.protocol)?location.origin+location.pathname:'';
 const NPAY='carnet-paiement';
+const legalLinks=()=>`<a href="legal/conditions.html">Conditions d’utilisation</a> · <a href="legal/vente.html">Conditions de vente</a> · <a href="legal/confidentialite.html">Confidentialité</a>`;
+function sheetSuppression(){openSheet(shh('Supprimer mon compte')+`<p>Votre compte sera fermé : nom et numéro effacés, boutique et catalogue retirés, vitrine retirée, sauvegarde en ligne du carnet effacée. Les ventes et paiements passés restent enregistrés sans vos coordonnées, comme l’exige la comptabilité.</p>
+  ${role()==='salon'?'<p class="small">Le carnet de ce téléphone (agenda, fiches, caisse) n’est pas touché.</p>':''}<p class="small">Impossible tant qu’une commande, une vente ou un acompte est en cours.</p>
+  <form id="fsu"><div class="fl"><label for="su-m">Votre mot de passe, pour confirmer</label><input id="su-m" type="password" required autocomplete="current-password"></div><p class="warn" id="su-e" hidden></p>
+  <div class="fl"><button class="btn dg wide" type="submit" id="su-b">Supprimer définitivement mon compte</button></div></form>`);
+  g('fsu').addEventListener('submit',async e=>{e.preventDefault();const b=g('su-b'),er=g('su-e');if(!arm(b))return;b.disabled=true;er.hidden=true;
+    try{await api('/api/comptes/moi/suppression',{method:'POST',body:{mot_de_passe:g('su-m').value}});st.net={};saveNet();lsSet(NP,null);st.nd={};closeSheet();st.tab='agenda';render();toast('Compte supprimé')}
+    catch(x){er.textContent=x.message;er.hidden=false;b.disabled=false;delete b.dataset.armed;b.textContent='Supprimer définitivement mon compte'}})}
 async function payer(chemin,body={}){try{const r=await api(chemin,{method:'POST',body:{...body,retour:RETOUR()}}),p=r.paiement||r;if(!p.url)throw new Error('Paiement indisponible');lsSet(NPAY,p.reference);location.href=p.url}catch(x){toast(x.message)}}
 async function suiviPaiement(){if(!API)return;let u=null;try{u=new URLSearchParams(location.search).get('paiement')}catch(e){}const ref=u||lsGet(NPAY);if(!ref)return;
   try{const r=await api('/api/paiements/'+encodeURIComponent(ref),{auth:false});if(r.statut==='en_attente'){toast('Paiement en cours de confirmation…');return}
@@ -688,7 +697,7 @@ function vBienvenue(){
   ${c('salon','Un salon ou une coiffeuse','Agenda, fiches clients, caisse, fournisseurs et demandes de rendez-vous.','coupe')}
   ${c('vendeur','Un vendeur de mèches ou de produits','Votre boutique et votre catalogue visibles par les salons et les clientes.','meches')}
   ${c('cliente','Une cliente','Trouver un salon, demander un rendez-vous, savoir où acheter ses mèches.','tresses')}
-  </div><p class="small" style="margin-top:16px">Déjà un compte ? <button type="button" class="lnk" data-n="login">Se connecter</button></p></div></section>`}
+  </div><p class="small" style="margin-top:16px">Déjà un compte ? <button type="button" class="lnk" data-n="login">Se connecter</button></p><p class="small">${legalLinks()}</p></div></section>`}
 
 /* ---- sign up / log in ---- */
 function sheetAuth(mode='signup',r='salon'){
@@ -700,7 +709,7 @@ function sheetAuth(mode='signup',r='salon'){
   <div class="two"><div class="fl"><label for="au-p">Pays</label><select id="au-p">${paysOpt(netPays())}</select></div><div class="fl"><label for="au-t">Téléphone</label><input id="au-t" type="tel" inputmode="tel" required autocomplete="tel" placeholder="07 00 00 00 00"></div></div>
   ${mode==='signup'?`<div class="two"><div class="fl"><label for="au-v">Ville</label><input id="au-v" required></div><div class="fl"><label for="au-q">Quartier</label><input id="au-q"></div></div>`:''}
   <div class="fl"><label for="au-m">Mot de passe${mode==='signup'?' (6 caractères minimum)':''}</label><input id="au-m" type="password" required minlength="${mode==='signup'?6:1}" autocomplete="${mode==='signup'?'new-password':'current-password'}"></div>
-  <p class="warn" id="au-e" hidden></p><div class="fl"><button class="btn p wide" type="submit">${mode==='signup'?'Créer mon compte':'Me connecter'}</button></div></form>`,
+  <p class="warn" id="au-e" hidden></p>${mode==='signup'?`<p class="small">En créant un compte, vous acceptez les ${legalLinks()}.</p>`:''}<div class="fl"><button class="btn p wide" type="submit">${mode==='signup'?'Créer mon compte':'Me connecter'}</button></div></form>`,
   e=>{const b=e.target.closest('[data-m]');if(b)sheetAuth(b.dataset.m,(document.querySelector('[name=au-r]:checked')||{}).value||r)});
   g('fau').addEventListener('submit',async e=>{e.preventDefault();const btn=e.target.querySelector('[type=submit]'),err=g('au-e');btn.disabled=true;err.hidden=true;
     const body=mode==='signup'?{role:document.querySelector('[name=au-r]:checked').value,nom:g('au-n').value,telephone:g('au-t').value,mot_de_passe:g('au-m').value,pays:g('au-p').value,ville:g('au-v').value,quartier:g('au-q').value}
@@ -731,7 +740,7 @@ function sheetCommande(id){const x=st.artIdx[id];if(!x)return;const {a,b}=x;
    <div class="fl"><label for="co-m">Réception</label><select id="co-m"><option value="retrait">Retrait à la boutique</option>${livre?'<option value="livraison">Livraison</option>':''}</select></div></div>
    <div class="fl" id="co-af" hidden><label for="co-a">Adresse de livraison</label><input id="co-a" placeholder="Quartier, rue, repère"></div>
    <div class="fl"><label for="co-n">Note pour le vendeur</label><input id="co-n" placeholder="Ex. : couleur exacte, heure de passage"></div>
-   <p class="tot" id="co-t"></p><p class="small">Votre argent est protégé : le vendeur n’est payé qu’après votre confirmation de réception. Son numéro s’affiche après le paiement.</p>${demoBadge()}
+   <p class="tot" id="co-t"></p><p class="small">Votre argent est protégé : le vendeur n’est payé qu’après votre confirmation de réception. Son numéro s’affiche après le paiement. <a href="legal/vente.html">Conditions de vente</a></p>${demoBadge()}
    <div class="fl"><button class="btn p wide" type="submit" id="co-b">Payer</button></div></form>`);
   const maj=()=>{const q=Math.max(1,+g('co-q').value||1),t=q*a.prix;g('co-t').textContent='Total : '+fmt(t,a.devise)+(approx(t,a.devise)?' ('+approx(t,a.devise)+')':'');g('co-b').textContent='Payer '+fmt(t,a.devise);g('co-af').hidden=g('co-m').value!=='livraison'};
   g('co-q').addEventListener('input',maj);g('co-m').addEventListener('change',maj);maj();
@@ -789,7 +798,7 @@ function vReseau(){const sub=st.sub,c=st.net.compte;let body='';
   else if(!c)body+=`<p class="empty">Connectez-vous pour ${sub==='demandes'?'recevoir les demandes de rendez-vous':sub==='achats'?'suivre vos commandes':'publier la vitrine de votre salon'}.</p>`;
   else body+=sub==='demandes'?vDemandesSalon():sub==='achats'?vMesCommandes():vVitrine();
   if(c)body+=`<p class="small" style="margin-top:22px">Connecté : ${esc(c.nom)} · ${esc(c.telephone)}${c.pro?' · Salon Pro':''} · <button type="button" class="lnk" data-n="logout">Se déconnecter</button></p>`;
-  body+=`<p class="small" style="margin-top:${c?6:22}px"><button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`;
+  body+=`<p class="small" style="margin-top:${c?6:22}px">${legalLinks()} · <button type="button" class="lnk" data-n="admin">Administration du réseau</button>${c?' · <button type="button" class="lnk" data-n="supprimer">Supprimer mon compte</button>':''}</p>`;
   return page(bandN('Réseau','Fournisseurs, réservations des clientes, Salon Pro',segBand(sub,[['fournisseurs','Fournisseurs'],['achats','Achats'],['demandes','Demandes'],['vitrine','Vitrine & Pro']],'sub')),body)}
 function vDemandesSalon(){const v=need('dem',()=>api('/api/mon-salon/demandes'));if(v===undefined)return LOADING;if(v.erreur)return errBox(v);
   if(!v.length)return `<p class="empty">Aucune demande pour l’instant. Publiez la vitrine du salon pour que les clientes vous trouvent.</p>`;
@@ -910,7 +919,7 @@ function vMesDemandes(){const v=need('mesdem',()=>api('/api/mes-demandes'));let 
   if(v===undefined)body=LOADING;else if(v.erreur)body=errBox(v);
   else body=v.length?v.map(d=>{const doit=d.statut==='acceptee'&&d.acompte&&!d.acompte_paye;
    return `<div class="dem"><div class="dh"><b>${esc(d.salon.nom)}</b><span class="stn ${doit?'st-nouvelle':'st-'+esc(d.statut)}">${doit?'À confirmer':STN[d.statut]||esc(d.statut)}</span></div><p class="meta">${esc(dlong(d.date))} à ${esc(d.heure)} · ${esc(d.prestation)}</p>${d.reponse?`<p class="meta">Réponse du salon : « ${esc(d.reponse)} »</p>`:''}
-   ${doit?`<p class="meta"><b>Le salon demande un acompte de ${fmt(d.acompte,d.devise)}</b> pour confirmer votre rendez-vous.</p><p class="small">Déduit du prix le jour du rendez-vous. Non remboursable si vous ne venez pas ; remboursé si le salon annule.</p>`:''}
+   ${doit?`<p class="meta"><b>Le salon demande un acompte de ${fmt(d.acompte,d.devise)}</b> pour confirmer votre rendez-vous.</p><p class="small">Déduit du prix le jour du rendez-vous. Non remboursable si vous ne venez pas ; remboursé si le salon annule. <a href="legal/vente.html">Conditions</a></p>`:''}
    ${d.acompte_paye?`<p class="meta">Acompte payé : ${fmt(d.acompte,d.devise)}. Rendez-vous confirmé.</p>`:''}
    <div class="btns">${doit?`<button class="btn p" type="button" data-n="acompte" data-id="${+d.id}">Payer l’acompte</button>`:''}${d.salon.whatsapp?waBtn(d.salon.whatsapp,`Bonjour ${d.salon.nom}, au sujet de mon rendez-vous du ${dlong(d.date)} à ${d.heure}.`):''}${(d.statut==='nouvelle'||d.statut==='acceptee')&&d.date>=today()?`<button class="btn" type="button" data-n="annuler" data-id="${+d.id}">Annuler</button>`:''}</div></div>`}).join('')
    :'<p class="empty">Pas encore de demande. Choisissez un salon dans l’onglet Salons.</p>';
@@ -918,7 +927,7 @@ function vMesDemandes(){const v=need('mesdem',()=>api('/api/mes-demandes'));let 
 /* ---- account (sellers and clients), administration ---- */
 function vCompte(){const c=st.net.compte;if(!c)return page(bandN('Compte',''),`<div class="btns"><button class="btn p" type="button" data-n="login">Se connecter</button></div>`);
   return page(bandN('Compte',esc(c.nom)),`<div class="tile" style="margin-top:16px"><span>Téléphone</span><b style="font-size:18px">${esc(c.telephone)}</b></div><div class="tile" style="margin-top:10px"><span>Ville</span><b style="font-size:18px">${esc([c.quartier,c.ville].filter(Boolean).join(', '))} · ${esc((PAYS[c.pays]||PAYS.XX).nom)}</b></div>
-   <div class="btns" style="margin-top:16px"><button class="btn" type="button" data-n="logout">Se déconnecter</button></div><p class="small" style="margin-top:28px"><button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`)}
+   <div class="btns" style="margin-top:16px"><button class="btn" type="button" data-n="logout">Se déconnecter</button></div><p class="small" style="margin-top:28px">${legalLinks()}</p><p class="small"><button type="button" class="lnk" data-n="supprimer">Supprimer mon compte</button> · <button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`)}
 const fin=(base,mois)=>{const d=parse(base&&base>today()?base:today());d.setMonth(d.getMonth()+mois);return iso(d)};
 function vAdmin(){if(!lsGet(NA))return page(bandN('Administration','Réservé à la gestion du réseau'),`<form id="fad"><div class="fl"><label for="ad-t">Jeton d’administration</label><input id="ad-t" type="password" required autocomplete="off"><small class="hint">C’est la valeur NEXORA_ADMIN_TOKEN du service Render.</small></div><div class="fl"><button class="btn p" type="submit">Entrer</button></div></form><p class="small"><button type="button" class="lnk" data-n="quitadmin">Retour</button></p>`);
   const mois=st.admMois||today().slice(0,7);
@@ -971,6 +980,7 @@ g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-n]')
   else if(n==='signup')sheetAuth('signup',t.dataset.role||'salon');
   else if(n==='login')sheetAuth('login');
   else if(n==='logout')logout();
+  else if(n==='supprimer')sheetSuppression();
   else if(n==='sub'){st.sub=v;render()}
   else if(n==='vue'){st.f.vue=v;render()}
   else if(n==='tab'){st.tab=v;render();window.scrollTo(0,0)}

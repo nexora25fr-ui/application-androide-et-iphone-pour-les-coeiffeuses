@@ -174,6 +174,20 @@ def moi(compte: Compte = Depends(compte_courant)):
     return public(compte)
 
 
+class SuppressionIn(BaseModel):
+    mot_de_passe: str = Field(min_length=1, max_length=128)
+
+
+@router.post("/moi/suppression")
+def supprimer_moi(data: SuppressionIn, compte: Compte = Depends(compte_courant), db: Session = Depends(session)):
+    """Supprime (anonymise) le compte du demandeur, après confirmation par mot de passe."""
+    if not verify_password(data.mot_de_passe, compte.mot_de_passe):
+        raise HTTPException(403, "Mot de passe incorrect.")
+    from app.suppression import supprimer_compte  # import tardif : ce module dépend de tous les autres
+    supprimer_compte(db, compte)
+    return {"supprime": True}
+
+
 @router.put("/moi")
 def modifier_moi(data: ProfilIn, compte: Compte = Depends(compte_courant), db: Session = Depends(session)):
     if data.pays not in CODES:
