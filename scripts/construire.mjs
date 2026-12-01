@@ -9,6 +9,17 @@ import { fileURLToPath } from 'node:url';
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
 let page = readFileSync(join(racine, 'app/carnet-salon.html'), 'utf8');
 
+// Pays, devises et moyens de paiement : recopiés depuis donnees/pays.json (source unique,
+// aussi lue par le serveur) dans app/carnet-salon.html, entre les repères /*PAYS*/ et /*FIN PAYS*/.
+const pays = JSON.stringify(JSON.parse(readFileSync(join(racine, 'donnees/pays.json'), 'utf8')));
+const avecPays = page.replace(/\/\*PAYS\*\/[\s\S]*?\/\*FIN PAYS\*\//, () => `/*PAYS*/${pays}/*FIN PAYS*/`);
+if (!avecPays.includes('/*PAYS*/')) throw new Error('Repères /*PAYS*/ introuvables dans app/carnet-salon.html');
+if (avecPays !== page) {
+  page = avecPays;
+  writeFileSync(join(racine, 'app/carnet-salon.html'), page);
+  console.log('app/carnet-salon.html : liste des pays mise à jour.');
+}
+
 // Polices : on remplace Google Fonts par les fichiers embarqués (hors ligne).
 const avant = page.length;
 page = page.replace(/<link rel="preconnect"[^>]*>\n?/g, '')

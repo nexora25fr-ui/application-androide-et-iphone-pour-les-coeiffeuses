@@ -177,7 +177,8 @@ const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const toMin=t=>{const p=String(t||'0:0').split(':').map(Number);return (p[0]||0)*60+(p[1]||0)};
 const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-const eur=n=>{n=Math.round((+n||0)*100)/100;return n.toLocaleString('fr-FR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+' €'};
+/* amounts follow the salon's currency (F CFA, euro…) */
+const eur=n=>{n=Math.round((+n||0)*100)/100;const d=st.set.devise||'EUR';try{return new Intl.NumberFormat('fr-FR',{style:'currency',currency:d,minimumFractionDigits:0,maximumFractionDigits:n%1?2:0}).format(n)}catch(e){return n.toLocaleString('fr-FR')+'\u00a0'+d}};
 const dlong=s=>cap(parse(s).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
 const dshort=s=>parse(s).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
 const dur=m=>m>=60?Math.floor(m/60)+' h'+(m%60?' '+pad(m%60):''):m+' min';
@@ -188,12 +189,28 @@ const sum=(L,k)=>L.reduce((s,r)=>s+(+r[k]||0),0);
 const byDT=(a,b)=>(a.date+a.time<b.date+b.time?-1:1);
 const allergy=c=>c&&/allerg/i.test((c.notes||'')+' '+(c.formula||''));
 
-const CATS={coupe:['Coupe','#b5487f'],couleur:['Couleur','#d0632f'],meches:['Mèches & balayage','#d6a23a'],coiffage:['Coiffage','#e27f9d'],soin:['Soins & lissage','#6f9c68'],homme:['Homme & enfant','#6c86a5']};
+/* countries, currencies, phone prefixes, payment methods: generated from donnees/pays.json by scripts/construire.mjs */
+const PAYSDATA=/*PAYS*/{"pays":[{"code":"CI","nom":"Côte d'Ivoire","devise":"XOF","indicatif":"225","zero":false,"paiements":["especes","orange","mtn","moov","wave","carte"]},{"code":"SN","nom":"Sénégal","devise":"XOF","indicatif":"221","zero":false,"paiements":["especes","wave","orange","free","carte"]},{"code":"BJ","nom":"Bénin","devise":"XOF","indicatif":"229","zero":false,"paiements":["especes","mtn","moov","celtiis","carte"]},{"code":"BF","nom":"Burkina Faso","devise":"XOF","indicatif":"226","zero":false,"paiements":["especes","orange","moov","carte"]},{"code":"ML","nom":"Mali","devise":"XOF","indicatif":"223","zero":false,"paiements":["especes","orange","moov","wave","carte"]},{"code":"TG","nom":"Togo","devise":"XOF","indicatif":"228","zero":false,"paiements":["especes","tmoney","flooz","carte"]},{"code":"NE","nom":"Niger","devise":"XOF","indicatif":"227","zero":false,"paiements":["especes","airtel","moov","carte"]},{"code":"GW","nom":"Guinée-Bissau","devise":"XOF","indicatif":"245","zero":false,"paiements":["especes","orange","mtn"]},{"code":"CM","nom":"Cameroun","devise":"XAF","indicatif":"237","zero":false,"paiements":["especes","mtn","orange","carte"]},{"code":"GA","nom":"Gabon","devise":"XAF","indicatif":"241","zero":false,"paiements":["especes","airtel","moov","carte"]},{"code":"CG","nom":"Congo","devise":"XAF","indicatif":"242","zero":false,"paiements":["especes","mtn","airtel","carte"]},{"code":"TD","nom":"Tchad","devise":"XAF","indicatif":"235","zero":false,"paiements":["especes","airtel","moov"]},{"code":"CF","nom":"Centrafrique","devise":"XAF","indicatif":"236","zero":false,"paiements":["especes","orange","moov"]},{"code":"GQ","nom":"Guinée équatoriale","devise":"XAF","indicatif":"240","zero":false,"paiements":["especes","carte"]},{"code":"CD","nom":"RD Congo","devise":"CDF","indicatif":"243","zero":true,"paiements":["especes","mpesa","orange","airtel"]},{"code":"GN","nom":"Guinée","devise":"GNF","indicatif":"224","zero":false,"paiements":["especes","orange","mtn"]},{"code":"MR","nom":"Mauritanie","devise":"MRU","indicatif":"222","zero":false,"paiements":["especes","mobile","carte"]},{"code":"CV","nom":"Cap-Vert","devise":"CVE","indicatif":"238","zero":false,"paiements":["especes","carte"]},{"code":"NG","nom":"Nigeria","devise":"NGN","indicatif":"234","zero":true,"paiements":["especes","virement","carte"]},{"code":"GH","nom":"Ghana","devise":"GHS","indicatif":"233","zero":true,"paiements":["especes","mtn","airtel","carte"]},{"code":"MA","nom":"Maroc","devise":"MAD","indicatif":"212","zero":true,"paiements":["especes","carte"]},{"code":"DZ","nom":"Algérie","devise":"DZD","indicatif":"213","zero":true,"paiements":["especes","carte"]},{"code":"TN","nom":"Tunisie","devise":"TND","indicatif":"216","zero":false,"paiements":["especes","carte"]},{"code":"MG","nom":"Madagascar","devise":"MGA","indicatif":"261","zero":true,"paiements":["especes","mvola","orange","airtel"]},{"code":"RW","nom":"Rwanda","devise":"RWF","indicatif":"250","zero":true,"paiements":["especes","mtn","airtel"]},{"code":"BI","nom":"Burundi","devise":"BIF","indicatif":"257","zero":false,"paiements":["especes","mobile"]},{"code":"KM","nom":"Comores","devise":"KMF","indicatif":"269","zero":false,"paiements":["especes","mobile"]},{"code":"DJ","nom":"Djibouti","devise":"DJF","indicatif":"253","zero":false,"paiements":["especes","mobile"]},{"code":"KE","nom":"Kenya","devise":"KES","indicatif":"254","zero":true,"paiements":["mpesa","especes","carte"]},{"code":"ZA","nom":"Afrique du Sud","devise":"ZAR","indicatif":"27","zero":true,"paiements":["especes","carte"]},{"code":"FR","nom":"France","devise":"EUR","indicatif":"33","zero":true,"paiements":["especes","carte","cheque","virement"]},{"code":"BE","nom":"Belgique","devise":"EUR","indicatif":"32","zero":true,"paiements":["especes","carte","virement"]},{"code":"LU","nom":"Luxembourg","devise":"EUR","indicatif":"352","zero":false,"paiements":["especes","carte","virement"]},{"code":"CH","nom":"Suisse","devise":"CHF","indicatif":"41","zero":true,"paiements":["especes","carte","twint"]},{"code":"DE","nom":"Allemagne","devise":"EUR","indicatif":"49","zero":true,"paiements":["especes","carte"]},{"code":"IT","nom":"Italie","devise":"EUR","indicatif":"39","zero":false,"paiements":["especes","carte"]},{"code":"ES","nom":"Espagne","devise":"EUR","indicatif":"34","zero":false,"paiements":["especes","carte"]},{"code":"GB","nom":"Royaume-Uni","devise":"GBP","indicatif":"44","zero":true,"paiements":["especes","carte"]},{"code":"CA","nom":"Canada","devise":"CAD","indicatif":"1","zero":false,"paiements":["especes","carte","virement"]},{"code":"US","nom":"États-Unis","devise":"USD","indicatif":"1","zero":false,"paiements":["especes","carte"]},{"code":"HT","nom":"Haïti","devise":"HTG","indicatif":"509","zero":false,"paiements":["especes","mobile"]},{"code":"XX","nom":"Autre pays","devise":"USD","indicatif":"","zero":false,"paiements":["especes","mobile","carte","virement"]}],"paiements":{"especes":"Espèces","carte":"Carte","orange":"Orange Money","mtn":"MTN MoMo","moov":"Moov Money","wave":"Wave","free":"Free Money","airtel":"Airtel Money","tmoney":"T-Money","flooz":"Flooz","celtiis":"Celtiis Cash","mpesa":"M-Pesa","mvola":"MVola","twint":"Twint","mobile":"Mobile Money","virement":"Virement","cheque":"Chèque","autre":"Autre"}}/*FIN PAYS*/;
+const PAYS=Object.fromEntries(PAYSDATA.pays.map(p=>[p.code,p]));
+const CATS={coupe:['Coupe','#b5487f'],tresses:['Tresses & nattes','#8f6bd3'],tissage:['Tissage & perruques','#b8855a'],couleur:['Couleur','#d0632f'],meches:['Mèches & balayage','#d6a23a'],coiffage:['Coiffage','#e27f9d'],soin:['Soins & lissage','#6f9c68'],homme:['Homme & enfant','#6c86a5']};
 const CK=Object.keys(CATS);
 const col=c=>(CATS[c]||CATS.coupe)[1];
-const DEF=[['s1','Coupe femme + brushing','coupe',45,48],['s2','Coupe homme','homme',30,25],['s3','Coupe enfant','homme',20,18],['s4','Brushing','coiffage',30,28],['s5','Couleur racines','couleur',60,55],['s6','Couleur complète','couleur',90,70],['s7','Balayage','meches',120,95],['s8','Mèches','meches',120,85],['s9','Soin profond','soin',15,15],['s10','Chignon / coiffure de soirée','coiffage',60,60],['s11','Lissage brésilien','soin',150,180]].map(([id,n,c,d,p])=>({id,n,c,d,p}));
-const DEFSET={name:'Mon salon',open:'09:00',close:'19:00'};
-const PAY={cb:['Carte','#7a2a5e'],especes:['Espèces','#d0632f'],cheque:['Chèque','#d6a23a'],autre:['Autre','#8b7d86']};
+const mk=L=>L.map(([id,n,c,d,p])=>({id,n,c,d,p}));
+const DEF=mk([['s1','Coupe femme + brushing','coupe',45,48],['s2','Coupe homme','homme',30,25],['s3','Coupe enfant','homme',20,18],['s4','Brushing','coiffage',30,28],['s5','Couleur racines','couleur',60,55],['s6','Couleur complète','couleur',90,70],['s7','Balayage','meches',120,95],['s8','Mèches','meches',120,85],['s9','Soin profond','soin',15,15],['s10','Chignon / coiffure de soirée','coiffage',60,60],['s11','Lissage brésilien','soin',150,180]]);
+/* starting prices for salons paid in F CFA: rough guides only, each salon sets its own */
+const DEF_AF=mk([['a1','Shampoing + brushing','coiffage',45,3000],['a2','Défrisage','soin',60,5000],['a3','Mise en plis','coiffage',60,4000],['a4','Nattes collées','tresses',120,5000],['a5','Box braids (main d’œuvre)','tresses',300,10000],['a6','Knotless braids (main d’œuvre)','tresses',360,15000],['a7','Crochet braids','tresses',150,8000],['a8','Vanilles / twists','tresses',240,8000],['a9','Pose tissage','tissage',120,7000],['a10','Pose perruque','tissage',60,5000],['a11','Coloration','couleur',90,8000],['a12','Soin profond','soin',30,3000],['a13','Coupe homme','homme',30,1500],['a14','Coupe enfant','homme',20,1000]]);
+const EUROPE=new Set(['EUR','CHF','GBP','CAD','USD']),CFA=new Set(['XOF','XAF']);
+const defServ=()=>EUROPE.has(st.set.devise)?DEF:CFA.has(st.set.devise)?DEF_AF:DEF_AF.map(s=>({...s,p:0}));
+/* first guess of the country from the device's time zone, then its language; the salon confirms it once */
+const TZ={Abidjan:'CI',Dakar:'SN','Porto-Novo':'BJ',Ouagadougou:'BF',Bamako:'ML',Lome:'TG',Niamey:'NE',Bissau:'GW',Douala:'CM',Libreville:'GA',Brazzaville:'CG',Ndjamena:'TD',Bangui:'CF',Malabo:'GQ',Kinshasa:'CD',Lubumbashi:'CD',Conakry:'GN',Nouakchott:'MR',Cape_Verde:'CV',Lagos:'NG',Accra:'GH',Casablanca:'MA',Algiers:'DZ',Tunis:'TN',Antananarivo:'MG',Kigali:'RW',Bujumbura:'BI',Comoro:'KM',Djibouti:'DJ',Nairobi:'KE',Johannesburg:'ZA',Paris:'FR',Brussels:'BE',Luxembourg:'LU',Zurich:'CH',Berlin:'DE',Rome:'IT',Madrid:'ES',London:'GB',Toronto:'CA',Montreal:'CA',Vancouver:'CA',New_York:'US',Chicago:'US',Los_Angeles:'US','Port-au-Prince':'HT'};
+function guessPays(){let z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+  if(TZ[z.split('/').pop()])return TZ[z.split('/').pop()];const r=((navigator.language||'').split('-')[1]||'').toUpperCase();return PAYS[r]&&r!=='XX'?r:'CI'}
+const P0=guessPays();
+const DEFSET={name:'Mon salon',open:'08:00',close:'19:00',pays:P0,devise:PAYS[P0].devise};
+const PAYORDER=Object.keys(PAYSDATA.paiements),PAYC=['#5a1846','#d0632f','#d6a23a','#6f9c68','#6c86a5','#e27f9d','#8f6bd3','#b8855a','#8b7d86'];
+const payCodes=()=>[...(PAYS[st.set.pays]||PAYS.XX).paiements,'autre'];
+const payLabel=k=>k==='cb'?'Carte':(PAYSDATA.paiements[k]||'Autre');
+const payColor=k=>PAYC[Math.max(0,PAYORDER.indexOf(k==='cb'?'carte':k||'autre'))%PAYC.length];
 const st={mode:'wait',tab:'agenda',day:today(),cday:today(),cper:'mois',q:'',clients:{},rdv:{},extra:{},services:{},set:{...DEFSET},loaded:false,note:'',fetched:{}};
 const since=add(today(),-120);
 let db=null;
@@ -254,8 +271,8 @@ const ofDay=d=>allRdv().filter(r=>r.date===d).sort((a,b)=>toMin(a.time)-toMin(b.
 const clientList=()=>Object.entries(st.clients).map(([id,c])=>({...c,id})).sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr'));
 const findClient=n=>{n=norm(n);return n?clientList().find(c=>norm(c.name)===n):null};
 const clientRdv=id=>allRdv().filter(r=>r.clientId===id);
-function servList(){const v=Object.entries(st.services).map(([id,s])=>({...s,id}));return (v.length?v:DEF).slice().sort((a,b)=>CK.indexOf(a.c)-CK.indexOf(b.c)||a.p-b.p)}
-async function ensureServ(){if(Object.keys(st.services).length)return;for(const s of DEF)await put('services',s.id,strip(s))}
+function servList(){const v=Object.entries(st.services).map(([id,s])=>({...s,id}));return (v.length?v:defServ()).slice().sort((a,b)=>CK.indexOf(a.c)-CK.indexOf(b.c)||a.p-b.p)}
+async function ensureServ(){if(Object.keys(st.services).length)return;for(const s of defServ())await put('services',s.id,strip(s))}
 function gaps(d){const T=today(),N=nowMin(),open=toMin(st.set.open),close=toMin(st.set.close),out=[];if(d<T)return out;let cur=open;
   const push=(s,e)=>{if(d===T)s=Math.max(s,Math.ceil(N/5)*5);if(e-s>=30)out.push({s,e})};
   ofDay(d).filter(r=>r.status!=='absent').forEach(r=>{const s=toMin(r.time);if(s>cur)push(cur,s);cur=Math.max(cur,s+(+r.dur||0))});
@@ -285,7 +302,7 @@ function vAgenda(){
   const nav=`<div class="nav">${d!==T?'<button type="button" data-act="today">Aujourd’hui</button>':''}<button type="button" data-act="prevw" aria-label="Semaine précédente">‹</button><button type="button" data-act="nextw" aria-label="Semaine suivante">›</button></div>`;
   let h=`<header class="band g"><div class="wrap"><div class="top"><p class="sal">${esc(st.set.name)}</p>${nav}</div>
   <h1 class="d">${esc(dlong(d))}<input class="jump" id="jump" type="date" value="${d}" aria-label="Choisir une date"></h1><p class="sum">${sm}</p>
-  <div class="wk">${wk}</div><div class="rib" aria-label="Occupation du fauteuil">${segs}${nw}</div><div class="tk">${tk}</div></div></header>${noteHTML()}`;
+  <div class="wk">${wk}</div><div class="rib" aria-label="Occupation du fauteuil">${segs}${nw}</div><div class="tk">${tk}</div></div></header>${noteHTML()}${paysHTML()}`;
   let body='';
   if(!st.loaded)body='<p class="load">Ouverture du carnet…</p>';
   else{
@@ -299,7 +316,7 @@ function vAgenda(){
   return h+`<section class="g"><div class="wrap list">${body}</div></section>`;
 }
 function rowRv(r){const names=(r.items||[]).map(i=>i.n).join(' · ')||'Rendez-vous';
-  const stt=r.status==='fait'?'Payé '+(PAY[r.pay]?PAY[r.pay][0].toLowerCase():''):r.status==='absent'?'Absent':'';
+  const stt=r.status==='fait'?'Payé · '+payLabel(r.pay):r.status==='absent'?'Absent':'';
   return `<div class="row"><div class="tm">${esc(r.time)}<small>${dur(+r.dur||0)}</small></div><button class="cd s-${esc(r.status||'prevu')}" type="button" data-rv="${esc(r.id)}">${tress(r.items)}<span><b>${esc(r.clientName||'Sans nom')}${allergy(st.clients[r.clientId])?'<span class="tag">Allergie</span>':''}</b><span class="sv">${esc(names)}</span></span><span class="pr">${eur(r.price)}${stt?`<em>${esc(stt)}</em>`:''}</span></button></div>`}
 
 function clientRows(){const all=allRdv(),q=norm(st.q),qd=q.replace(/\s/g,'');
@@ -331,13 +348,13 @@ function vCaisse(){
   let h=`<header class="band g"><div class="wrap"><div class="top">${per}${nav}</div><p class="sum" style="margin-top:14px">${esc(label)} · encaissé</p><p class="big">${eur(ca)}</p>${chart}</div></header>${noteHTML()}`;
   const tiles=[['Prestations faites',done.length],['Panier moyen',done.length?eur(ca/done.length):'—'],['Prévu, à encaisser',eur(sum(plan,'price'))],['Absences',abs.length]];
   let body=`<div class="tiles" style="margin-top:18px">${tiles.map(([l,v])=>`<div class="tile"><span>${l}</span><b>${v}</b></div>`).join('')}</div>`;
-  const pays=Object.keys(PAY).map(k=>[k,sum(done.filter(r=>(r.pay||'autre')===k),'price')]).filter(x=>x[1]>0);
-  if(ca>0){body+=`<div class="sec"><h3>Moyens de paiement</h3><div class="stk">${pays.map(([k,v])=>`<span style="width:${v/ca*100}%;background:${PAY[k][1]}"></span>`).join('')}</div><div class="lg">${pays.map(([k,v])=>`<div><i style="background:${PAY[k][1]}"></i>${PAY[k][0]} <span class="small" style="margin:0">${Math.round(v/ca*100)} %</span><b>${eur(v)}</b></div>`).join('')}</div></div>`;
+  const pays=[...new Set(done.map(r=>r.pay||'autre'))].map(k=>[k,sum(done.filter(r=>(r.pay||'autre')===k),'price')]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  if(ca>0){body+=`<div class="sec"><h3>Moyens de paiement</h3><div class="stk">${pays.map(([k,v])=>`<span style="width:${v/ca*100}%;background:${payColor(k)}"></span>`).join('')}</div><div class="lg">${pays.map(([k,v])=>`<div><i style="background:${payColor(k)}"></i>${esc(payLabel(k))} <span class="small" style="margin:0">${Math.round(v/ca*100)} %</span><b>${eur(v)}</b></div>`).join('')}</div></div>`;
     const bys={};done.forEach(r=>{const its=r.items&&r.items.length?r.items:[{n:'Autre',c:'soin',p:0}];const base=sum(its,'p');its.forEach(i=>{const v=base?(+i.p||0)/base*(+r.price||0):(+r.price||0)/its.length;const o=bys[i.n]||(bys[i.n]={n:i.n,c:i.c,v:0,k:0});o.v+=v;o.k++})});
     const S=Object.values(bys).sort((x,y)=>y.v-x.v).slice(0,7),m2=S[0]?S[0].v:1;
     body+=`<div class="sec"><h3>Par prestation</h3><div class="bars">${S.map(s=>`<span>${esc(s.n)} <span class="small" style="display:inline">×${s.k}</span></span><span class="bt" style="width:${Math.max(2,s.v/m2*100)}%;background:${col(s.c)}"></span><b>${eur(s.v)}</b>`).join('')}</div></div>`}
   else body+=`<p class="empty">Rien d’encaissé sur cette période.</p>`;
-  if(st.cper==='jour'&&done.length)body+=`<div class="sec"><h3>Encaissements</h3><div class="hist">${done.sort(byDT).map(r=>`<div><span class="dt">${esc(r.time)}</span><span>${esc(r.clientName)} · ${esc(PAY[r.pay]?PAY[r.pay][0]:'Autre')}</span><b>${eur(r.price)}</b></div>`).join('')}</div></div>`;
+  if(st.cper==='jour'&&done.length)body+=`<div class="sec"><h3>Encaissements</h3><div class="hist">${done.sort(byDT).map(r=>`<div><span class="dt">${esc(r.time)}</span><span>${esc(r.clientName)} · ${esc(payLabel(r.pay))}</span><b>${eur(r.price)}</b></div>`).join('')}</div></div>`;
   return h+`<section class="g"><div class="wrap list">${body}</div></section>`;
 }
 
@@ -346,7 +363,7 @@ function vTarifs(){const sv=servList(),stored=Object.keys(st.services).length>0,
   let body=stored?'':`<p class="note" style="margin-top:14px">Tarifs de départ indicatifs : touchez une prestation pour l’adapter à votre salon.</p>`;
   CK.forEach(k=>{const L=sv.filter(s=>s.c===k);if(!L.length)return;body+=`<h3 style="margin:20px 0 2px;font-size:17px">${CATS[k][0]}</h3>`+L.map(s=>`<button class="svr" type="button" data-sv="${esc(s.id)}">${tress([s],34)}<span><b style="font-weight:650">${esc(s.n)}</b><span class="sv">${dur(+s.d||0)}</span></span><span class="pr">${eur(s.p)}</span></button>`).join('')});
   body+=`<div class="btns" style="margin-top:14px"><button class="btn p" type="button" data-act="newsv">+ Ajouter une prestation</button></div>`;
-  body+=`<div class="sec"><h2>Le salon</h2><p class="small" style="font-size:16px">${esc(st.set.name)} · ouvert de ${esc(st.set.open)} à ${esc(st.set.close)}</p><div class="btns" style="margin-top:12px"><button class="btn" type="button" data-act="settings">Modifier le nom et les horaires</button></div></div>`;
+  body+=`<div class="sec"><h2>Le salon</h2><p class="small" style="font-size:16px">${esc(st.set.name)} · ${esc((PAYS[st.set.pays]||PAYS.XX).nom)} · ${esc(devName(st.set.devise))} · ouvert de ${esc(st.set.open)} à ${esc(st.set.close)}</p><div class="btns" style="margin-top:12px"><button class="btn" type="button" data-act="settings">Modifier le pays, le nom et les horaires</button></div></div>`;
   if(!st.native)body+=`<div class="sec"><h2>Sur votre téléphone</h2><div class="inst"><div><b>iPhone</b>Ouvrez ce carnet dans Safari, touchez Partager puis « Sur l’écran d’accueil ». Il s’ouvre ensuite comme une application.</div><div><b>Android</b>Dans Chrome, touchez le menu ⋮ puis « Ajouter à l’écran d’accueil ».</div></div>${st.mode==='db'?'<p class="small">Vos données sont enregistrées en ligne : le même carnet sur le téléphone, la tablette et l’ordinateur.</p>':''}</div>`;
   /* backup files only outside Claude: the Claude viewer keeps data online and blocks downloads */
   if(st.mode==='local'&&!window.claude)body+=`<div class="sec"><h2>Sauvegarde</h2><p class="small" style="font-size:16px">Le carnet est enregistré sur cet appareil uniquement. Une sauvegarde régulière évite de tout perdre et permet de passer le carnet sur un autre téléphone.</p><p class="small">${st.lastBackup?'Dernière sauvegarde : '+esc(new Date(st.lastBackup).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})):'Aucune sauvegarde pour l’instant.'}</p><div class="btns" style="margin-top:12px"><button class="btn p" type="button" data-act="export">Exporter une sauvegarde</button><label class="btn" for="imp" style="display:inline-flex;align-items:center">Restaurer une sauvegarde</label><input id="imp" type="file" accept=".json,application/json" hidden></div></div>`;
@@ -411,9 +428,9 @@ function sheetRv(id){const r=allRdv().find(x=>x.id===id);if(!r)return;const c=st
   const when=r.date===T?'aujourd’hui':r.date===add(T,1)?'demain':'le '+parse(r.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const rem=`Bonjour ${first}, petit rappel de votre rendez-vous ${when} à ${r.time.replace(':','h')} chez ${st.set.name}. À bientôt !`;
   let pay='';
-  if(r.status==='fait')pay=`<p class="okline">Payé · ${esc(PAY[r.pay]?PAY[r.pay][0]:'Autre')} · ${eur(r.price)}</p><button class="btn" type="button" data-a="unpay">Annuler l’encaissement</button>`;
+  if(r.status==='fait')pay=`<p class="okline">Payé · ${esc(payLabel(r.pay))} · ${eur(r.price)}</p><button class="btn" type="button" data-a="unpay">Annuler l’encaissement</button>`;
   else if(r.status==='absent')pay=`<p class="okline" style="color:var(--mute)">Marqué absent</p><button class="btn" type="button" data-a="unpay">Remettre en prévu</button>`;
-  else pay=`<h3 style="margin:18px 0 0;font-size:17px">Encaisser ${eur(r.price)}</h3><div class="pays">${Object.keys(PAY).map(k=>`<button class="btn" type="button" data-pay="${k}">${PAY[k][0]}</button>`).join('')}</div><div class="btns" style="margin-top:8px"><button class="btn" type="button" data-a="absent">Pas venu</button></div>`;
+  else pay=`<h3 style="margin:18px 0 0;font-size:17px">Encaisser ${eur(r.price)}</h3><div class="pays">${payCodes().map(k=>`<button class="btn" type="button" data-pay="${k}">${esc(payLabel(k))}</button>`).join('')}</div><div class="btns" style="margin-top:8px"><button class="btn" type="button" data-a="absent">Pas venu</button></div>`;
   openSheet(shh(esc(r.clientName||'Rendez-vous'),`${esc(dlong(r.date))} · ${esc(r.time)} – ${hm(s+(+r.dur||0))}`)+
    (allergy(c)?`<p class="alert">Allergie notée : ${esc(c.notes)}</p>`:'')+
    `<div class="its">${(r.items||[]).map(i=>`<div>${tress([i],28)}<span>${esc(i.n)}</span><b>${eur(i.p)}</b></div>`).join('')}<div class="tot"><span>Total</span><b>${eur(r.price)}</b></div></div>`+
@@ -421,7 +438,7 @@ function sheetRv(id){const r=allRdv().find(x=>x.id===id);if(!r)return;const c=st
    (phone?`<p class="meta">${esc(phone)} · <a href="tel:${esc(phone.replace(/[^\d+]/g,''))}" style="color:var(--pink)">Appeler</a></p>`:'')+pay+
    `<div class="rem" id="rem">${esc(rem)}</div><div class="acts"><button class="btn" type="button" data-a="copy">Copier le rappel SMS</button><button class="btn" type="button" data-a="edit">Modifier</button><button class="btn" type="button" data-a="fiche">Fiche client</button><button class="btn dg" type="button" data-a="del">Supprimer</button></div>`,
   async e=>{const b=e.target.closest('[data-a],[data-pay]');if(!b)return;const a=b.dataset.a,base=strip(r);
-    if(b.dataset.pay){if(await put('rdv',id,{...base,status:'fait',pay:b.dataset.pay})){closeSheet();toast(`Encaissé : ${eur(r.price)} · ${PAY[b.dataset.pay][0]}`)}}
+    if(b.dataset.pay){if(await put('rdv',id,{...base,status:'fait',pay:b.dataset.pay})){closeSheet();toast(`Encaissé : ${eur(r.price)} · ${payLabel(b.dataset.pay)}`)}}
     else if(a==='unpay'){if(await put('rdv',id,{...base,status:'prevu',pay:null}))sheetRv(id)}
     else if(a==='absent'){if(await put('rdv',id,{...base,status:'absent',pay:null})){closeSheet();toast('Marqué absent')}}
     else if(a==='edit')sheetRdv(r);
@@ -464,21 +481,31 @@ function sheetSv(id){const s=id?servList().find(x=>x.id===id):{n:'',c:'coupe',d:
   g('fsv').addEventListener('submit',async e=>{e.preventDefault();await ensureServ();
     if(await put('services',id||uid(),{n:g('v-n').value.trim(),c:g('v-c').value,d:+g('v-d').value||30,p:+g('v-p').value||0})){closeSheet();toast('Tarif enregistré')}});
 }
-function sheetSet(){const v=st.set;
+const devName=d=>{try{return cap(new Intl.DisplayNames(['fr'],{type:'currency'}).of(d))+' ('+d+')'}catch(e){return d}};
+function sheetSet(){const v=st.set,devs=[...new Set(PAYSDATA.pays.map(p=>p.devise))].sort();
   openSheet(shh('Le salon')+`<form id="fst"><div class="fl"><label for="t-n">Nom du salon</label><input id="t-n" required value="${esc(v.name)}"></div>
+  <div class="two"><div class="fl"><label for="t-p">Pays</label><select id="t-p">${PAYSDATA.pays.map(p=>`<option value="${p.code}"${p.code===v.pays?' selected':''}>${esc(p.nom)}</option>`).join('')}</select></div>
+  <div class="fl"><label for="t-d">Monnaie</label><select id="t-d">${devs.map(d=>`<option value="${d}"${d===v.devise?' selected':''}>${esc(devName(d))}</option>`).join('')}</select></div></div>
+  <small class="hint" id="t-h"></small>
   <div class="two"><div class="fl"><label for="t-o">Ouverture</label><input id="t-o" type="time" step="900" required value="${esc(v.open)}"></div><div class="fl"><label for="t-c">Fermeture</label><input id="t-c" type="time" step="900" required value="${esc(v.close)}"></div></div>
   <div class="fl"><button class="btn p wide" type="submit">Enregistrer</button></div></form>`);
+  const hint=()=>{g('t-h').textContent='Encaissement : '+(PAYS[g('t-p').value]||PAYS.XX).paiements.map(payLabel).join(', ')};
+  g('t-p').addEventListener('change',()=>{g('t-d').value=PAYS[g('t-p').value].devise;hint()});hint();
   g('fst').addEventListener('submit',async e=>{e.preventDefault();const o=g('t-o').value,c=g('t-c').value;if(toMin(c)<=toMin(o)){toast('La fermeture doit suivre l’ouverture');return}
-    if(await put('settings','main',{name:g('t-n').value.trim()||'Mon salon',open:o,close:c})){closeSheet();toast('Salon mis à jour')}});
+    if(await put('settings','main',{...strip(st.set),name:g('t-n').value.trim()||'Mon salon',open:o,close:c,pays:g('t-p').value,devise:g('t-d').value,paysOk:true})){closeSheet();toast('Salon mis à jour')}});
 }
+/* one-time check of the guessed country */
+const paysHTML=()=>st.loaded&&!st.set.paysOk?`<div class="g"><div class="note" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span>Pays du salon : <b>${esc((PAYS[st.set.pays]||PAYS.XX).nom)}</b> · montants en ${esc(devName(st.set.devise))}</span><span class="btns"><button class="btn p" type="button" data-act="paysok">C’est bon</button><button class="btn" type="button" data-act="settings">Changer</button></span></div></div>`:'';
 
 /* ---------- examples (written only when the viewer asks) ---------- */
 async function loadDemo(btn){btn.disabled=true;btn.textContent='Ajout des exemples…';
-  const T=today(),N=nowMin(),S={};DEF.concat(servList()).forEach(s=>{S[s.id]=s});
-  const C=[['Julie Martin','06 39 98 12 04','Majirel 7.3 + 8.34, oxydant 20 vol, pose 35 min','Aime garder la longueur, dégradé léger devant.'],['Sophie Lambert','06 39 98 27 51','Balayage Blond Studio, patine Dia Light 9.13 + 10.12, 20 min','Cheveux fins : brushing volume.'],['Inès Haddad','06 39 98 33 18','','Allergie PPD : test cutané 48 h avant toute couleur.'],['Camille Roux','06 39 98 45 62','Inoa 5.0 racines, pose 30 min','Revient toutes les 5 semaines.'],['Marc Dubois','06 39 98 50 09','','Tondeuse 3 sur les côtés.'],['Lucas Bernard','06 39 98 61 77','','8 ans, vient avec sa maman.'],['Léa Bernard','06 39 98 61 78','Majirel 4.15 complète, oxydant 20 vol','']];
+  const T=today(),N=nowMin(),S={},af=!EUROPE.has(st.set.devise);(af?DEF_AF:DEF).concat(servList()).forEach(s=>{S[s.id]=s});
+  const C=af?[['Awa Koné','07 00 00 00 01','Mèches X-pression couleur 1B, 3 paquets','Cuir chevelu sensible : ne pas trop serrer.'],['Fatou Diop','07 00 00 00 02','Perruque lace frontale 18 pouces','Préfère venir le matin.'],['Aminata Traoré','07 00 00 00 03','','Allergie au défrisant : test 48 h avant.'],['Mariam Ouattara','07 00 00 00 04','Défrisage, pose 15 min','Revient toutes les 6 semaines.'],['Kouadio Yao','07 00 00 00 05','','Dégradé, tondeuse 1.'],['Junior Mensah','07 00 00 00 06','','7 ans, vient avec sa maman Grâce.'],['Grâce Mensah','07 00 00 00 07','Tissage brésilien 20 pouces, 2 paquets','']]
+   :[['Julie Martin','06 39 98 12 04','Majirel 7.3 + 8.34, oxydant 20 vol, pose 35 min','Aime garder la longueur, dégradé léger devant.'],['Sophie Lambert','06 39 98 27 51','Balayage Blond Studio, patine Dia Light 9.13 + 10.12, 20 min','Cheveux fins : brushing volume.'],['Inès Haddad','06 39 98 33 18','','Allergie PPD : test cutané 48 h avant toute couleur.'],['Camille Roux','06 39 98 45 62','Inoa 5.0 racines, pose 30 min','Revient toutes les 5 semaines.'],['Marc Dubois','06 39 98 50 09','','Tondeuse 3 sur les côtés.'],['Lucas Bernard','06 39 98 61 77','','8 ans, vient avec sa maman.'],['Léa Bernard','06 39 98 61 78','Majirel 4.15 complète, oxydant 20 vol','']];
   const ids=C.map(()=>uid()),jobs=C.map((c,i)=>['clients',ids[i],{name:c[0],phone:c[1],formula:c[2],notes:c[3],created:add(T,-60),demo:true}]);
-  const A=[[0,'09:00',0,['s5','s1']],[0,'11:00',4,['s2']],[0,'11:30',1,['s7','s4']],[0,'14:30',2,['s1']],[0,'15:30',3,['s4']],[0,'16:00',5,['s3']],[0,'17:00',6,['s6']],[1,'09:30',3,['s5','s4']],[1,'14:00',0,['s4']],[2,'10:00',2,['s1']],[-1,'09:00',6,['s1']],[-1,'10:00',1,['s4']],[-1,'14:00',3,['s6','s1']],[-2,'09:30',4,['s2']],[-2,'11:00',0,['s7']],[-3,'10:00',5,['s3']],[-3,'15:00',2,['s9','s1']],[-5,'09:00',3,['s5']],[-6,'14:00',1,['s1']],[-8,'10:30',6,['s4']],[-9,'09:00',0,['s8']],[-12,'11:00',4,['s2']],[-15,'14:00',1,['s11']]];
-  const pays=['cb','cb','especes','cb','cheque','cb','especes'];let k=0;
+  const A=af?[[0,'08:00',0,['a6']],[0,'14:30',4,['a13']],[0,'15:00',1,['a10']],[0,'16:00',5,['a14']],[0,'16:30',3,['a2','a12']],[1,'09:00',6,['a9']],[1,'13:00',2,['a4']],[2,'10:00',0,['a1']],[-1,'08:30',6,['a5']],[-1,'14:00',3,['a2']],[-2,'09:00',1,['a10']],[-2,'11:00',2,['a8']],[-3,'10:00',4,['a13']],[-3,'14:00',5,['a14']],[-5,'08:00',0,['a7']],[-6,'15:00',3,['a11']],[-8,'09:00',6,['a9']],[-9,'10:00',2,['a4']],[-12,'14:00',4,['a13']],[-15,'09:00',1,['a6']]]
+   :[[0,'09:00',0,['s5','s1']],[0,'11:00',4,['s2']],[0,'11:30',1,['s7','s4']],[0,'14:30',2,['s1']],[0,'15:30',3,['s4']],[0,'16:00',5,['s3']],[0,'17:00',6,['s6']],[1,'09:30',3,['s5','s4']],[1,'14:00',0,['s4']],[2,'10:00',2,['s1']],[-1,'09:00',6,['s1']],[-1,'10:00',1,['s4']],[-1,'14:00',3,['s6','s1']],[-2,'09:30',4,['s2']],[-2,'11:00',0,['s7']],[-3,'10:00',5,['s3']],[-3,'15:00',2,['s9','s1']],[-5,'09:00',3,['s5']],[-6,'14:00',1,['s1']],[-8,'10:30',6,['s4']],[-9,'09:00',0,['s8']],[-12,'11:00',4,['s2']],[-15,'14:00',1,['s11']]];
+  const pc=payCodes().filter(k=>k!=='autre'),pays=[pc[0],pc[1]||pc[0],pc[0],pc[2]||pc[0],pc[1]||pc[0],pc[0],pc[3]||pc[0]];let k=0;
   A.forEach(([o,t,ci,sids])=>{const its=sids.map(x=>S[x]).filter(Boolean).map(s=>({sid:s.id,n:s.n,c:s.c,p:+s.p,d:+s.d})),d=sum(its,'d'),p=sum(its,'p'),past=o<0||(o===0&&toMin(t)+d<=N),ab=o===-2&&t==='11:00';
     jobs.push(['rdv',uid(),{date:add(T,o),time:t,dur:d,price:p,clientId:ids[ci],clientName:C[ci][0],items:its,note:'',status:ab?'absent':past?'fait':'prevu',pay:past&&!ab?pays[k++%pays.length]:null,demo:true}])});
   for(let i=0;i<jobs.length;i+=6)await Promise.all(jobs.slice(i,i+6).map(j=>put(...j)));
@@ -507,6 +534,7 @@ g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-day]
     else if(a==='settings')return sheetSet();
     else if(a==='undemo'){if(arm(t))unDemo();return}
     else if(a==='export')return exportData();
+    else if(a==='paysok'){put('settings','main',{...strip(st.set),paysOk:true});return}
     render()}});
 g('app').addEventListener('input',e=>{if(e.target.id==='q'){st.q=e.target.value;g('clist').innerHTML=clientRows()}});
 g('app').addEventListener('change',e=>{if(e.target.id==='jump'&&e.target.value){st.day=e.target.value;render()}
