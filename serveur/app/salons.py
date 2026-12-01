@@ -112,7 +112,8 @@ class ReponseIn(BaseModel):
 
 def salon_json(s: Salon, prive: bool = False, compte: Compte | None = None) -> dict:
     d = {"id": s.id, "nom": s.nom, "description": s.description, "adresse": s.adresse,
-         "whatsapp": s.whatsapp if prive or not paiements.actif() else "",
+         "whatsapp": s.whatsapp if prive or not paiements.payable(devise(s.pays)) else "",
+         "paiement_en_ligne": paiements.payable(devise(s.pays)),
          "pays": s.pays, "ville": s.ville, "quartier": s.quartier, "horaires": s.horaires,
          "devise": devise(s.pays), "prestations": json.loads(s.prestations or "[]"), "acompte_pct": s.acompte_pct or 0,
          "une": bool(s.une_fin and s.une_fin >= date.today()), "pro": bool(compte and est_pro(compte))}
@@ -145,7 +146,7 @@ def acompte_pour(db: Session, s: Salon, prestation: str) -> tuple[Decimal | None
     if prix is None:
         return None, None
     prix = Decimal(str(prix))
-    if not s.acompte_pct or not paiements.actif():
+    if not s.acompte_pct or not paiements.payable(devise(s.pays)):
         return prix, None
     o, dev = offre(db), devise(s.pays)
     seuil = devises.convertir(o["acompte_seuil_xof"], "XOF", dev, devises.taux_actuels(db)["taux"]) or 0

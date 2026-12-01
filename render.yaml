@@ -18,3 +18,8 @@ services:
       # Jeton d'administration du réseau, créé au hasard par Render (Environment → voir la valeur).
       - key: NEXORA_ADMIN_TOKEN
         generateValue: true
+      # Compte marchand CinetPay (paiement dans l'application). Vides : paiement en ligne fermé.
+      - key: CINETPAY_APIKEY
+        sync: false
+      - key: CINETPAY_SITE_ID
+        sync: false

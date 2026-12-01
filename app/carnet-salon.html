@@ -149,6 +149,11 @@ dialog::backdrop{background:rgba(25,8,20,.5)}
 .hist .dt{white-space:nowrap;color:var(--mute);font-size:14px}
 .toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:15px;z-index:20;max-width:calc(100% - 32px)}
 /* network screens */
+.btn.sm{min-height:40px;padding:0 14px;font-size:14px}
+.demo{background:#fff3d6;color:#6b4300;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600;margin:10px 0 0}
+.tot{font-size:19px;font-weight:700;margin:14px 0 4px}
+.seg3.n4{grid-template-columns:repeat(4,auto)}
+.seg3.n4 button{padding:7px 9px;font-size:13px}
 .une{display:inline-block;background:var(--cul);color:#4a1a00;font-size:13px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:4px;vertical-align:1px}
 .cl.une-c{border-color:var(--cul)}
 .offre{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px}
@@ -260,6 +265,7 @@ const pack=()=>({app:'carnet-salon',version:1,saved:new Date().toISOString(),cli
 const unpack=o=>{st.clients=o.clients||{};st.rdv=o.rdv||{};st.services=o.services||{};st.set={...DEFSET,...(o.set||{})}};
 let fsT;
 function saveLocal(){const txt=JSON.stringify(pack());try{localStorage.setItem(LS,txt)}catch(e){}
+  if(typeof cloudSave==='function')cloudSave(false);
   /* in the native app, mirror to a file: the OS may clear web storage, not app files */
   if(st.native&&CAP&&CAP.Filesystem){clearTimeout(fsT);fsT=setTimeout(()=>{CAP.Filesystem.writeFile({path:FSF,data:txt,directory:'DATA',encoding:'utf8'}).catch(()=>{})},600)}}
 async function loadLocal(){let raw=null;try{raw=localStorage.getItem(LS)}catch(e){}
@@ -411,7 +417,8 @@ function render(){
   const ae=document.activeElement,fid=ae&&ae.id&&app.contains(ae)?ae.id:null,pos=fid&&ae.selectionStart!=null?ae.selectionStart:null,sy=window.scrollY;
   drawTabs();
   const V={agenda:vAgenda,clients:vClients,caisse:vCaisse,tarifs:vTarifs,reseau:vReseau,boutique:vBoutique,catalogue:vCatalogue,compte:vCompte,salons:vSalons,achats:vAchats,demandes:vMesDemandes,admin:vAdmin,bienvenue:vBienvenue,
-    annuaire:()=>page(bandN('Annuaire','Les boutiques de mèches et de produits du réseau'),vAnnuaire('boutiques'))};
+    annuaire:()=>page(bandN('Annuaire','Les boutiques de mèches et de produits du réseau'),vAnnuaire('boutiques')),
+    ventes:vVentes,commandes:()=>page(bandN('Commandes','Vos achats de mèches et de produits'),vMesCommandes())};
   app.innerHTML=(V[st.tab]||vAgenda)();
   const fl=st.tab==='clients'?'+ Nouvelle fiche':st.tab==='agenda'?'+ Rendez-vous':st.tab==='catalogue'&&st.nd.maboutique&&!st.nd.maboutique.erreur?'+ Article':'';
   g('fab').hidden=!fl;g('fab').textContent=fl;
@@ -604,6 +611,19 @@ const conv=(n,de,vers)=>{if(de===vers)return +n;const t={...((st.taux&&st.taux.t
 const myDev=()=>role()==='salon'?st.set.devise:((PAYS[(st.net.compte||{}).pays]||{}).devise||st.set.devise);
 const approx=(n,de)=>{const to=myDev();if(!de||de===to)return '';const v=conv(+n,de,to);return v==null?'':'≈ '+fmt(v>=100?Math.round(v):Math.round(v*100)/100,to)};
 const paysNom=c=>(PAYS[c]||PAYS.XX).nom;
+/* in-app payment: open on the server or not, demo mode; the paying page comes back to the app with ?paiement= */
+st.pinfo=null;st.artIdx={};
+const payOK=()=>!!(st.pinfo&&st.pinfo.paiement_en_ligne),payDemo=()=>!!(st.pinfo&&st.pinfo.paiement_demo);
+const RETOUR=()=>!st.native&&/^https:$/.test(location.protocol)?location.origin+location.pathname:'';
+const NPAY='carnet-paiement';
+async function payer(chemin,body={}){try{const r=await api(chemin,{method:'POST',body:{...body,retour:RETOUR()}}),p=r.paiement||r;if(!p.url)throw new Error('Paiement indisponible');lsSet(NPAY,p.reference);location.href=p.url}catch(x){toast(x.message)}}
+async function suiviPaiement(){if(!API)return;let u=null;try{u=new URLSearchParams(location.search).get('paiement')}catch(e){}const ref=u||lsGet(NPAY);if(!ref)return;
+  try{const r=await api('/api/paiements/'+encodeURIComponent(ref),{auth:false});if(r.statut==='en_attente'){toast('Paiement en cours de confirmation…');return}
+    lsSet(NPAY,null);if(u)history.replaceState(null,'',location.pathname);
+    toast(r.statut==='payee'?(r.demo?'Paiement de démonstration enregistré':'Paiement reçu, merci !'):'Le paiement n’a pas abouti');
+    if(st.net.jeton)st.net.compte=await api('/api/comptes/moi');saveNet();st.nd={};render()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)suiviPaiement()});
+const demoBadge=()=>payDemo()?'<p class="demo">Mode démonstration : aucun argent réel n’est encaissé.</p>':'';
 const pl=(n,mot,fin='s')=>n+' '+mot+(n>1?fin:'');
 const CATN={meches:'Mèches',perruques:'Perruques',soins:'Soins',coloration:'Coloration',accessoires:'Accessoires',autres:'Autres'};
 const STN={nouvelle:'En attente',acceptee:'Acceptée',refusee:'Refusée',annulee:'Annulée'};
@@ -627,8 +647,8 @@ const refresh=(...ks)=>{ks.forEach(k=>{Object.keys(st.nd).forEach(x=>{if(x===k||
 
 const ICON={agenda:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',euro:'<path d="M17.5 6.5a7 7 0 1 0 0 11M4 10h9.5M4 14h9.5"/>',scissors:'<circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.6 8.6 20 18M8.6 15.4 20 6"/>',net:'<circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.2 10.8 16.8 6.2M7.2 13.2l9.6 4.6"/>',shop:'<path d="M4 9h16l-1.2-5H5.2L4 9zM5 9v11h14V9M9.5 20v-6h5v6"/>',tag:'<path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.5"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'};
 function tabsFor(){const r=role();
-  if(r==='vendeur')return [['boutique','Boutique','shop'],['catalogue','Catalogue','tag'],['annuaire','Annuaire','net'],['compte','Compte','person']];
-  if(r==='cliente')return [['salons','Salons','scissors'],['achats','Mèches','tag'],['demandes','Demandes','list'],['compte','Compte','person']];
+  if(r==='vendeur')return [['boutique','Boutique','shop'],['catalogue','Catalogue','tag'],['ventes','Ventes','list'],['annuaire','Annuaire','net'],['compte','Compte','person']];
+  if(r==='cliente')return [['salons','Salons','scissors'],['achats','Mèches','tag'],['commandes','Commandes','list'],['demandes','RDV','agenda'],['compte','Compte','person']];
   const t=[['agenda','Agenda','agenda'],['clients','Clientèle','person'],['caisse','Caisse','euro'],['tarifs','Tarifs','scissors']];if(API)t.splice(3,0,['reseau','Réseau','net']);return t}
 function drawTabs(){const T=tabsFor(),nav=document.querySelector('.tabs'),sig=T.map(t=>t[0]).join();
   if(nav.dataset.sig!==sig){nav.dataset.sig=sig;nav.style.setProperty('--n',T.length);nav.innerHTML=T.map(([k,l,i])=>`<button data-tab="${k}" type="button"><svg viewBox="0 0 24 24">${ICON[i]}</svg>${l}</button>`).join('')}
@@ -636,7 +656,7 @@ function drawTabs(){const T=tabsFor(),nav=document.querySelector('.tabs'),sig=T.
   nav.hidden=st.tab==='bienvenue';nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===st.tab?'page':'false'))}
 const bandN=(title,sub,below='',extra='')=>`<header class="band g"><div class="wrap"><div class="top"><p class="sal">${esc(role()==='salon'?st.set.name:(st.net.compte?st.net.compte.nom:'Carnet du salon'))}</p>${extra}</div><h1 class="d">${title}</h1>${sub?`<p class="sum">${sub}</p>`:''}${below}</div></header>`;
 const page=(band,body)=>band+noteHTML()+`<section class="g"><div class="wrap list">${body}</div></section>`;
-const segBand=(cur,opts,attr)=>`<div class="seg3" role="group" style="margin-top:14px">${opts.map(([k,l])=>`<button type="button" data-n="${attr}" data-v="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div>`;
+const segBand=(cur,opts,attr)=>`<div class="seg3${opts.length>3?' n4':''}" role="group" style="margin-top:14px">${opts.map(([k,l])=>`<button type="button" data-n="${attr}" data-v="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div>`;
 
 /* ---- first launch: who is using the app ---- */
 function vBienvenue(){
@@ -674,11 +694,48 @@ function sheetAuth(mode='signup',r='salon'){
 function logout(){api('/api/comptes/deconnexion',{method:'POST'}).catch(()=>{});st.net={};saveNet();lsSet(NP,null);st.nd={};st.tab='agenda';render();toast('Déconnecté')}
 
 /* ---- directory of sellers and their items (salons, clients and sellers all use it) ---- */
-function artCard(a,b){b=b||a.boutique||{};const msg=`Bonjour ${b.nom||''}, je vous contacte depuis Carnet du salon. Avez-vous : ${a.nom}${a.couleur?', couleur '+a.couleur:''}${a.longueur?', '+a.longueur:''} à ${fmt(a.prix,a.devise)} ?`,ap=approx(a.prix,a.devise);
+function artCard(a,b){b=b||a.boutique||{};st.artIdx[a.id]={a,b};const msg=`Bonjour ${b.nom||''}, je vous contacte depuis Carnet du salon. Avez-vous : ${a.nom}${a.couleur?', couleur '+a.couleur:''}${a.longueur?', '+a.longueur:''} à ${fmt(a.prix,a.devise)} ?`,ap=approx(a.prix,a.devise);
   const ou=[b.quartier,b.ville].filter(Boolean).join(', ')+(st.f.monde&&b.pays?' · '+paysNom(b.pays):'');
+  const moi=st.net.compte&&st.net.compte.role==='vendeur'&&st.nd.maboutique&&st.nd.maboutique.id===b.id;
+  const action=!a.disponible?'':payOK()&&b.paiement_en_ligne!==false?(moi?'':`<button class="btn p sm" type="button" data-n="commander" data-id="${+a.id}">Commander</button>`):waBtn(b.whatsapp,msg);
   return `<div class="art">${a.photo?`<img src="${esc(API)}/api/articles/${+a.id}/photo" alt="" loading="lazy">`:`<span class="noimg">${tress([{c:a.categorie==='meches'||a.categorie==='perruques'?'meches':'soin'}],34)}</span>`}
   <div><b>${esc(a.nom)}</b><span class="sv">${esc([CATN[a.categorie],a.marque,a.couleur&&'couleur '+a.couleur,a.longueur].filter(Boolean).join(' · '))}</span>${a.boutique?`<button type="button" class="lnk" data-n="shop" data-id="${+b.id}">${b.une?'<span class="une">À la une</span> ':''}${esc(b.nom)}${ou?' · '+esc(ou):''}</button>`:''}${b.international?'<span class="sv">Envoi à l’international</span>':''}</div>
-  <div class="pr">${fmt(a.prix,a.devise)}${ap?`<em>${esc(ap)}</em>`:''}${a.disponible?'':'<em>Épuisé</em>'}${a.disponible?waBtn(b.whatsapp,msg):''}</div></div>`}
+  <div class="pr">${fmt(a.prix,a.devise)}${ap?`<em>${esc(ap)}</em>`:''}${a.disponible?'':'<em>Épuisé</em>'}${action}</div></div>`}
+function sheetCommande(id){const x=st.artIdx[id];if(!x)return;const {a,b}=x;
+  if(!st.net.compte){sheetAuth('signup','cliente');toast('Créez un compte gratuit pour commander');return}
+  const livre=b.livraison||b.international;
+  openSheet(shh('Commander',esc(b.nom))+`<div class="art" style="margin-top:4px">${a.photo?`<img src="${esc(API)}/api/articles/${+a.id}/photo" alt="">`:`<span class="noimg">${tress([{c:'meches'}],34)}</span>`}<div><b>${esc(a.nom)}</b><span class="sv">${esc([a.couleur&&'couleur '+a.couleur,a.longueur].filter(Boolean).join(' · '))}</span></div><div class="pr">${fmt(a.prix,a.devise)}</div></div>
+   <form id="fco"><div class="two"><div class="fl"><label for="co-q">Quantité</label><input id="co-q" type="number" min="1" max="100" step="1" inputmode="numeric" value="1" required></div>
+   <div class="fl"><label for="co-m">Réception</label><select id="co-m"><option value="retrait">Retrait à la boutique</option>${livre?'<option value="livraison">Livraison</option>':''}</select></div></div>
+   <div class="fl" id="co-af" hidden><label for="co-a">Adresse de livraison</label><input id="co-a" placeholder="Quartier, rue, repère"></div>
+   <div class="fl"><label for="co-n">Note pour le vendeur</label><input id="co-n" placeholder="Ex. : couleur exacte, heure de passage"></div>
+   <p class="tot" id="co-t"></p><p class="small">Votre argent est protégé : le vendeur n’est payé qu’après votre confirmation de réception. Son numéro s’affiche après le paiement.</p>${demoBadge()}
+   <div class="fl"><button class="btn p wide" type="submit" id="co-b">Payer</button></div></form>`);
+  const maj=()=>{const q=Math.max(1,+g('co-q').value||1),t=q*a.prix;g('co-t').textContent='Total : '+fmt(t,a.devise)+(approx(t,a.devise)?' ('+approx(t,a.devise)+')':'');g('co-b').textContent='Payer '+fmt(t,a.devise);g('co-af').hidden=g('co-m').value!=='livraison'};
+  g('co-q').addEventListener('input',maj);g('co-m').addEventListener('change',maj);maj();
+  g('fco').addEventListener('submit',e=>{e.preventDefault();e.target.querySelector('[type=submit]').disabled=true;
+    payer('/api/commandes',{boutique_id:b.id,lignes:[{article_id:a.id,qte:Math.max(1,+g('co-q').value||1)}],mode:g('co-m').value,adresse:g('co-a').value,note:g('co-n').value}).finally(()=>{const x=document.querySelector('#fco [type=submit]');if(x)x.disabled=false})})}
+const CST={a_payer:['À payer','st-nouvelle'],payee:['Payée, en préparation','st-acceptee'],expediee:['Expédiée','st-acceptee'],recue:['Reçue','st-acceptee'],versee:['Terminée','st-refusee'],litige:['Problème signalé','st-nouvelle'],annulee:['Annulée','st-refusee']};
+const lignesTxt=c=>c.lignes.map(l=>`${l.qte} × ${l.nom}${l.couleur?' ('+l.couleur+')':''}`).join(', ');
+function vMesCommandes(){const v=need('mescmd',()=>api('/api/mes-commandes'));if(v===undefined)return LOADING;if(v.erreur)return errBox(v);
+  if(!v.length)return '<p class="empty">Pas encore de commande. Trouvez vos mèches et produits dans l’annuaire et payez dans l’application : votre argent est protégé jusqu’à la réception.</p>';
+  return v.map(c=>{const[t,k]=CST[c.statut]||[c.statut,''];const b=c.boutique||{};
+   return `<div class="dem"><div class="dh"><b>${esc(b.nom||'')}</b><span class="stn ${k}">${t}</span></div>${c.demo?'<p class="demo">Démonstration : rien n’a été payé.</p>':''}
+    <p class="meta">${esc(lignesTxt(c))} · <b>${fmt(c.total,c.devise)}</b></p><p class="small">N° ${esc(c.reference)} · ${esc(dshort(c.cree_le.slice(0,10)))} · ${c.mode==='livraison'?'livraison : '+esc(c.adresse):'retrait à la boutique'}</p>${c.probleme?`<p class="meta">Problème : « ${esc(c.probleme)} »</p>`:''}
+    ${b.whatsapp?telLine(b.whatsapp):''}<div class="btns">${c.statut==='a_payer'?`<button class="btn p" type="button" data-n="repayer" data-id="${+c.id}">Payer ${fmt(c.total,c.devise)}</button>`:''}
+    ${c.statut==='payee'||c.statut==='expediee'?`<button class="btn p" type="button" data-n="recue" data-id="${+c.id}">J’ai reçu ma commande</button><button class="btn" type="button" data-n="probleme" data-id="${+c.id}">Signaler un problème</button>`:''}
+    ${b.whatsapp?waBtn(b.whatsapp,`Bonjour ${b.nom}, au sujet de ma commande ${c.reference} (Carnet du salon).`):''}</div></div>`}).join('')}
+function vVentes(){const v=need('ventes',()=>api('/api/ma-boutique/commandes'));let body;
+  if(v===undefined)body=LOADING;else if(v.erreur)body=errBox(v);
+  else if(!v.length)body='<p class="empty">Pas encore de vente. Les commandes payées dans l’application apparaissent ici, avec le numéro de l’acheteur.</p>';
+  else{const dus=v.filter(c=>c.statut==='recue'&&!c.demo).reduce((s,c)=>s+c.net_vendeur,0),dev=v[0].devise;
+    body=(dus?`<div class="stat ok"><b>${fmt(dus,dev)} à recevoir</b><p class="small">Commandes reçues par les acheteurs : le réseau vous verse ce montant (commission déduite).</p></div>`:'')+
+    v.map(c=>{const[t,k]=c.statut==='payee'?['À préparer','st-nouvelle']:c.statut==='recue'?['Reçue, versement à venir','st-acceptee']:c.statut==='versee'?['Versée','st-refusee']:(CST[c.statut]||[c.statut,'']);const ach=c.acheteur||{};
+     return `<div class="dem"><div class="dh"><b>${esc(ach.nom||'')}</b><span class="stn ${k}">${t}</span></div>${c.demo?'<p class="demo">Démonstration : rien n’a été payé, ne livrez pas.</p>':''}
+      <p class="meta">${esc(lignesTxt(c))}</p><p class="meta">Total ${fmt(c.total,c.devise)} · commission ${fmt(c.commission,c.devise)} · <b>vous recevez ${fmt(c.net_vendeur,c.devise)}</b></p>
+      <p class="small">N° ${esc(c.reference)} · ${c.mode==='livraison'?'livraison : '+esc(c.adresse):'retrait à la boutique'}${c.note?' · « '+esc(c.note)+' »':''}</p>${c.probleme?`<p class="meta">Problème signalé : « ${esc(c.probleme)} »</p>`:''}${telLine(ach.telephone)}
+      <div class="btns">${c.statut==='payee'?`<button class="btn p" type="button" data-n="expedier" data-id="${+c.id}">${c.mode==='livraison'?'Marquer expédiée':'Marquer prête / remise'}</button>`:''}${waBtn(ach.telephone,`Bonjour ${ach.nom}, ici ${(st.nd.maboutique||{}).nom||'la boutique'} au sujet de votre commande ${c.reference}.`)}</div></div>`}).join('')}
+  return page(bandN('Ventes','Commandes payées dans l’application'),body)}
 function shopCard(b){const t=b.types.map(x=>x==='meches'?'Mèches':'Produits').join(' et ');
   return `<button class="cl${b.une?' une-c':''}" type="button" data-n="shop" data-id="${+b.id}"><span class="av" style="background:${col(b.types.includes('meches')?'meches':'soin')}">${esc(initials(b.nom))}</span><span><b>${b.une?'<span class="une">À la une</span> ':''}${esc(b.nom)}</b><span class="sv">${esc([t,[b.quartier,b.ville].filter(Boolean).join(', ')+(st.f.monde?' · '+paysNom(b.pays):''),b.livraison?'livraison':'',b.international?'envoi international':''].filter(Boolean).join(' · '))}</span><span class="sv">${b.nb_articles} article${b.nb_articles>1?'s':''}</span></span><span class="chev">›</span></button>`}
 function vAnnuaire(defVue){const f=st.f,vue=f.vue||defVue,pays=f.monde?'':netPays();
@@ -693,29 +750,34 @@ function vAnnuaire(defVue){const f=st.f,vue=f.vue||defVue,pays=f.monde?'':netPay
     list=v===undefined?LOADING:errBox(v)||(v.length?v.map(shopCard).join(''):'<p class="empty">Aucune boutique inscrite ici pour l’instant.</p>')}
   return seg+filt+(myDev()!=='XOF'&&myDev()!=='XAF'||f.monde?`<p class="small">Prix dans la monnaie du vendeur ; « ≈ » : conversion en ${esc(devName(myDev()))}.</p>`:'')+`<div id="nlist">${list}</div>`}
 const scopeSel=()=>`<select id="ns" aria-label="Pays"><option value="">${esc(paysNom(netPays()))}</option><option value="monde"${st.f.monde?' selected':''}>Tous les pays</option></select>`;
+function sheetProbleme(id){openSheet(shh('Signaler un problème')+`<form id="fpb"><div class="fl"><label for="pb-t">Que se passe-t-il ?</label><textarea id="pb-t" required minlength="5" placeholder="Ex. : pas reçu, couleur différente, quantité manquante"></textarea></div><p class="small">Le versement au vendeur est bloqué le temps que l’administration examine le problème.</p><div class="fl"><button class="btn p wide" type="submit">Envoyer</button></div></form>`);
+  g('fpb').addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/mes-commandes/'+id+'/probleme',{method:'POST',body:{texte:g('pb-t').value}});closeSheet();refresh('mescmd');toast('Problème signalé')}catch(x){toast(x.message)}})}
 async function sheetShop(id){let b;try{b=await api('/api/boutiques/'+id,{auth:false})}catch(e){toast(e.message);return}
   const msg=`Bonjour ${b.nom}, je vous contacte depuis Carnet du salon.`;
   openSheet(shh(esc(b.nom),esc([b.types.map(x=>x==='meches'?'Mèches':'Produits').join(' et '),[b.quartier,b.ville].filter(Boolean).join(', '),paysNom(b.pays)].join(' · ')))+
    (b.une?'<p><span class="une">À la une</span></p>':'')+(b.description?`<p>${esc(b.description)}</p>`:'')+(b.adresse?`<p class="meta"><b>Adresse :</b> ${esc(b.adresse)}</p>`:'')+
    `<p class="meta">${[b.livraison?'Livraison possible':'Retrait en boutique',b.international?'envoi à l’international':''].filter(Boolean).join(' · ')} · prix en ${esc(devName(b.devise))}</p>`+telLine(b.whatsapp)+
    `<div class="btns" style="margin-top:12px">${waBtn(b.whatsapp,msg,'Écrire sur WhatsApp')}</div><h3 style="margin:20px 0 4px;font-size:17px">Catalogue (${b.articles.length})</h3>`+
+   (payOK()&&b.paiement_en_ligne?'<p class="small">Commandez et payez dans l’application : votre argent est protégé jusqu’à la réception.</p>':'')+
    (b.articles.length?b.articles.map(a=>artCard(a,b)).join(''):'<p class="small">Pas encore d’article.</p>'))}
 /* ---- salon: Réseau tab ---- */
 function vReseau(){const sub=st.sub,c=st.net.compte;let body='';
-  if(!c)body+=`<div class="onb"><h2>Rejoignez le réseau</h2><p>Trouvez vos fournisseurs de mèches et de produits, publiez la vitrine de votre salon et recevez les demandes de rendez-vous des clientes.</p><div class="btns"><button class="btn p" type="button" data-n="signup" data-role="salon">Créer le compte du salon</button><button class="btn" type="button" data-n="login">J’ai déjà un compte</button></div></div>`;
+  if(!c)body+=`<div class="onb"><h2>Rejoignez le réseau</h2><p>Gratuit. Trouvez vos fournisseurs de mèches et de produits, publiez la vitrine de votre salon et recevez des réservations avec acompte : fini les rendez-vous non honorés.</p><div class="btns"><button class="btn p" type="button" data-n="signup" data-role="salon">Créer le compte du salon</button><button class="btn" type="button" data-n="login">J’ai déjà un compte</button></div></div>`;
   if(sub==='fournisseurs')body+=vAnnuaire('boutiques');
-  else if(!c)body+=`<p class="empty">Connectez-vous pour ${sub==='demandes'?'recevoir les demandes de rendez-vous':'publier la vitrine de votre salon'}.</p>`;
-  else body+=sub==='demandes'?vDemandesSalon():vVitrine();
-  if(c)body+=`<p class="small" style="margin-top:22px">Connecté : ${esc(c.nom)} · ${esc(c.telephone)} · <button type="button" class="lnk" data-n="logout">Se déconnecter</button></p>`;
+  else if(!c)body+=`<p class="empty">Connectez-vous pour ${sub==='demandes'?'recevoir les demandes de rendez-vous':sub==='achats'?'suivre vos commandes':'publier la vitrine de votre salon'}.</p>`;
+  else body+=sub==='demandes'?vDemandesSalon():sub==='achats'?vMesCommandes():vVitrine();
+  if(c)body+=`<p class="small" style="margin-top:22px">Connecté : ${esc(c.nom)} · ${esc(c.telephone)}${c.pro?' · Salon Pro':''} · <button type="button" class="lnk" data-n="logout">Se déconnecter</button></p>`;
   body+=`<p class="small" style="margin-top:${c?6:22}px"><button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`;
-  return page(bandN('Réseau','Fournisseurs, vitrine du salon et demandes des clientes',segBand(sub,[['fournisseurs','Fournisseurs'],['demandes','Demandes'],['vitrine','Ma vitrine']],'sub')),body)}
+  return page(bandN('Réseau','Fournisseurs, réservations des clientes, Salon Pro',segBand(sub,[['fournisseurs','Fournisseurs'],['achats','Achats'],['demandes','Demandes'],['vitrine','Vitrine & Pro']],'sub')),body)}
 function vDemandesSalon(){const v=need('dem',()=>api('/api/mon-salon/demandes'));if(v===undefined)return LOADING;if(v.erreur)return errBox(v);
   if(!v.length)return `<p class="empty">Aucune demande pour l’instant. Publiez la vitrine du salon pour que les clientes vous trouvent.</p>`;
   const dans=new Set(allRdv().map(r=>r.demande).filter(Boolean));
   return v.map(d=>`<div class="dem"><div class="dh"><b>${esc(d.cliente.nom)}</b><span class="stn st-${esc(d.statut)}">${STN[d.statut]||esc(d.statut)}</span></div>
-   <p class="meta">${esc(dlong(d.date))} à ${esc(d.heure)} · ${esc(d.prestation)}</p>${d.note?`<p class="meta">« ${esc(d.note)} »</p>`:''}${telLine(d.cliente.telephone)}
+   <p class="meta">${esc(dlong(d.date))} à ${esc(d.heure)} · ${esc(d.prestation)}${d.prix!=null?' · '+fmt(d.prix,d.devise):''}</p>${d.note?`<p class="meta">« ${esc(d.note)} »</p>`:''}
+   ${d.acompte?`<p class="meta"><b>${d.acompte_paye?'Acompte payé : ':'Acompte demandé : '}${fmt(d.acompte,d.devise)}</b>${d.acompte_paye?'':' (la cliente doit le payer pour confirmer)'}</p>`:''}${telLine(d.cliente.telephone)}
    <div class="btns">${d.statut==='nouvelle'?`<button class="btn p" type="button" data-n="accepter" data-id="${+d.id}">Accepter</button><button class="btn" type="button" data-n="refuser" data-id="${+d.id}">Refuser</button>`:''}
    ${d.statut==='acceptee'?(dans.has(d.id)?'<span class="small">Dans le carnet</span>':`<button class="btn" type="button" data-n="carnet" data-id="${+d.id}">Ajouter au carnet</button>`):''}
+   ${d.statut==='acceptee'&&d.acompte_paye&&d.date>=today()?`<button class="btn dg" type="button" data-n="refuser" data-id="${+d.id}">Annuler (rembourse l’acompte)</button>`:''}
    ${waBtn(d.cliente.telephone,`Bonjour ${d.cliente.nom}, ici ${st.set.name}, au sujet de votre demande du ${dlong(d.date)} à ${d.heure}.`)}</div></div>`).join('')}
 async function addToCarnet(d){if(allRdv().some(r=>r.demande===d.id))return;
   let c=findClient(d.cliente.nom),cid=c?c.id:uid();if(!c&&!await put('clients',cid,{name:d.cliente.nom,phone:d.cliente.telephone,formula:'',notes:'',created:today()}))return;
@@ -723,28 +785,37 @@ async function addToCarnet(d){if(allRdv().some(r=>r.demande===d.id))return;
   await put('rdv',uid(),{date:d.date,time:d.heure,dur:s?+s.d:60,price:s?+s.p:0,clientId:cid,clientName:d.cliente.nom,items:s?[{sid:s.id,n:s.n,c:s.c,p:+s.p,d:+s.d}]:[],note:[d.prestation&&!s?d.prestation:'',d.note].filter(Boolean).join(' · '),status:'prevu',pay:null,demande:d.id});
   toast('Ajouté au carnet le '+dshort(d.date))}
 function vVitrine(){const v=need('vitrine',()=>api('/api/mon-salon'));if(v===undefined)return LOADING;if(v&&v.erreur)return errBox(v);
-  if(!v)return `<div class="stat wait"><b>Votre vitrine n’est pas encore publiée</b><p class="small">Elle montre aux clientes votre salon, votre quartier et vos tarifs (repris de l’onglet Tarifs), et leur permet de demander un rendez-vous.</p><div class="btns" style="margin-top:10px"><button class="btn p" type="button" data-n="vitrine">Publier ma vitrine</button></div></div>`;
-  return `<div class="stat ${v.visible?'ok':'ko'}"><b>${v.visible?'Vitrine en ligne':'Vitrine masquée'}</b><p class="small">${esc(v.nom)} · ${esc([v.quartier,v.ville].filter(Boolean).join(', '))} · ${v.prestations.length} prestations</p><div class="btns" style="margin-top:10px"><button class="btn p" type="button" data-n="vitrine">Mettre à jour (tarifs compris)</button></div></div>
-  <h3 style="margin:20px 0 4px;font-size:17px">Ce que voient les clientes</h3>${v.prestations.slice(0,8).map(p=>`<div class="its"><div>${tress([{c:p.c}],24)}<span>${esc(p.n)}</span><b>${fmt(p.p,v.devise)}</b></div></div>`).join('')}`}
+  if(!v)return `<div class="stat wait"><b>Votre vitrine n’est pas encore publiée</b><p class="small">Elle montre aux clientes votre salon, votre quartier et vos tarifs (repris de l’onglet Tarifs), et leur permet de réserver, avec acompte si vous le souhaitez.</p><div class="btns" style="margin-top:10px"><button class="btn p" type="button" data-n="vitrine">Publier ma vitrine</button></div></div>`+proHTML(null);
+  return `<div class="stat ${v.visible?'ok':'ko'}"><b>${v.visible?'Vitrine en ligne':'Vitrine masquée'}</b><p class="small">${esc(v.nom)} · ${esc([v.quartier,v.ville].filter(Boolean).join(', '))} · ${pl(v.prestations.length,'prestation')} · ${v.acompte_pct?'acompte '+v.acompte_pct+' %':'sans acompte'}</p><div class="btns" style="margin-top:10px"><button class="btn p" type="button" data-n="vitrine">Mettre à jour (tarifs compris)</button></div></div>`+proHTML(v)+
+  `<h3 style="margin:20px 0 4px;font-size:17px">Ce que voient les clientes</h3>${v.prestations.slice(0,8).map(p=>`<div class="its"><div>${tress([{c:p.c}],24)}<span>${esc(p.n)}</span><b>${fmt(p.p,v.devise)}</b></div></div>`).join('')}`}
+/* Salon Pro and "à la une", paid in the app */
+function proHTML(v){const c=st.net.compte||{},pays=c.pays||st.set.pays,o=need('offres?'+pays,()=>api('/api/offres?pays='+pays,{auth:false}));if(o===undefined)return LOADING;if(o.erreur)return errBox(o);
+  const fin=c.pro_fin?dlong(c.pro_fin):'',btn=(objet,code,prix,nom)=>o.paiement_en_ligne?`<button class="btn p sm" type="button" data-n="option" data-v="${objet}" data-id="${esc(code)}">Payer</button>`:o.whatsapp?waBtn(o.whatsapp,`Bonjour, je souhaite ${nom} pour le salon « ${c.nom} » : ${fmt(prix,o.devise)}.`,'Payer'):'';
+  const base=o.pro[0]&&o.pro[0].prix/o.pro[0].mois;
+  return `<div class="sec"><h2>Salon Pro</h2><div class="stat ${c.pro?'ok':'wait'}"><b>${c.pro?'Salon Pro jusqu’au '+esc(fin):'Version gratuite'}</b><p class="small">Carnet sauvegardé en ligne et retrouvé sur un autre téléphone · vitrine affichée en premier avec le badge Pro · commission sur les acomptes réduite à ${o.commission_pro_pct} % au lieu de ${o.commission_pct} %.</p>
+   ${c.pro?`<div class="btns" style="margin-top:10px"><button class="btn" type="button" data-n="cloud-save">Sauvegarder maintenant</button><button class="btn" type="button" data-n="cloud-get">Récupérer mon carnet ici</button></div><p class="small">${st.lastCloud?'Dernière sauvegarde en ligne : '+esc(new Date(st.lastCloud).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})):'Sauvegarde automatique après chaque modification.'}</p>`:''}</div>
+   ${o.pro.map(x=>{const pm=x.prix/x.mois,eco=base&&x.mois>1?Math.round((1-pm/base)*100):0;return `<div class="offre"><div><b>${c.pro?'Prolonger':'Passer Pro'} : ${esc(x.nom)}</b><span class="sv">${x.mois>1?'soit '+esc(fmt(Math.round(pm*100)/100,o.devise))+' par mois'+(eco>0?' · '+eco+' % d’économie':''):'Sans engagement'}</span></div><div class="pr">${fmt(x.prix,o.devise)}${btn('pro',x.code,x.prix,'Salon Pro '+x.nom)}</div></div>`}).join('')}
+   ${v?`<h3 style="margin:18px 0 4px;font-size:17px">Être vu en premier</h3><div class="offre"><div><b>${esc(o.une_salon.nom)}</b><span class="sv">${v.une_fin&&v.une_fin>=today()?'À la une jusqu’au '+esc(dlong(v.une_fin))+' · ':''}Votre salon en tête quand une cliente cherche dans votre ville</span></div><div class="pr">${fmt(o.une_salon.prix,o.devise)}${btn('une_salon','',o.une_salon.prix,'mettre le salon à la une')}</div></div>`:''}${o.paiement_demo?demoBadge():''}</div>`}
 function sheetVitrine(){const v=(st.nd.vitrine&&!st.nd.vitrine.erreur&&st.nd.vitrine)||{},c=st.net.compte;
   openSheet(shh('Ma vitrine','Visible par les clientes du réseau')+`<form id="fvi"><div class="fl"><label for="vi-n">Nom du salon</label><input id="vi-n" required value="${esc(v.nom||(st.set.name!=='Mon salon'?st.set.name:c.nom))}"></div>
   <div class="fl"><label for="vi-d">Présentation</label><textarea id="vi-d" placeholder="Spécialités, ambiance, langues parlées…">${esc(v.description||'')}</textarea></div>
   <div class="two"><div class="fl"><label for="vi-v">Ville</label><input id="vi-v" required value="${esc(v.ville||c.ville)}"></div><div class="fl"><label for="vi-q">Quartier</label><input id="vi-q" value="${esc(v.quartier||c.quartier||'')}"></div></div>
   <div class="fl"><label for="vi-a">Adresse ou repère</label><input id="vi-a" value="${esc(v.adresse||'')}" placeholder="Ex. : en face de la pharmacie"></div>
   <div class="two"><div class="fl"><label for="vi-w">WhatsApp</label><input id="vi-w" type="tel" value="${esc(v.whatsapp||c.telephone)}"></div><div class="fl"><label for="vi-h">Horaires</label><input id="vi-h" value="${esc(v.horaires||st.set.open+' – '+st.set.close)}"></div></div>
+  <div class="two"><div class="fl"><label for="vi-ac">Acompte pour réserver</label><select id="vi-ac">${[0,20,30,50].map(x=>`<option value="${x}"${(v.acompte_pct===undefined?30:v.acompte_pct)===x?' selected':''}>${x?x+' % du prix':'Pas d’acompte'}</option>`).join('')}</select></div>
+  <div class="fl"><label for="vi-pn">Recevoir les acomptes sur</label><input id="vi-pn" type="tel" value="${esc(v.paiement_numero||v.whatsapp||c.telephone)}"></div></div>
+  <div class="fl"><label for="vi-pm">Par</label><select id="vi-pm">${(PAYS[st.set.pays||c.pays]||PAYS.XX).paiements.filter(k=>k!=='especes').map(k=>`<option value="${k}"${v.paiement_moyen===k?' selected':''}>${esc(payLabel(k))}</option>`).join('')}</select><small class="hint">L’acompte s’applique aux prestations longues (à partir du seuil du réseau). Si la cliente ne vient pas, il vous reste acquis.</small></div>
   <label class="chip" style="margin-top:14px"><input type="checkbox" id="vi-x"${v.visible===false?'':' checked'}> Visible par les clientes</label>
   <p class="small">${servList().length} prestations et leurs prix seront repris de l’onglet Tarifs.</p>
   <div class="fl"><button class="btn p wide" type="submit">Publier</button></div></form>`);
   g('fvi').addEventListener('submit',async e=>{e.preventDefault();e.target.querySelector('[type=submit]').disabled=true;
-    try{st.nd.vitrine=await api('/api/mon-salon',{method:'PUT',body:{nom:g('vi-n').value,description:g('vi-d').value,ville:g('vi-v').value,quartier:g('vi-q').value,adresse:g('vi-a').value,whatsapp:g('vi-w').value,horaires:g('vi-h').value,visible:g('vi-x').checked,pays:st.set.pays||c.pays,prestations:servList().map(s=>({n:s.n,p:+s.p||0,d:Math.max(5,+s.d||30),c:s.c||''}))}});
+    try{st.nd.vitrine=await api('/api/mon-salon',{method:'PUT',body:{nom:g('vi-n').value,description:g('vi-d').value,ville:g('vi-v').value,quartier:g('vi-q').value,adresse:g('vi-a').value,whatsapp:g('vi-w').value,horaires:g('vi-h').value,visible:g('vi-x').checked,acompte_pct:+g('vi-ac').value,paiement_numero:g('vi-pn').value,paiement_moyen:g('vi-pm').value,pays:st.set.pays||c.pays,prestations:servList().map(s=>({n:s.n,p:+s.p||0,d:Math.max(5,+s.d||30),c:s.c||''}))}});
       closeSheet();render();toast('Vitrine publiée')}catch(x){toast(x.message);e.target.querySelector('[type=submit]').disabled=false}})}
 
 /* ---- seller: shop, catalogue ---- */
-function shopStatus(b){const fin=b.abonnement_fin?parse(b.abonnement_fin).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
-  if(b.statut==='suspendue')return ['ko','Boutique suspendue','L’administration a suspendu votre boutique. Contactez-la pour en savoir plus.'];
-  if(b.visible)return ['ok','Visible dans l’annuaire',`Abonnement actif jusqu’au ${fin}.`];
-  if(b.statut==='active')return ['ko','Abonnement terminé',`Terminé le ${fin} : votre boutique n’est plus visible.`];
-  return ['wait','En attente d’activation','Votre boutique apparaîtra dans l’annuaire dès que l’abonnement sera activé.']}
+function shopStatus(b){if(b.statut==='suspendue')return ['ko','Boutique suspendue','L’administration a suspendu votre boutique. Contactez-la pour en savoir plus.'];
+  if(b.visible)return ['ok','Visible dans l’annuaire','Les salons et les clientes peuvent commander chez vous.'];
+  return ['wait','En attente de validation','Inscription gratuite : votre boutique apparaîtra dès sa validation par l’administration.']}
 function vBoutique(){const b=need('maboutique',()=>api('/api/ma-boutique'));let body;
   if(b===undefined)body=LOADING;else if(b&&b.erreur)body=errBox(b);
   else if(!b)body=`<div class="onb"><h2>Créez votre boutique</h2><p>Nom, quartier, WhatsApp, ce que vous vendez : les salons et les clientes vous trouveront dans l’annuaire.</p><div class="btns"><button class="btn p" type="button" data-n="fiche">Créer la fiche de la boutique</button></div></div>`;
@@ -753,12 +824,12 @@ function vBoutique(){const b=need('maboutique',()=>api('/api/ma-boutique'));let 
     <div class="btns" style="margin-top:12px"><button class="btn" type="button" data-n="fiche">Modifier la fiche</button><button class="btn p" type="button" data-n="tab" data-v="catalogue">Voir le catalogue</button></div></div>`}
   return page(bandN('Ma boutique','Votre vitrine auprès des salons et des clientes'),body)}
 /* subscription offers, in the seller's currency, each with a ready-made WhatsApp message to the network */
-function offresHTML(b){const o=need('offres?'+b.pays,()=>api('/api/abonnements?pays='+b.pays,{auth:false}));if(o===undefined)return LOADING;if(o.erreur)return errBox(o);
-  const base=o.plans[0]&&o.plans[0].prix/o.plans[0].mois,msg=x=>`Bonjour, je souhaite ${x.code===o.une.code?'mettre à la une':'activer l’abonnement '+x.nom+' de'} la boutique « ${b.nom} » (${[b.ville,paysNom(b.pays)].join(', ')}) : ${fmt(x.prix,o.devise)}. Comment payer ?`;
-  const carte=(x,titre,txt)=>`<div class="offre"><div><b>${esc(titre)}</b><span class="sv">${txt}</span></div><div class="pr">${fmt(x.prix,o.devise)}${o.whatsapp?waBtn(o.whatsapp,msg(x),'Payer'):''}</div></div>`;
-  return `<div class="sec"><h2>${b.visible?'Prolonger l’abonnement':'Activer la boutique'}</h2>`+o.plans.map(x=>{const pm=x.prix/x.mois,eco=base&&x.mois>1?Math.round((1-pm/base)*100):0;return carte(x,'Abonnement '+x.nom,x.mois>1?`soit ${esc(fmt(Math.round(pm*100)/100,o.devise))} par mois${eco>0?' · '+eco+' % d’économie':''}`:'Visible dans l’annuaire')}).join('')+
-   `<h3 style="margin:18px 0 4px;font-size:17px">Être vu en premier</h3>`+carte(o.une,o.une.nom,'Votre boutique en tête de l’annuaire et des recherches')+
-   `<p class="small" style="white-space:pre-line;margin-top:10px">${esc(o.texte)}</p>${o.whatsapp?'':'<p class="small">Le bouton « Payer » apparaîtra quand l’administration aura indiqué son numéro WhatsApp.</p>'}</div>`}
+function offresHTML(b){const o=need('offres?'+b.pays,()=>api('/api/offres?pays='+b.pays,{auth:false}));if(o===undefined)return LOADING;if(o.erreur)return errBox(o);
+  const une=o.une,msg=`Bonjour, je souhaite mettre à la une la boutique « ${b.nom} » (${[b.ville,paysNom(b.pays)].join(', ')}) : ${fmt(une.prix,o.devise)}.`;
+  return `<div class="sec"><h2>Vendre sur le réseau</h2><p class="small" style="font-size:16px">Inscription gratuite. Sur chaque vente payée dans l’application, le réseau retient une commission de <b>${o.commission_pct} %</b> ; le reste vous est versé dès que l’acheteur confirme la réception.</p>
+   ${b.paiement_numero?`<p class="small">Versements sur : ${esc(b.paiement_numero)}${b.paiement_moyen?' ('+esc(payLabel(b.paiement_moyen))+')':''}</p>`:'<p class="warn">Indiquez dans la fiche le numéro Mobile Money où recevoir l’argent de vos ventes.</p>'}
+   <h3 style="margin:18px 0 4px;font-size:17px">Être vu en premier</h3><div class="offre"><div><b>${esc(une.nom)}</b><span class="sv">${b.une_fin&&b.une_fin>=today()?'Actuellement à la une jusqu’au '+esc(dlong(b.une_fin))+' · ':''}Votre boutique en tête de l’annuaire et des recherches</span></div><div class="pr">${fmt(une.prix,o.devise)}${o.paiement_en_ligne?`<button class="btn p sm" type="button" data-n="option" data-v="une">Payer</button>`:o.whatsapp?waBtn(o.whatsapp,msg,'Payer'):''}</div></div>
+   ${o.paiement_demo?demoBadge():''}<p class="small" style="white-space:pre-line;margin-top:10px">${esc(o.texte)}</p></div>`}
 function sheetFiche(){const b=(st.nd.maboutique&&!st.nd.maboutique.erreur&&st.nd.maboutique)||{},c=st.net.compte,T=b.types||['meches'];
   openSheet(shh(b.id?'Fiche de la boutique':'Nouvelle boutique')+`<form id="ffi"><div class="fl"><label for="fi-n">Nom de la boutique</label><input id="fi-n" required value="${esc(b.nom||c.nom)}"></div>
   <fieldset class="fl"><legend>Vous vendez</legend><div class="chips"><label class="chip"><input type="checkbox" id="fi-m"${T.includes('meches')?' checked':''}> Mèches et perruques</label><label class="chip"><input type="checkbox" id="fi-p"${T.includes('produits')?' checked':''}> Produits (soins, coloration…)</label></div></fieldset>
@@ -766,10 +837,11 @@ function sheetFiche(){const b=(st.nd.maboutique&&!st.nd.maboutique.erreur&&st.nd
   <div class="two"><div class="fl"><label for="fi-v">Ville</label><input id="fi-v" required value="${esc(b.ville||c.ville)}"></div><div class="fl"><label for="fi-q">Quartier</label><input id="fi-q" value="${esc(b.quartier||c.quartier||'')}"></div></div>
   <div class="fl"><label for="fi-a">Adresse ou repère</label><input id="fi-a" value="${esc(b.adresse||'')}" placeholder="Ex. : marché, allée 3"></div>
   <div class="two"><div class="fl"><label for="fi-w">WhatsApp</label><input id="fi-w" type="tel" value="${esc(b.whatsapp||c.telephone)}"></div><div class="fl" style="align-self:end"><label class="chip"><input type="checkbox" id="fi-l"${b.livraison?' checked':''}> Livraison possible</label></div></div>
+  <div class="two"><div class="fl"><label for="fi-pn">Numéro où recevoir l’argent des ventes</label><input id="fi-pn" type="tel" value="${esc(b.paiement_numero||b.whatsapp||c.telephone)}"></div><div class="fl"><label for="fi-pm">Par</label><select id="fi-pm">${(PAYS[b.pays||c.pays]||PAYS.XX).paiements.filter(k=>k!=='especes').map(k=>`<option value="${k}"${b.paiement_moyen===k?' selected':''}>${esc(payLabel(k))}</option>`).join('')}</select></div></div>
   <label class="chip" style="margin-top:12px"><input type="checkbox" id="fi-i"${b.international?' checked':''}> J’envoie aussi dans d’autres pays</label>
   <div class="fl"><button class="btn p wide" type="submit">Enregistrer</button></div></form>`);
   g('ffi').addEventListener('submit',async e=>{e.preventDefault();const types=[g('fi-m').checked&&'meches',g('fi-p').checked&&'produits'].filter(Boolean);if(!types.length){toast('Cochez ce que vous vendez');return}
-    try{await api('/api/ma-boutique',{method:'PUT',body:{nom:g('fi-n').value,types,description:g('fi-d').value,ville:g('fi-v').value,quartier:g('fi-q').value,adresse:g('fi-a').value,whatsapp:g('fi-w').value,livraison:g('fi-l').checked,international:g('fi-i').checked,pays:b.pays||c.pays}});
+    try{await api('/api/ma-boutique',{method:'PUT',body:{nom:g('fi-n').value,types,description:g('fi-d').value,ville:g('fi-v').value,quartier:g('fi-q').value,adresse:g('fi-a').value,whatsapp:g('fi-w').value,livraison:g('fi-l').checked,international:g('fi-i').checked,paiement_numero:g('fi-pn').value,paiement_moyen:g('fi-pm').value,pays:b.pays||c.pays}});
       closeSheet();refresh('maboutique');toast('Fiche enregistrée')}catch(x){toast(x.message)}})}
 function vCatalogue(){const b=need('maboutique',()=>api('/api/ma-boutique'));let body;
   if(b===undefined)body=LOADING;else if(b&&b.erreur)body=errBox(b);
@@ -802,8 +874,8 @@ async function sheetSalon(id){let s;try{s=await api('/api/salons/'+id,{auth:fals
   const c=st.net.compte,demain=add(today(),1);
   openSheet(shh(esc(s.nom),esc([[s.quartier,s.ville].filter(Boolean).join(', '),s.horaires].filter(Boolean).join(' · ')))+(s.description?`<p>${esc(s.description)}</p>`:'')+(s.adresse?`<p class="meta"><b>Adresse :</b> ${esc(s.adresse)}</p>`:'')+telLine(s.whatsapp)+
    `<div class="btns" style="margin-top:10px">${waBtn(s.whatsapp,`Bonjour ${s.nom}, je vous contacte depuis Carnet du salon.`,'Écrire sur WhatsApp')}</div>
-   <h3 style="margin:20px 0 4px;font-size:17px">Prestations et prix</h3><div class="its">${s.prestations.map(p=>`<div>${tress([{c:p.c}],24)}<span>${esc(p.n)} <span class="small" style="display:inline">${dur(+p.d||0)}</span></span><b>${fmt(p.p,s.devise)}${approx(p.p,s.devise)?`<span class="small" style="display:block;font-weight:500">${esc(approx(p.p,s.devise))}</span>`:''}</b></div>`).join('')||'<p class="small">Tarifs non publiés.</p>'}</div>
-   <h3 style="margin:20px 0 4px;font-size:17px">Demander un rendez-vous</h3>`+(c&&c.role==='cliente'?`<form id="fde"><div class="fl"><label for="de-p">Prestation</label><select id="de-p">${s.prestations.map(p=>`<option>${esc(p.n)}</option>`).join('')}<option>Autre (préciser en note)</option></select></div>
+   ${s.pro?'<p><span class="une" style="background:#e3d4f5;color:#3d1460">Salon Pro</span></p>':''}<h3 style="margin:20px 0 4px;font-size:17px">Prestations et prix</h3><div class="its">${s.prestations.map(p=>`<div>${tress([{c:p.c}],24)}<span>${esc(p.n)} <span class="small" style="display:inline">${dur(+p.d||0)}</span></span><b>${fmt(p.p,s.devise)}${approx(p.p,s.devise)?`<span class="small" style="display:block;font-weight:500">${esc(approx(p.p,s.devise))}</span>`:''}</b></div>`).join('')||'<p class="small">Tarifs non publiés.</p>'}</div>
+   <h3 style="margin:20px 0 4px;font-size:17px">Demander un rendez-vous</h3>${s.acompte_pct&&s.paiement_en_ligne?`<p class="small">Ce salon demande un acompte de ${s.acompte_pct} % pour les prestations longues, à payer dans l’application une fois la demande acceptée.</p>`:''}`+(c&&c.role==='cliente'?`<form id="fde"><div class="fl"><label for="de-p">Prestation</label><select id="de-p">${s.prestations.map(p=>`<option>${esc(p.n)}</option>`).join('')}<option>Autre (préciser en note)</option></select></div>
    <div class="two"><div class="fl"><label for="de-d">Date</label><input id="de-d" type="date" min="${today()}" required value="${demain}"></div><div class="fl"><label for="de-h">Heure</label><input id="de-h" type="time" step="900" required value="10:00"></div></div>
    <div class="fl"><label for="de-n">Note</label><input id="de-n" placeholder="Ex. : j’apporte mes mèches, couleur 1B"></div><div class="fl"><button class="btn p wide" type="submit">Envoyer la demande</button></div></form>`
    :`<p class="small">${c?'Les demandes de rendez-vous se font avec un compte cliente.':'Créez un compte cliente (gratuit) pour envoyer une demande.'}</p>${c?'':'<div class="btns"><button class="btn p" type="button" data-a="signup">Créer un compte cliente</button></div>'}`),
@@ -814,11 +886,13 @@ async function sheetSalon(id){let s;try{s=await api('/api/salons/'+id,{auth:fals
 function vAchats(){return page(bandN('Mèches & produits','Où acheter, à quel prix, près de chez vous'),vAnnuaire('articles'))}
 function vMesDemandes(){const v=need('mesdem',()=>api('/api/mes-demandes'));let body;
   if(v===undefined)body=LOADING;else if(v.erreur)body=errBox(v);
-  else body=v.length?v.map(d=>`<div class="dem"><div class="dh"><b>${esc(d.salon.nom)}</b><span class="stn st-${esc(d.statut)}">${STN[d.statut]||esc(d.statut)}</span></div><p class="meta">${esc(dlong(d.date))} à ${esc(d.heure)} · ${esc(d.prestation)}</p>${d.reponse?`<p class="meta">Réponse du salon : « ${esc(d.reponse)} »</p>`:''}
-   <div class="btns">${waBtn(d.salon.whatsapp,`Bonjour ${d.salon.nom}, au sujet de ma demande du ${dlong(d.date)} à ${d.heure}.`)}${(d.statut==='nouvelle'||d.statut==='acceptee')&&d.date>=today()?`<button class="btn" type="button" data-n="annuler" data-id="${+d.id}">Annuler</button>`:''}</div></div>`).join('')
+  else body=v.length?v.map(d=>{const doit=d.statut==='acceptee'&&d.acompte&&!d.acompte_paye;
+   return `<div class="dem"><div class="dh"><b>${esc(d.salon.nom)}</b><span class="stn ${doit?'st-nouvelle':'st-'+esc(d.statut)}">${doit?'À confirmer':STN[d.statut]||esc(d.statut)}</span></div><p class="meta">${esc(dlong(d.date))} à ${esc(d.heure)} · ${esc(d.prestation)}</p>${d.reponse?`<p class="meta">Réponse du salon : « ${esc(d.reponse)} »</p>`:''}
+   ${doit?`<p class="meta"><b>Le salon demande un acompte de ${fmt(d.acompte,d.devise)}</b> pour confirmer votre rendez-vous.</p><p class="small">Déduit du prix le jour du rendez-vous. Non remboursable si vous ne venez pas ; remboursé si le salon annule.</p>`:''}
+   ${d.acompte_paye?`<p class="meta">Acompte payé : ${fmt(d.acompte,d.devise)}. Rendez-vous confirmé.</p>`:''}
+   <div class="btns">${doit?`<button class="btn p" type="button" data-n="acompte" data-id="${+d.id}">Payer l’acompte</button>`:''}${d.salon.whatsapp?waBtn(d.salon.whatsapp,`Bonjour ${d.salon.nom}, au sujet de mon rendez-vous du ${dlong(d.date)} à ${d.heure}.`):''}${(d.statut==='nouvelle'||d.statut==='acceptee')&&d.date>=today()?`<button class="btn" type="button" data-n="annuler" data-id="${+d.id}">Annuler</button>`:''}</div></div>`}).join('')
    :'<p class="empty">Pas encore de demande. Choisissez un salon dans l’onglet Salons.</p>';
-  return page(bandN('Mes demandes','Vos demandes de rendez-vous et les réponses des salons'),body)}
-
+  return page(bandN('Rendez-vous','Vos demandes et les réponses des salons'),demoBadge()+body)}
 /* ---- account (sellers and clients), administration ---- */
 function vCompte(){const c=st.net.compte;if(!c)return page(bandN('Compte',''),`<div class="btns"><button class="btn p" type="button" data-n="login">Se connecter</button></div>`);
   return page(bandN('Compte',esc(c.nom)),`<div class="tile" style="margin-top:16px"><span>Téléphone</span><b style="font-size:18px">${esc(c.telephone)}</b></div><div class="tile" style="margin-top:10px"><span>Ville</span><b style="font-size:18px">${esc([c.quartier,c.ville].filter(Boolean).join(', '))} · ${esc((PAYS[c.pays]||PAYS.XX).nom)}</b></div>
@@ -826,41 +900,48 @@ function vCompte(){const c=st.net.compte;if(!c)return page(bandN('Compte',''),`<
 const fin=(base,mois)=>{const d=parse(base&&base>today()?base:today());d.setMonth(d.getMonth()+mois);return iso(d)};
 function vAdmin(){if(!lsGet(NA))return page(bandN('Administration','Réservé à la gestion du réseau'),`<form id="fad"><div class="fl"><label for="ad-t">Jeton d’administration</label><input id="ad-t" type="password" required autocomplete="off"><small class="hint">C’est la valeur NEXORA_ADMIN_TOKEN du service Render.</small></div><div class="fl"><button class="btn p" type="submit">Entrer</button></div></form><p class="small"><button type="button" class="lnk" data-n="quitadmin">Retour</button></p>`);
   const mois=st.admMois||today().slice(0,7);
-  const k=need('adm-ch',()=>api('/api/admin/chiffres',{admin:true})),L=need('adm-b',()=>api('/api/admin/boutiques',{admin:true})),R=need('adm-pay?'+mois,()=>api('/api/admin/paiements?mois='+mois,{admin:true})),
-    O=need('adm-offre',()=>api('/api/admin/offre',{admin:true})),T=need('adm-taux',()=>api('/api/devises',{auth:false}));need('params',()=>api('/api/parametres',{auth:false}));
-  if([k,L,R,O,T].includes(undefined))return page(bandN('Administration',''),LOADING);
-  const bad=[k,L,R,O].find(x=>x&&x.erreur);if(bad)return page(bandN('Administration',''),errBox(bad)+`<div class="btns"><button class="btn" type="button" data-n="admout">Changer de jeton</button><button class="btn" type="button" data-n="quitadmin">Retour</button></div>`);
+  const k=need('adm-ch',()=>api('/api/admin/chiffres',{admin:true})),L=need('adm-b',()=>api('/api/admin/boutiques',{admin:true})),R=need('adm-rev?'+mois,()=>api('/api/admin/revenus?mois='+mois,{admin:true})),
+    Vs=need('adm-v',()=>api('/api/admin/versements',{admin:true})),O=need('adm-offre',()=>api('/api/admin/offre',{admin:true})),T=need('adm-taux',()=>api('/api/devises',{auth:false}));need('params',()=>api('/api/parametres',{auth:false}));
+  if([k,L,R,Vs,O,T].includes(undefined))return page(bandN('Administration',''),LOADING);
+  const bad=[k,L,R,Vs,O].find(x=>x&&x.erreur);if(bad)return page(bandN('Administration',''),errBox(bad)+`<div class="btns"><button class="btn" type="button" data-n="admout">Changer de jeton</button><button class="btn" type="button" data-n="quitadmin">Retour</button></div>`);
   const XOF=n=>fmt(n,'XOF'),moisNom=cap(parse(mois+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}));
-  const row=b=>{const[cl,t]=shopStatus(b);return `<div class="dem"><div class="dh"><b>${b.une?'<span class="une">À la une</span> ':''}${esc(b.nom)}</b><span class="stn ${cl==='ok'?'st-acceptee':cl==='wait'?'st-nouvelle':'st-refusee'}">${t}</span></div><p class="meta">${esc([b.compte.nom,b.compte.telephone,[b.quartier,b.ville].filter(Boolean).join(', '),paysNom(b.pays)].join(' · '))} · ${pl(b.nb_articles,'article')}${b.abonnement_fin?' · fin '+esc(dshort(b.abonnement_fin)):''}</p>
-   <div class="btns"><button class="btn p" type="button" data-n="paye" data-id="${+b.id}">Paiement reçu</button>${b.statut==='en_attente'?`<button class="btn" type="button" data-n="essai" data-id="${+b.id}">Essai gratuit 1 mois</button>`:''}${b.statut!=='suspendue'?`<button class="btn dg" type="button" data-n="suspendre" data-id="${+b.id}">Suspendre</button>`:''}${waBtn(b.compte.telephone,`Bonjour ${b.compte.nom}, ici l’administration du réseau Carnet du salon.`)}</div></div>`};
+  const row=b=>{const[cl,t]=shopStatus(b);return `<div class="dem"><div class="dh"><b>${b.une?'<span class="une">À la une</span> ':''}${esc(b.nom)}</b><span class="stn ${cl==='ok'?'st-acceptee':cl==='wait'?'st-nouvelle':'st-refusee'}">${t}</span></div><p class="meta">${esc([b.compte.nom,b.compte.telephone,[b.quartier,b.ville].filter(Boolean).join(', '),paysNom(b.pays)].join(' · '))} · ${pl(b.nb_articles,'article')}</p>
+   <div class="btns">${b.statut!=='active'?`<button class="btn p" type="button" data-n="valider" data-id="${+b.id}">Valider</button>`:`<button class="btn" type="button" data-n="paye" data-id="${+b.id}">À la une payée hors appli</button>`}${b.statut!=='suspendue'?`<button class="btn dg" type="button" data-n="suspendre" data-id="${+b.id}">Suspendre</button>`:''}${waBtn(b.compte.telephone,`Bonjour ${b.compte.nom}, ici l’administration du réseau Carnet du salon.`)}</div></div>`};
   const att=L.filter(b=>b.statut==='en_attente'),act=L.filter(b=>b.statut==='active'),sus=L.filter(b=>b.statut==='suspendue');
   const devs=[...new Set(PAYSDATA.pays.map(p=>p.devise))].filter(d=>!FIXES[d]).sort();
+  const TYPEV={boutique:'Vendeur',salon:'Salon (acomptes)',remboursement:'Remboursement'};
   return page(bandN('Administration',`${pl(k.boutiques.visibles,'boutique')} visible${k.boutiques.visibles>1?'s':''} · ${pl(k.comptes.salon,'salon')} · ${pl(k.comptes.cliente,'cliente')}`,
-     `<div class="top" style="margin-top:14px"><p class="sum">${esc(moisNom)} · encaissé</p><div class="nav"><button type="button" data-n="mois" data-v="-1" aria-label="Mois précédent">‹</button><button type="button" data-n="mois" data-v="1" aria-label="Mois suivant">›</button></div></div><p class="big">${XOF(R.total_xof)}</p><p class="sum">Abonnements ${XOF(R.abonnements_xof)} · À la une ${XOF(R.une_xof)} · ${R.nb} paiement${R.nb>1?'s':''}${Object.keys(R.par_devise).filter(d=>d!=='XOF').length?' · reçus en '+Object.entries(R.par_devise).map(([d,v])=>fmt(v,d)).join(', '):''}</p>`),
-   `<div class="tiles" style="margin-top:16px">${[['À activer',k.boutiques.en_attente],['Expirent sous 7 jours',k.boutiques.expirent_sous_7_jours],['À la une',k.boutiques.a_la_une],['Demandes de RDV (30 j)',k.demandes_30_jours]].map(([l,v])=>`<div class="tile"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
-   ${R.paiements.length?`<div class="sec"><h2>Paiements du mois</h2><div class="hist">${R.paiements.map(x=>`<div><span class="dt">${esc(dshort(x.cree_le.slice(0,10)))}</span><span>${esc(x.boutique.nom)} · ${x.objet==='une'?'à la une':'abonnement'} ${x.mois} mois${x.moyen?' · '+esc(payLabel(x.moyen)):''}${x.reference?' · '+esc(x.reference):''}</span><b>${fmt(x.montant,x.devise)}</b></div>`).join('')}</div></div>`:''}
-   <div class="sec"><h2>À activer (${att.length})</h2>${att.map(row).join('')||'<p class="small">Aucune boutique en attente.</p>'}</div>
-   <div class="sec"><h2>Abonnées (${act.length})</h2>${act.map(row).join('')||'<p class="small">Aucune.</p>'}</div>
+     `<div class="top" style="margin-top:14px"><p class="sum">${esc(moisNom)} · gagné par le réseau</p><div class="nav"><button type="button" data-n="mois" data-v="-1" aria-label="Mois précédent">‹</button><button type="button" data-n="mois" data-v="1" aria-label="Mois suivant">›</button></div></div><p class="big">${XOF(R.total_xof)}</p>
+      <p class="sum">Commissions ventes ${XOF(R.commissions_ventes_xof)} · acomptes ${XOF(R.commissions_acomptes_xof)} · à la une ${XOF(R.une_xof)} · Salon Pro ${XOF(R.pro_xof)}</p><p class="sum">Volume vendu : ${XOF(R.volume_ventes_xof)} en ${pl(R.nb_ventes,'vente')} · ${pl(R.nb_acomptes,'acompte')}</p>`),
+   `${!payOK()?'<p class="warn">Paiement en ligne fermé : ajoutez CINETPAY_APIKEY et CINETPAY_SITE_ID dans Render pour encaisser dans l’application.</p>':payDemo()?demoBadge():''}
+   <div class="tiles" style="margin-top:16px">${[['À valider',k.boutiques.en_attente],['À la une',k.boutiques.a_la_une],['Litiges',Vs.litiges.length],['Demandes de RDV (30 j)',k.demandes_30_jours]].map(([l,v])=>`<div class="tile"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+   <div class="sec"><h2>À verser (${Vs.a_verser.length})</h2>${Vs.a_verser.map(x=>`<div class="dem"><div class="dh"><b>${esc(x.nom)}</b><span class="stn st-nouvelle">${fmt(x.montant,x.devise)}</span></div><p class="meta">${TYPEV[x.beneficiaire]} · ${esc(paysNom(x.pays))} · ${pl(x.nb,'élément')} · à envoyer sur ${esc(x.numero||'numéro non renseigné')}${x.moyen?' ('+esc(payLabel(x.moyen))+')':''}</p><div class="btns"><button class="btn p" type="button" data-n="verse" data-v="${esc(x.beneficiaire)}" data-id="${+x.id}">Versement fait</button></div></div>`).join('')||'<p class="small">Rien à verser.</p>'}</div>
+   ${Vs.litiges.length?`<div class="sec"><h2>Litiges (${Vs.litiges.length})</h2>${Vs.litiges.map(c=>`<div class="dem"><div class="dh"><b>${esc(c.boutique?c.boutique.nom:'')}</b><span class="stn st-nouvelle">${fmt(c.total,c.devise)}</span></div><p class="meta">Acheteur : ${esc(c.acheteur.nom)} · ${esc(c.acheteur.telephone)} · N° ${esc(c.reference)}</p><p class="meta">« ${esc(c.probleme)} »</p><div class="btns"><button class="btn" type="button" data-n="decider" data-v="recue" data-id="${+c.id}">Payer le vendeur</button><button class="btn dg" type="button" data-n="decider" data-v="annulee" data-id="${+c.id}">Annuler (rembourser l’acheteur)</button></div></div>`).join('')}</div>`:''}
+   <div class="sec"><h2>À valider (${att.length})</h2>${att.map(row).join('')||'<p class="small">Aucune boutique en attente.</p>'}</div>
+   <div class="sec"><h2>Boutiques actives (${act.length})</h2>${act.map(row).join('')||'<p class="small">Aucune.</p>'}</div>
    ${sus.length?`<div class="sec"><h2>Suspendues (${sus.length})</h2>${sus.map(row).join('')}</div>`:''}
-   <div class="sec"><h2>Prix des offres</h2><p class="small">En F CFA : chaque pays les voit convertis dans sa monnaie, arrondis au-dessus.</p><form id="fof">${O.plans.map((x,i)=>`<div class="two"><div class="fl"><label for="of-n${i}">Offre</label><input id="of-n${i}" value="${esc(x.nom)}" required></div><div class="fl"><label for="of-p${i}">Prix (F CFA) · ${x.mois} mois</label><input id="of-p${i}" type="number" min="0" step="500" inputmode="numeric" value="${+x.prix_xof}" required></div></div>`).join('')}
-    <div class="fl"><label for="of-u">À la une, ${O.une.mois} mois (F CFA)</label><input id="of-u" type="number" min="0" step="500" inputmode="numeric" value="${+O.une.prix_xof}" required></div>
-    <div class="fl"><label for="of-w">WhatsApp de l’administration (avec l’indicatif)</label><input id="of-w" type="tel" value="${esc(O.whatsapp||'')}" placeholder="+225 07 00 00 00 00"><small class="hint">Les vendeurs y envoient leur demande de paiement en un geste.</small></div>
-    <div class="fl"><button class="btn p" type="submit">Enregistrer les prix</button></div></form>
-    <h3 style="margin:18px 0 4px;font-size:17px">Texte montré aux vendeurs</h3><form id="fab"><textarea id="ab-t" style="min-height:110px" placeholder="Ex. : payez par Wave ou Orange Money au +225…, puis envoyez la capture sur WhatsApp.">${esc(st.nd.params&&!st.nd.params.erreur?st.nd.params.abonnement:'')}</textarea><div class="fl"><button class="btn" type="submit">Enregistrer le texte</button></div></form></div>
+   <div class="sec"><h2>Commissions et prix</h2><p class="small">Prix en F CFA : chaque pays les voit convertis dans sa monnaie, arrondis au-dessus.</p><form id="fof">
+    <div class="two"><div class="fl"><label for="of-c">Commission ventes et acomptes (%)</label><input id="of-c" type="number" min="0" max="50" step="0.5" value="${+O.commission_pct}" required></div><div class="fl"><label for="of-cp">Commission acomptes Salon Pro (%)</label><input id="of-cp" type="number" min="0" max="50" step="0.5" value="${+O.commission_pro_pct}" required></div></div>
+    <div class="two"><div class="fl"><label for="of-ap">Acompte proposé aux salons (%)</label><input id="of-ap" type="number" min="0" max="100" step="5" value="${+O.acompte_pct}" required></div><div class="fl"><label for="of-as">Acompte à partir de (F CFA)</label><input id="of-as" type="number" min="0" step="500" value="${+O.acompte_seuil_xof}" required></div></div>
+    <div class="two"><div class="fl"><label for="of-u">À la une boutique, ${O.une.mois} mois (F CFA)</label><input id="of-u" type="number" min="0" step="500" value="${+O.une.prix_xof}" required></div><div class="fl"><label for="of-us">À la une salon, ${O.une_salon.mois} mois (F CFA)</label><input id="of-us" type="number" min="0" step="500" value="${+O.une_salon.prix_xof}" required></div></div>
+    ${O.pro.map((x,i)=>`<div class="two"><div class="fl"><label for="of-n${i}">Salon Pro</label><input id="of-n${i}" value="${esc(x.nom)}" required></div><div class="fl"><label for="of-p${i}">Prix (F CFA) · ${x.mois} mois</label><input id="of-p${i}" type="number" min="0" step="500" value="${+x.prix_xof}" required></div></div>`).join('')}
+    <div class="fl"><label for="of-w">WhatsApp de l’administration (avec l’indicatif)</label><input id="of-w" type="tel" value="${esc(O.whatsapp||'')}" placeholder="+225 07 00 00 00 00"><small class="hint">Utilisé quand le paiement en ligne n’est pas ouvert.</small></div>
+    <div class="fl"><button class="btn p" type="submit">Enregistrer</button></div></form>
+    <h3 style="margin:18px 0 4px;font-size:17px">Texte montré aux vendeurs</h3><form id="fab"><textarea id="ab-t" style="min-height:110px">${esc(st.nd.params&&!st.nd.params.erreur?st.nd.params.abonnement:'')}</textarea><div class="fl"><button class="btn" type="submit">Enregistrer le texte</button></div></form></div>
    <div class="sec"><h2>Taux de change</h2><p class="small">Pour 1 000 F CFA · source : ${esc(T.source)}${T.maj_le?' · '+esc(dshort(T.maj_le.slice(0,10))):''}. Franc CFA : 1 € = 655,957 F CFA, parité fixe.</p>
     <div class="bars" style="grid-template-columns:minmax(0,1fr) auto auto">${['EUR',...devs].map(d=>`<span>${esc(devName(d))}</span><span class="small" style="margin:0">${T.manuels&&T.manuels[d]?'corrigé':''}</span><b>${fmt(Math.round(conv(1000,'XOF',d)*100)/100,d)}</b>`).join('')}</div>
     <form id="fta" class="two" style="margin-top:12px;align-items:end"><div class="fl"><label for="ta-d">Corriger un taux</label><select id="ta-d">${devs.map(d=>`<option value="${d}">${esc(devName(d))}</option>`).join('')}</select></div><div class="fl"><label for="ta-v">Unités pour 1 € (vide : automatique)</label><input id="ta-v" type="number" min="0" step="any" inputmode="decimal"></div><div class="fl"><button class="btn" type="submit">Appliquer</button></div></form></div>
    <p class="small" style="margin-top:22px"><button type="button" class="lnk" data-n="admout">Quitter l’administration sur cet appareil</button> · <button type="button" class="lnk" data-n="quitadmin">Retour</button></p>`)}
-async function sheetPaiement(id){const b=(st.nd['adm-b']||[]).find(x=>x.id===id);if(!b)return;let o;try{o=await api('/api/abonnements?pays='+b.pays,{auth:false})}catch(e){toast(e.message);return}
-  const opts=[...o.plans.map(x=>['abonnement',x]),['une',o.une]];
-  openSheet(shh('Paiement reçu',esc(b.nom)+' · '+esc(paysNom(b.pays)))+`<form id="fpa"><div class="fl"><label for="pa-o">Offre payée</label><select id="pa-o">${opts.map(([t,x],i)=>`<option value="${i}">${esc(t==='une'?x.nom:'Abonnement '+x.nom)} · ${esc(fmt(x.prix,o.devise))}</option>`).join('')}</select></div>
-   <div class="two"><div class="fl"><label for="pa-m">Montant reçu (${esc(devName(o.devise))})</label><input id="pa-m" type="number" min="0" step="any" inputmode="decimal" required value="${opts[0][1].prix}"></div><div class="fl"><label for="pa-y">Moyen</label><select id="pa-y">${[...(PAYS[b.pays]||PAYS.XX).paiements,'autre'].map(m=>`<option value="${m}">${esc(payLabel(m))}</option>`).join('')}</select></div></div>
-   <div class="fl"><label for="pa-r">Référence de la transaction</label><input id="pa-r" placeholder="Numéro de transaction Mobile Money, reçu…"></div><small class="hint" id="pa-h"></small>
+async function sheetPaiement(id){const b=(st.nd['adm-b']||[]).find(x=>x.id===id);if(!b)return;let o;try{o=await api('/api/offres?pays='+b.pays,{auth:false})}catch(e){toast(e.message);return}
+  openSheet(shh('À la une payée hors appli',esc(b.nom)+' · '+esc(paysNom(b.pays)))+`<form id="fpa"><div class="two"><div class="fl"><label for="pa-mo">Durée (mois)</label><input id="pa-mo" type="number" min="1" max="24" value="1" required></div><div class="fl"><label for="pa-m">Montant reçu (${esc(devName(o.devise))})</label><input id="pa-m" type="number" min="0" step="any" inputmode="decimal" required value="${o.une.prix}"></div></div>
+   <div class="two"><div class="fl"><label for="pa-y">Moyen</label><select id="pa-y">${[...(PAYS[b.pays]||PAYS.XX).paiements,'autre'].map(m=>`<option value="${m}">${esc(payLabel(m))}</option>`).join('')}</select></div><div class="fl"><label for="pa-r">Référence</label><input id="pa-r" placeholder="N° de transaction"></div></div>
    <div class="fl"><button class="btn p wide" type="submit">Enregistrer et prolonger</button></div></form>`);
-  const sel=()=>opts[+g('pa-o').value],hint=()=>{const[t,x]=sel();g('pa-h').textContent=(t==='une'?'Mise à la une':'Abonnement')+' prolongé de '+x.mois+' mois à partir de la fin en cours.'};
-  g('pa-o').addEventListener('change',()=>{g('pa-m').value=sel()[1].prix;hint()});hint();
-  g('fpa').addEventListener('submit',async e=>{e.preventDefault();const[t,x]=sel();try{const r=await api('/api/admin/boutiques/'+id+'/paiements',{method:'POST',admin:true,body:{objet:t,mois:x.mois,montant:+g('pa-m').value||0,devise:o.devise,moyen:g('pa-y').value,reference:g('pa-r').value}});
-    closeSheet();refresh('adm-ch','adm-b','adm-pay');toast((t==='une'?'À la une':'Abonnement')+' jusqu’au '+dshort(r.paiement.fin))}catch(x){toast(x.message)}})}
+  g('fpa').addEventListener('submit',async e=>{e.preventDefault();try{const r=await api('/api/admin/paiements-manuels',{method:'POST',admin:true,body:{cible:'boutique',id,objet:'une',mois:+g('pa-mo').value||1,montant:+g('pa-m').value||0,devise:o.devise,moyen:g('pa-y').value,reference:g('pa-r').value}});
+    closeSheet();refresh('adm-ch','adm-b','adm-rev');toast('À la une jusqu’au '+dshort(r.fin))}catch(x){toast(x.message)}})}
+function sheetVerse(type,id){const x=((st.nd['adm-v']||{}).a_verser||[]).find(v=>v.beneficiaire===type&&v.id===id);if(!x)return;
+  openSheet(shh('Versement fait',esc(x.nom))+`<p class="meta">Montant : <b>${fmt(x.montant,x.devise)}</b> · vers ${esc(x.numero||'')}</p><form id="fve"><div class="two"><div class="fl"><label for="ve-y">Moyen</label><select id="ve-y">${[...(PAYS[x.pays]||PAYS.XX).paiements,'autre'].map(m=>`<option value="${m}"${m===x.moyen?' selected':''}>${esc(payLabel(m))}</option>`).join('')}</select></div><div class="fl"><label for="ve-r">Référence</label><input id="ve-r" placeholder="N° de transaction"></div></div>
+   <p class="small">Enregistrez seulement après avoir réellement envoyé l’argent : les éléments correspondants seront soldés.</p><div class="fl"><button class="btn p wide" type="submit">Confirmer le versement</button></div></form>`);
+  g('fve').addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/admin/versements',{method:'POST',admin:true,body:{beneficiaire:type,id,moyen:g('ve-y').value,reference:g('ve-r').value}});closeSheet();refresh('adm-v','adm-rev');toast('Versement enregistré')}catch(x){toast(x.message)}})}
 /* ---- clicks, typing, forms of the network screens ---- */
 let typeT;
 g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-n]');if(!t)return;const n=t.dataset.n,id=+t.dataset.id,v=t.dataset.v;
@@ -881,24 +962,44 @@ g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-n]')
   else if(n==='annuler'){if(!arm(t))return;try{await api('/api/mes-demandes/'+id+'/annuler',{method:'POST'});refresh('mesdem');toast('Demande annulée')}catch(x){toast(x.message)}}
   else if(n==='admin'){st.back=st.tab;st.tab='admin';render();window.scrollTo(0,0)}
   else if(n==='quitadmin'){st.tab=st.back||tabsFor()[0][0];render()}
-  else if(n==='admout'){lsSet(NA,null);refresh('adm-ch','adm-b');}
+  else if(n==='admout'){lsSet(NA,null);st.nd={};render()}
   else if(n==='paye')sheetPaiement(id);
-  else if(n==='essai'){t.disabled=true;try{const r=await api('/api/admin/boutiques/'+id+'/paiements',{method:'POST',admin:true,body:{objet:'abonnement',mois:1,montant:0,moyen:'autre',reference:'essai gratuit'}});refresh('adm-ch','adm-b','adm-pay');toast('Essai jusqu’au '+dshort(r.paiement.fin))}catch(x){toast(x.message);t.disabled=false}}
-  else if(n==='suspendre'){if(!arm(t))return;try{await api('/api/admin/boutiques/'+id,{method:'POST',admin:true,body:{statut:'suspendue',abonnement_fin:null}});refresh('adm-ch','adm-b');toast('Boutique suspendue')}catch(x){toast(x.message)}}
+  else if(n==='valider'){t.disabled=true;try{await api('/api/admin/boutiques/'+id,{method:'POST',admin:true,body:{statut:'active'}});refresh('adm-ch','adm-b');toast('Boutique validée')}catch(x){toast(x.message);t.disabled=false}}
+  else if(n==='verse')sheetVerse(v,id);
+  else if(n==='decider'){if(!arm(t))return;try{await api('/api/admin/commandes/'+id,{method:'POST',admin:true,body:{statut:v}});refresh('adm-v');toast(v==='recue'?'Le vendeur sera payé':'Vente annulée : remboursez l’acheteur')}catch(x){toast(x.message)}}
+  else if(n==='commander')sheetCommande(id);
+  else if(n==='repayer'){t.disabled=true;await payer('/api/commandes/'+id+'/payer');t.disabled=false}
+  else if(n==='recue'){t.disabled=true;try{await api('/api/mes-commandes/'+id+'/recue',{method:'POST'});refresh('mescmd');toast('Merci ! Le vendeur va être payé.')}catch(x){toast(x.message);t.disabled=false}}
+  else if(n==='probleme')sheetProbleme(id);
+  else if(n==='expedier'){t.disabled=true;try{await api('/api/ma-boutique/commandes/'+id+'/expediee',{method:'POST'});refresh('ventes');toast('Commande marquée expédiée')}catch(x){toast(x.message);t.disabled=false}}
+  else if(n==='acompte'){t.disabled=true;await payer('/api/mes-demandes/'+id+'/acompte');t.disabled=false}
+  else if(n==='option'){t.disabled=true;await payer('/api/options',{objet:v,code:t.dataset.id||''});t.disabled=false}
+  else if(n==='cloud-save'){cloudSave(true)}
+  else if(n==='cloud-get'){cloudGet()}
+  else if(n==='suspendre'){if(!arm(t))return;try{await api('/api/admin/boutiques/'+id,{method:'POST',admin:true,body:{statut:'suspendue'}});refresh('adm-ch','adm-b');toast('Boutique suspendue')}catch(x){toast(x.message)}}
   else if(n==='mois'){const d=parse((st.admMois||today().slice(0,7))+'-01');d.setMonth(d.getMonth()+(+v));st.admMois=iso(d).slice(0,7);render()}
 });
 g('app').addEventListener('input',e=>{const id=e.target.id;if(!['nq','nv'].includes(id))return;clearTimeout(typeT);typeT=setTimeout(()=>{st.f[id==='nq'?'q':'ville']=e.target.value.trim();render()},450)});
 g('app').addEventListener('change',e=>{if(e.target.id==='nt'){st.f.type=e.target.value;render()}else if(e.target.id==='nc'){st.f.cat=e.target.value;render()}else if(e.target.id==='ns'){st.f.monde=e.target.value==='monde';render()}});
 g('app').addEventListener('submit',async e=>{const f=e.target;
-  if(f.id==='fad'){e.preventDefault();lsSet(NA,g('ad-t').value.trim());refresh('adm-ch','adm-b')}
+  if(f.id==='fad'){e.preventDefault();lsSet(NA,g('ad-t').value.trim());st.nd={};render()}
   else if(f.id==='fof'){e.preventDefault();const O=st.nd['adm-offre'];
-    try{st.nd['adm-offre']=await api('/api/admin/offre',{method:'PUT',admin:true,body:{plans:O.plans.map((x,i)=>({...x,nom:g('of-n'+i).value,prix_xof:+g('of-p'+i).value||0})),une:{...O.une,prix_xof:+g('of-u').value||0},whatsapp:g('of-w').value}});refresh('offres');toast('Prix enregistrés')}catch(x){toast(x.message)}}
+    try{st.nd['adm-offre']=await api('/api/admin/offre',{method:'PUT',admin:true,body:{commission_pct:+g('of-c').value,commission_pro_pct:+g('of-cp').value,acompte_pct:+g('of-ap').value,acompte_seuil_xof:+g('of-as').value,
+      une:{...O.une,prix_xof:+g('of-u').value||0},une_salon:{...O.une_salon,prix_xof:+g('of-us').value||0},pro:O.pro.map((x,i)=>({...x,nom:g('of-n'+i).value,prix_xof:+g('of-p'+i).value||0})),whatsapp:g('of-w').value}});refresh('offres');toast('Réglages enregistrés')}catch(x){toast(x.message)}}
   else if(f.id==='fta'){e.preventDefault();const val=g('ta-v').value;
     try{await api('/api/admin/taux',{method:'PUT',admin:true,body:{devise:g('ta-d').value,pour_un_euro:val?+val:null}});st.taux=null;lsSet(NT,null);loadTaux();refresh('adm-taux');toast(val?'Taux corrigé':'Taux automatique rétabli')}catch(x){toast(x.message)}}
   else if(f.id==='fab'){e.preventDefault();try{await api('/api/admin/parametres',{method:'PUT',admin:true,body:{abonnement:g('ab-t').value}});refresh('params');toast('Texte enregistré')}catch(x){toast(x.message)}}});
 
 /* ---- start: role screens, first-launch choice, session check ---- */
-function netBoot(){if(!API)return;loadTaux();
+/* Salon Pro: the salon book is copied online after each change (and on request), and can be restored on another phone */
+let cloudT;
+function cloudSave(now){const c=st.net.compte;if(!API||!c||c.role!=='salon'||!c.pro||st.mode!=='local')return;clearTimeout(cloudT);
+  cloudT=setTimeout(()=>{api('/api/mon-carnet',{method:'PUT',body:pack()}).then(()=>{st.lastCloud=Date.now();lsSet('carnet-cloud',String(st.lastCloud));if(now){toast('Carnet sauvegardé en ligne');render()}}).catch(x=>{if(now)toast(x.message)})},now?0:20000)}
+async function cloudGet(){try{const r=await api('/api/mon-carnet');if(!r){toast('Aucune sauvegarde en ligne pour l’instant');return}
+  const o=r.carnet,n=x=>Object.keys(x||{}).length;openSheet(shh('Récupérer mon carnet',`Sauvegarde du ${esc(new Date(r.maj_le).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}`)+`<p>Elle contient <b>${n(o.clients)} fiches</b> et <b>${n(o.rdv)} rendez-vous</b>, et remplacera le carnet de ce téléphone (${n(st.clients)} fiches, ${n(st.rdv)} rendez-vous).</p><div class="acts"><button class="btn" type="button" data-close>Annuler</button><button class="btn p" type="button" data-a="ok">Remplacer</button></div>`,
+   e=>{if(!e.target.closest('[data-a=ok]'))return;unpack(o);saveLocal();closeSheet();render();toast('Carnet récupéré')})}catch(x){toast(x.message)}}
+st.lastCloud=+(lsGet('carnet-cloud')||0)||0;
+function netBoot(){if(!API)return;loadTaux();api('/api/parametres',{auth:false}).then(p=>{st.pinfo=p;render()}).catch(()=>{});suiviPaiement();
   if(st.net.compte){if(role()!=='salon')st.tab=tabsFor()[0][0];api('/api/comptes/moi').then(c=>{st.net.compte=c;saveNet();render()}).catch(()=>{})}
   else if(!lsGet(NP)&&!Object.keys(st.clients).length&&!Object.keys(st.rdv).length)st.tab='bienvenue';
   render()}

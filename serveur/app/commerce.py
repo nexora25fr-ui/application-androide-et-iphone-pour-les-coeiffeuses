@@ -142,6 +142,8 @@ def _option_payee(db: Session, tx) -> None:
     p = db.get(Paiement, tx.objet_id)
     if p and p.statut != "payee":
         p.statut, p.reference = "payee", tx.reference
+        if tx.fournisseur == "demo":  # option accordée pour l'essai, mais rien n'a été encaissé
+            p.montant_xof, p.moyen = Decimal("0"), "demo"
         appliquer(db, p)
 
 

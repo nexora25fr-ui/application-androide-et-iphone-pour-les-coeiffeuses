@@ -124,7 +124,10 @@ def test_mode_demo_ne_compte_ni_versement_ni_revenu(client, monkeypatch):
     assert c["statut"] == "payee" and c["demo"] is True
     client.post(f"/api/mes-commandes/{c['id']}/recue", headers=cliente)
     assert client.get("/api/admin/versements", headers=ADMIN).json()["a_verser"] == []
-    assert client.get("/api/admin/revenus", headers=ADMIN).json()["total_xof"] == 0
+    salon = inscrire(client, "salon", "0707123456")
+    pro = client.post("/api/options", headers=salon, json={"objet": "pro", "code": "p1"}).json()
+    client.post(f"/paiement/demo/{pro['reference']}?ok=1")
+    assert client.get("/api/admin/revenus", headers=ADMIN).json()["total_xof"] == 0, "la démonstration ne rapporte rien"
 
 
 VITRINE = {"nom": "Salon Belle Tresse", "pays": "CI", "ville": "Abidjan", "quartier": "Cocody", "whatsapp": "+2250707123456",
@@ -209,3 +212,16 @@ def test_retour_vers_l_application_seulement_si_autorisee(client, monkeypatch):
     faux = client.post("/api/commandes", headers=cliente, json={**corps, "retour": "https://site-pirate.example/"}).json()["paiement"]
     assert "site-pirate" not in faux["url"]
     assert "site-pirate" not in client.post(f"/paiement/demo/{faux['reference']}?ok=1&app=https%3A%2F%2Fsite-pirate.example%2F").text
+
+
+def test_monnaie_non_encaissable_garde_le_contact_direct(client, monkeypatch):
+    CinetPaySimule(monkeypatch)
+    h = inscrire(client, "vendeur", "0612345678", pays="FR", ville="Paris")
+    b = client.put("/api/ma-boutique", headers=h, json={**FICHE, "pays": "FR", "ville": "Paris", "whatsapp": "+33612345678"}).json()
+    a = client.post("/api/ma-boutique/articles", headers=h, json={"nom": "Perruque lace", "categorie": "perruques", "prix": 120}).json()
+    client.post(f"/api/admin/boutiques/{b['id']}", headers=ADMIN, json={"statut": "active"})
+    vue = client.get("/api/boutiques?pays=FR").json()[0]
+    assert vue["whatsapp"] == "+33612345678" and vue["paiement_en_ligne"] is False
+    cliente = inscrire(client, "cliente", "0505050505")
+    r = client.post("/api/commandes", headers=cliente, json={"boutique_id": b["id"], "lignes": [{"article_id": a["id"], "qte": 1}]})
+    assert r.status_code == 422 and "EUR" in r.json()["detail"]

@@ -26,27 +26,53 @@ Au premier lancement (site web et applications Android et iPhone), l'application
 | Profil | Ce qu'il fait |
 | --- | --- |
 | **Salon / coiffeuse** | Le carnet (agenda, clientèle, caisse, tarifs), plus l'onglet **Réseau** : annuaire des fournisseurs, recherche de mèches et de produits (« X-pression 1B »…) avec contact WhatsApp prérempli, vitrine du salon pour les clientes, demandes de rendez-vous à accepter (elles arrivent alors dans l'agenda). |
-| **Vendeur de mèches ou de produits** | Fiche de la boutique (quartier, WhatsApp, livraison), catalogue avec photos, couleurs, longueurs et prix. La boutique n'apparaît dans l'annuaire qu'avec un **abonnement actif**. |
+| **Vendeur de mèches ou de produits** | Fiche de la boutique (quartier, WhatsApp, livraison), catalogue avec photos, couleurs, longueurs et prix, ventes payées dans l'application. Inscription gratuite ; la boutique apparaît dans l'annuaire après validation par l'administration. |
 | **Cliente** | Trouver un salon (ville, quartier, coiffure), voir ses prix, demander un rendez-vous et suivre la réponse ; chercher où acheter ses mèches. |
 
-**Abonnement des vendeurs** : le vendeur paie hors de l'application (Mobile Money, virement…), puis l'administration active sa boutique pour 1 mois, 3 mois ou 1 an. Le texte montré aux vendeurs (tarif, numéro où payer) se modifie dans l'administration. L'administration s'ouvre depuis *Réseau* (salon) ou *Compte* (vendeur, cliente) → *Administration du réseau*, avec le jeton `NEXORA_ADMIN_TOKEN` du service Render.
+L'administration (validation des boutiques, versements, litiges, commissions, prix, taux de change) s'ouvre depuis *Réseau* (salon) ou *Compte* (vendeur, cliente) → *Administration du réseau*, avec le jeton `NEXORA_ADMIN_TOKEN` du service Render.
 
 Dans la version Claude, le réseau n'apparaît pas : cette version garde ses propres données en ligne.
 
 ## Gagner de l'argent avec le réseau
 
-| Source de revenus | Comment |
-| --- | --- |
-| **Abonnement des vendeurs** | Sans abonnement actif, une boutique n'apparaît ni dans l'annuaire ni dans les recherches. Offres par défaut : 1 mois 5 000 F CFA, 3 mois 13 500 F CFA (10 % d'économie), 1 an 48 000 F CFA (20 % d'économie), modifiables. |
-| **Mise à la une** | 10 000 F CFA par mois par défaut : la boutique passe en tête de l'annuaire et des recherches, avec l'étiquette « À la une ». |
+**Inscription gratuite pour tout le monde** (salons, vendeurs, clientes). Le réseau gagne quand ses membres gagnent :
 
-Le parcours de vente :
-1. Le vendeur voit les offres dans **sa** monnaie (5 000 F CFA à Abidjan ou Douala, 7,70 € à Paris…) et touche **Payer** : WhatsApp s'ouvre vers le numéro de l'administration avec le message déjà rédigé (offre, boutique, montant).
-2. Il paie par Mobile Money, Wave, virement… selon le texte d'abonnement que vous rédigez.
-3. Dans l'administration, **Paiement reçu** : offre, montant, moyen et référence de la transaction. L'abonnement (ou la mise à la une) est prolongé à partir de sa fin en cours, et le paiement compte dans les revenus.
-4. L'administration affiche les **revenus du mois en F CFA** (abonnements, mise à la une, montants reçus dans d'autres monnaies), mois par mois. **Essai gratuit 1 mois** pour lancer une nouvelle boutique.
+| Source | Qui paie | Par défaut (modifiable dans l'administration) |
+| --- | --- | --- |
+| Commission sur les ventes de mèches et de produits | le vendeur, retenue automatiquement | 8 % |
+| Commission sur les acomptes de réservation | le salon, retenue automatiquement | 8 %, 5 % pour un Salon Pro |
+| Salon Pro | le salon | 3 000 F CFA/mois, 8 000 F CFA/3 mois, 30 000 F CFA/an ; 1 mois offert à l'inscription |
+| À la une (boutique) | le vendeur | 10 000 F CFA/mois |
+| À la une (salon) | le salon | 5 000 F CFA/mois |
 
-Les prix, le numéro WhatsApp de l'administration et le texte d'abonnement se modifient dans l'administration.
+### Ventes avec argent protégé
+1. L'acheteur (salon, cliente) touche **Commander** sur un article et paie dans l'application (Mobile Money ou carte, par CinetPay).
+2. Le paiement est **vérifié auprès de CinetPay** (montant, monnaie) avant d'être accepté. Le vendeur voit alors la commande et le numéro de l'acheteur ; l'acheteur voit le WhatsApp du vendeur. Avant le paiement, ces numéros sont masqués : les ventes ne se font pas en dehors de l'application.
+3. Le vendeur marque la commande expédiée (ou prête) ; l'acheteur confirme la réception (d'office 7 jours après l'expédition).
+4. L'administration voit **À verser** : le montant net (total moins la commission) et le numéro Mobile Money du vendeur. Après l'envoi, **Versement fait** solde les commandes.
+5. Un problème signalé avant la réception bloque le versement : l'administration donne raison au vendeur (il est payé) ou annule la vente (rembourser l'acheteur).
+
+### Acompte de réservation (contre les rendez-vous non honorés)
+- Le salon choisit dans sa vitrine : pas d'acompte, 20 %, 30 % (proposé) ou 50 %, pour les prestations à partir de 5 000 F CFA.
+- La cliente demande un rendez-vous ; le salon accepte ; la cliente paie l'acompte dans l'application, ce qui confirme le rendez-vous.
+- Si la cliente ne vient pas, l'acompte reste au salon. Si le salon annule, la cliente est remboursée (l'administration le voit dans **À verser**).
+- L'acompte est versé au salon une fois la date passée, commission déduite.
+
+### Salon Pro
+Carnet sauvegardé en ligne automatiquement et récupérable sur un autre téléphone, vitrine affichée en premier avec le badge Pro, commission sur les acomptes réduite. Payé dans l'application par périodes (pas de prélèvement automatique).
+
+### Monnaies encaissables
+CinetPay encaisse en F CFA (XOF, XAF), franc guinéen, franc congolais et dollar. Pour les boutiques et salons d'autres pays (euro, naira…), le contact WhatsApp reste visible et la vente se fait en direct, sans commission, tant qu'un autre service de paiement n'est pas ajouté.
+
+## Ouvrir le paiement en ligne (CinetPay)
+
+1. Ouvrir un **compte marchand CinetPay** au nom de l'entreprise (pièces demandées par CinetPay).
+2. Dans le tableau de bord CinetPay, relever l'**APIKEY** et le **SITE_ID**.
+3. Dans Render, service `nexora-carnet-salon` → *Environment* : renseigner `CINETPAY_APIKEY` et `CINETPAY_SITE_ID` (jamais dans GitHub), puis redéployer. Facultatif : `CINETPAY_CANAUX` (`ALL` par défaut, ou `MOBILE_MONEY`).
+4. Faire un **premier achat réel de petit montant** (un article à 100 F CFA) et vérifier : la commande passe « Payée », le vendeur la voit, l'administration l'affiche dans les revenus. L'intégration a été écrite d'après l'API CinetPay v2 et testée avec des réponses simulées : ce premier essai réel est indispensable.
+5. Avant le lancement : faire valider par CinetPay et par votre comptable le fait d'encaisser pour le compte des vendeurs et des salons puis de leur reverser (règles BCEAO/BEAC).
+
+**Mode démonstration** : `PAIEMENT_DEMO=1` (seulement sans clés CinetPay) permet d'essayer tout le parcours avec de faux paiements, signalés partout « Démonstration ». Rien n'est encaissé, rien n'est compté dans les revenus ni versé. Ne jamais le laisser actif avec de vrais utilisateurs.
 
 ## Monnaies et conversions
 
@@ -58,7 +84,7 @@ Les prix, le numéro WhatsApp de l'administration et le texte d'abonnement se mo
 
 ## Mettre le réseau en ligne (Render)
 
-Le serveur (`serveur/`, FastAPI + PostgreSQL) se déploie comme `nexora-store`.
+Le serveur (`serveur/`, FastAPI + PostgreSQL) se déploie comme `nexora-store`. Pour encaisser dans l'application, voir aussi « Ouvrir le paiement en ligne ».
 
 1. Dans Render : **New → Blueprint**, choisir ce dépôt (si Render ne le voit pas, lui donner accès au dépôt dans GitHub). Le fichier `render.yaml` crée le service `nexora-carnet-salon`.
 2. Quand Render demande `DATABASE_URL`, coller l'**Internal Database URL** d'une base PostgreSQL Render. Celle de `nexora-store` convient : toutes les tables du carnet commencent par `carnet_`. Ne jamais mettre cette adresse dans GitHub.
@@ -75,14 +101,18 @@ Le serveur (`serveur/`, FastAPI + PostgreSQL) se déploie comme `nexora-store`.
 | Méthode et chemin | Qui | Rôle |
 | --- | --- | --- |
 | `POST /api/comptes/inscription`, `POST /api/comptes/connexion` | tous | Créer un compte, se connecter (téléphone + mot de passe) |
-| `GET /api/boutiques`, `GET /api/boutiques/{id}`, `GET /api/articles` | public | Annuaire et recherche (boutiques à abonnement actif seulement) |
+| `GET /api/boutiques`, `GET /api/boutiques/{id}`, `GET /api/articles` | public | Annuaire et recherche (boutiques validées seulement ; WhatsApp masqué quand le paiement en ligne est ouvert) |
 | `PUT /api/ma-boutique`, `POST/PUT/DELETE /api/ma-boutique/articles` | vendeur | Fiche et catalogue |
 | `GET /api/salons`, `PUT /api/mon-salon` | public / salon | Vitrines des salons |
 | `POST /api/salons/{id}/demandes`, `GET /api/mes-demandes` | cliente | Demandes de rendez-vous |
 | `GET /api/mon-salon/demandes`, `POST /api/mon-salon/demandes/{id}` | salon | Accepter ou refuser |
-| `GET /api/devises`, `GET /api/abonnements?pays=` | public | Taux de change ; offres dans la monnaie d'un pays |
-| `POST /api/admin/boutiques/{id}/paiements`, `GET /api/admin/paiements?mois=` | administration | Enregistrer un paiement (prolonge l'abonnement ou la mise à la une) ; revenus du mois |
-| `/api/admin/…` | administration | Boutiques, modération, chiffres, prix des offres, taux, texte d'abonnement |
+| `GET /api/devises`, `GET /api/offres?pays=` | public | Taux de change ; commissions et options dans la monnaie d'un pays |
+| `POST /api/commandes`, `GET /api/mes-commandes`, `POST /api/mes-commandes/{id}/recue` | acheteur | Commander et payer, suivre, confirmer la réception |
+| `GET /api/ma-boutique/commandes`, `POST …/{id}/expediee` | vendeur | Ventes payées, expédition |
+| `POST /api/mes-demandes/{id}/acompte`, `POST /api/options`, `PUT/GET /api/mon-carnet` | cliente / salon / vendeur | Payer un acompte, une option (Pro, à la une) ; sauvegarde en ligne (Pro) |
+| `GET /api/paiements/{référence}`, `/api/paiements/notification`, `/paiement/retour` | CinetPay, application | Suivi et confirmation des paiements |
+| `GET /api/admin/revenus`, `GET/POST /api/admin/versements`, `POST /api/admin/paiements-manuels` | administration | Revenus du mois, versements et litiges, option payée hors application |
+| `/api/admin/…` | administration | Boutiques, modération, chiffres, commissions et prix, taux, texte aux vendeurs |
 
 ## Synchroniser le dossier du PC
 

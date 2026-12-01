@@ -78,6 +78,11 @@ def actif() -> bool:
     return fournisseur() is not None
 
 
+def payable(devise: str) -> bool:
+    """Paiement en ligne ouvert ET monnaie encaissable (sinon, contact direct par WhatsApp)."""
+    return actif() and devise in MONNAIES_CINETPAY
+
+
 def adresse_publique(request: Request | None = None) -> str:
     url = os.getenv("PUBLIC_URL") or os.getenv("RENDER_EXTERNAL_URL") or (str(request.base_url) if request else "")
     return url.rstrip("/")

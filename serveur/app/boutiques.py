@@ -113,8 +113,8 @@ def _une_d_abord():
 
 def boutique_json(b: Boutique, nb_articles: int | None = None, prive: bool = False) -> dict:
     d = {"id": b.id, "nom": b.nom, "types": [t for t in b.types.split(",") if t], "description": b.description,
-         "whatsapp": b.whatsapp if prive or not paiements.actif() else "", "adresse": b.adresse,
-         "livraison": b.livraison, "pays": b.pays, "paiement_en_ligne": paiements.actif(),
+         "whatsapp": b.whatsapp if prive or not paiements.payable(devise(b.pays)) else "", "adresse": b.adresse,
+         "livraison": b.livraison, "pays": b.pays, "paiement_en_ligne": paiements.payable(devise(b.pays)),
          "ville": b.ville, "quartier": b.quartier, "devise": devise(b.pays), "une": a_la_une(b),
          "international": bool(b.international)}
     if nb_articles is not None:
@@ -131,8 +131,9 @@ def article_json(a: Article, b: Boutique | None = None) -> dict:
          "disponible": a.disponible, "photo": bool(a.photo), "maj_le": a.maj_le.isoformat() if a.maj_le else None}
     if b is not None:
         d["boutique"] = {"id": b.id, "nom": b.nom, "ville": b.ville, "quartier": b.quartier,
-                         "whatsapp": "" if paiements.actif() else b.whatsapp,
-                         "pays": b.pays, "une": a_la_une(b), "international": bool(b.international)}
+                         "whatsapp": "" if paiements.payable(devise(b.pays)) else b.whatsapp,
+                         "paiement_en_ligne": paiements.payable(devise(b.pays)),
+                         "pays": b.pays, "une": a_la_une(b), "international": bool(b.international), "livraison": b.livraison}
     return d
 
 

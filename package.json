@@ -1,6 +1,6 @@
 {
   "name": "carnet-du-salon",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Carnet du salon : agenda, fiches clients, caisse et tarifs pour coiffeuses (web, Android, iPhone).",
   "license": "UNLICENSED",
