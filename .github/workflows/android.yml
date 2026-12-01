@@ -1,0 +1,49 @@
+# Construit l'application Android (APK installable) à chaque envoi.
+# Sur une étiquette vX.Y.Z, l'APK est aussi joint à une version (page « Releases » du dépôt).
+name: Application Android
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - name: Construire www/ et le copier dans le projet Android
+        run: npm run build && npx cap sync android
+      - name: Construire l'APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Nommer l'APK
+        run: |
+          V=$(node -p "require('./package.json').version")
+          mkdir -p sortie
+          cp android/app/build/outputs/apk/debug/app-debug.apk "sortie/carnet-du-salon-$V.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: carnet-du-salon-android
+          path: sortie/*.apk
+          if-no-files-found: error
+      - name: Joindre l'APK à la version
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          files: sortie/*.apk
+          generate_release_notes: true

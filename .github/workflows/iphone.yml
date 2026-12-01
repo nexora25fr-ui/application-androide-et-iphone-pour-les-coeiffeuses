@@ -1,0 +1,36 @@
+# Vérifie que l'application iPhone se compile (simulateur, sans signature).
+# Pour l'installer sur un vrai iPhone ou la publier sur l'App Store, il faut un compte
+# Apple Developer : voir le README.
+name: Application iPhone
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  simulateur:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Construire www/ et le copier dans le projet iOS
+        run: npm run build && npx cap sync ios
+      - name: Compiler pour le simulateur iOS
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Empaqueter l'app du simulateur
+        run: cd build/Build/Products/Debug-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/carnet-du-salon-simulateur.zip" App.app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: carnet-du-salon-iphone-simulateur
+          path: carnet-du-salon-simulateur.zip
+          if-no-files-found: error

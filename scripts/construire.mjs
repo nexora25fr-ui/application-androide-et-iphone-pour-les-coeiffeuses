@@ -1,0 +1,46 @@
+// Construit www/index.html (application autonome : PWA et applis Android/iOS)
+// à partir de app/carnet-salon.html (la version publiée sur Claude).
+// Usage : npm run build   (ou : node scripts/construire.mjs)
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
+let page = readFileSync(join(racine, 'app/carnet-salon.html'), 'utf8');
+
+// Polices : on remplace Google Fonts par les fichiers embarqués (hors ligne).
+const avant = page.length;
+page = page.replace(/<link rel="preconnect"[^>]*>\n?/g, '')
+           .replace(/<link href="https:\/\/fonts\.googleapis\.com[^>]*>\n?/, '<link rel="stylesheet" href="fonts/fonts.css">\n');
+if (page.length === avant) throw new Error('Lien Google Fonts introuvable dans app/carnet-salon.html');
+
+const version = createHash('sha1').update(page).digest('hex').slice(0, 10);
+
+const tete = `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Agenda, fiches clients, caisse et tarifs pour coiffeuses.">
+<meta name="theme-color" content="#5a1846">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Carnet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<script>
+/* Hors ligne : service worker, seulement sur un site web (pas dans l'appli native ni en fichier local). */
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=${version}').catch(() => {}));
+}
+</script>
+</head>
+<body>
+`;
+
+writeFileSync(join(racine, 'www/index.html'), tete + page.trim() + '\n</body>\n</html>\n');
+console.log(`www/index.html construit (version ${version}).`);

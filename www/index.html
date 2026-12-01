@@ -3,19 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Agenda, fiches clients, caisse et tarifs pour coiffeuses.">
 <meta name="theme-color" content="#5a1846">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Carnet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<script>
+/* Hors ligne : service worker, seulement sur un site web (pas dans l'appli native ni en fichier local). */
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=3ffe6b9718').catch(() => {}));
+}
+</script>
 </head>
 <body>
 <title>Carnet du salon</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* VOICE everyday work tool for a hairdresser: warm, quick, precise
    IDEA the salon's paper appointment book crossed with the colour swatch ring (nuancier)
@@ -211,11 +219,36 @@ const st={mode:'wait',tab:'agenda',day:today(),cday:today(),cper:'mois',q:'',cli
 const since=add(today(),-120);
 let db=null;
 const dlg=g('sheet');
+/* native app (Capacitor): plugins are reached through window.Capacitor.Plugins */
+const CAPN=window.Capacitor,CAP=CAPN&&CAPN.Plugins;
+st.native=!!(CAPN&&CAPN.isNativePlatform&&CAPN.isNativePlatform());
 
 /* ---------- storage ---------- */
-const LS='carnet-salon-v1';
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({clients:st.clients,rdv:st.rdv,services:st.services,set:st.set}))}catch(e){}}
-function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');st.clients=o.clients||{};st.rdv=o.rdv||{};st.services=o.services||{};st.set={...DEFSET,...(o.set||{})}}catch(e){}}
+const LS='carnet-salon-v1',LSB='carnet-salon-backup',FSF='carnet-salon.json';
+const pack=()=>({app:'carnet-salon',version:1,saved:new Date().toISOString(),clients:st.clients,rdv:st.rdv,services:st.services,set:st.set});
+const unpack=o=>{st.clients=o.clients||{};st.rdv=o.rdv||{};st.services=o.services||{};st.set={...DEFSET,...(o.set||{})}};
+let fsT;
+function saveLocal(){const txt=JSON.stringify(pack());try{localStorage.setItem(LS,txt)}catch(e){}
+  /* in the native app, mirror to a file: the OS may clear web storage, not app files */
+  if(st.native&&CAP&&CAP.Filesystem){clearTimeout(fsT);fsT=setTimeout(()=>{CAP.Filesystem.writeFile({path:FSF,data:txt,directory:'DATA',encoding:'utf8'}).catch(()=>{})},600)}}
+async function loadLocal(){let raw=null;try{raw=localStorage.getItem(LS)}catch(e){}
+  if(!raw&&st.native&&CAP&&CAP.Filesystem){try{raw=(await CAP.Filesystem.readFile({path:FSF,directory:'DATA',encoding:'utf8'})).data}catch(e){}}
+  try{unpack(JSON.parse(raw||'{}'))}catch(e){}
+  try{st.lastBackup=localStorage.getItem(LSB)||''}catch(e){st.lastBackup=''}}
+function markBackup(){st.lastBackup=new Date().toISOString();try{localStorage.setItem(LSB,st.lastBackup)}catch(e){}render()}
+async function exportData(){const txt=JSON.stringify(pack(),null,1),name='carnet-salon-'+today()+'.json';
+  try{
+    if(st.native&&CAP&&CAP.Filesystem&&CAP.Share){const r=await CAP.Filesystem.writeFile({path:name,data:txt,directory:'CACHE',encoding:'utf8'});await CAP.Share.share({title:'Sauvegarde du carnet',url:r.uri})}
+    else{const f=new File([txt],name,{type:'application/json'});
+      if(/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Sauvegarde du carnet'});
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}}
+    markBackup();toast('Sauvegarde prête')
+  }catch(e){if(e&&(e.name==='AbortError'||/cancel/i.test(e.message||'')))return;toast('Sauvegarde impossible sur cet appareil')}}
+async function importData(file){let o;
+  try{o=JSON.parse(await file.text());if(!o||o.app!=='carnet-salon')throw 0}catch(e){toast('Ce fichier n’est pas une sauvegarde du carnet');return}
+  const n=x=>Object.keys(x||{}).length,when=o.saved?new Date(o.saved).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'date inconnue';
+  openSheet(shh('Restaurer la sauvegarde',`Sauvegarde du ${esc(when)}`)+`<p>Elle contient <b>${n(o.clients)} fiches</b> et <b>${n(o.rdv)} rendez-vous</b>. Elle remplacera le carnet actuel de cet appareil (${n(st.clients)} fiches, ${n(st.rdv)} rendez-vous).</p><div class="acts"><button class="btn" type="button" data-close>Annuler</button><button class="btn p" type="button" data-a="ok">Remplacer le carnet</button></div>`,
+    e=>{if(!e.target.closest('[data-a=ok]'))return;unpack(o);saveLocal();closeSheet();render();toast('Sauvegarde restaurée')})}
 async function put(c,id,data){
   if(db){try{await db.collection(c).doc(id).set(data);if(c==='rdv'&&st.extra[id])st.extra[id]=data;render();return true}catch(e){toast(e&&e.code==='quota_exceeded'?'Carnet plein : supprimez d’anciens éléments.':'Enregistrement impossible pour le moment.');return false}}
   if(c==='settings')st.set={...DEFSET,...data};else st[c][id]=data;
@@ -335,7 +368,8 @@ function vTarifs(){const sv=servList(),stored=Object.keys(st.services).length>0,
   CK.forEach(k=>{const L=sv.filter(s=>s.c===k);if(!L.length)return;body+=`<h3 style="margin:20px 0 2px;font-size:17px">${CATS[k][0]}</h3>`+L.map(s=>`<button class="svr" type="button" data-sv="${esc(s.id)}">${tress([s],34)}<span><b style="font-weight:650">${esc(s.n)}</b><span class="sv">${dur(+s.d||0)}</span></span><span class="pr">${eur(s.p)}</span></button>`).join('')});
   body+=`<div class="btns" style="margin-top:14px"><button class="btn p" type="button" data-act="newsv">+ Ajouter une prestation</button></div>`;
   body+=`<div class="sec"><h2>Le salon</h2><p class="small" style="font-size:16px">${esc(st.set.name)} · ouvert de ${esc(st.set.open)} à ${esc(st.set.close)}</p><div class="btns" style="margin-top:12px"><button class="btn" type="button" data-act="settings">Modifier le nom et les horaires</button></div></div>`;
-  body+=`<div class="sec"><h2>Sur votre téléphone</h2><div class="inst"><div><b>iPhone</b>Ouvrez ce carnet dans Safari, touchez Partager puis « Sur l’écran d’accueil ». Il s’ouvre ensuite comme une application.</div><div><b>Android</b>Dans Chrome, touchez le menu ⋮ puis « Ajouter à l’écran d’accueil ».</div></div><p class="small">Vos données sont enregistrées en ligne : le même carnet sur le téléphone, la tablette et l’ordinateur.</p></div>`;
+  if(!st.native)body+=`<div class="sec"><h2>Sur votre téléphone</h2><div class="inst"><div><b>iPhone</b>Ouvrez ce carnet dans Safari, touchez Partager puis « Sur l’écran d’accueil ». Il s’ouvre ensuite comme une application.</div><div><b>Android</b>Dans Chrome, touchez le menu ⋮ puis « Ajouter à l’écran d’accueil ».</div></div>${st.mode==='db'?'<p class="small">Vos données sont enregistrées en ligne : le même carnet sur le téléphone, la tablette et l’ordinateur.</p>':''}</div>`;
+  if(st.mode==='local')body+=`<div class="sec"><h2>Sauvegarde</h2><p class="small" style="font-size:16px">Le carnet est enregistré sur cet appareil uniquement. Une sauvegarde régulière évite de tout perdre et permet de passer le carnet sur un autre téléphone.</p><p class="small">${st.lastBackup?'Dernière sauvegarde : '+esc(new Date(st.lastBackup).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})):'Aucune sauvegarde pour l’instant.'}</p><div class="btns" style="margin-top:12px"><button class="btn p" type="button" data-act="export">Exporter une sauvegarde</button><label class="btn" for="imp" style="display:inline-flex;align-items:center">Restaurer une sauvegarde</label><input id="imp" type="file" accept=".json,application/json" hidden></div></div>`;
   if(demo)body+=`<div class="sec"><h2>Exemples</h2><p class="small">Les clients et rendez-vous d’exemple peuvent être retirés sans toucher à vos vraies données.</p><div class="btns" style="margin-top:12px"><button class="btn dg" type="button" data-act="undemo">Retirer les exemples</button></div></div>`;
   return head('Tarifs',`${sv.length} prestations · de ${eur(Math.min(...ps))} à ${eur(Math.max(...ps))}`)+noteHTML()+`<section class="g"><div class="wrap list">${body}</div></section>`}
 
@@ -492,9 +526,13 @@ g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-day]
     else if(a==='newsv')return sheetSv(null);
     else if(a==='settings')return sheetSet();
     else if(a==='undemo'){if(arm(t))unDemo();return}
+    else if(a==='export')return exportData();
     render()}});
 g('app').addEventListener('input',e=>{if(e.target.id==='q'){st.q=e.target.value;g('clist').innerHTML=clientRows()}});
-g('app').addEventListener('change',e=>{if(e.target.id==='jump'&&e.target.value){st.day=e.target.value;render()}});
+g('app').addEventListener('change',e=>{if(e.target.id==='jump'&&e.target.value){st.day=e.target.value;render()}
+  else if(e.target.id==='imp'&&e.target.files&&e.target.files[0]){importData(e.target.files[0]);e.target.value=''}});
+/* Android back button in the native app: close the sheet, then go back to the agenda, then leave */
+if(st.native&&CAP&&CAP.App)CAP.App.addListener('backButton',()=>{if(dlg.open)closeSheet();else if(st.tab!=='agenda'){st.tab='agenda';render();window.scrollTo(0,0)}else CAP.App.exitApp()});
 g('app').addEventListener('click',e=>{if(e.target.id==='jump'){try{e.target.showPicker()}catch(_){}}});
 setInterval(()=>{if(st.tab==='agenda'&&st.day===today()&&!dlg.open)render()},60000);
 
@@ -502,11 +540,10 @@ setInterval(()=>{if(st.tab==='agenda'&&st.day===today()&&!dlg.open)render()},600
 render();
 (async()=>{const C=window.claude;let d=null;
   try{d=C&&C.use?await C.use('db'):null}catch(e){d=null}
-  if(!d){st.mode='local';loadLocal();st.loaded=true;st.note='Mode appareil : les données restent dans ce navigateur. Ouvrez le carnet depuis Claude pour les retrouver sur tous vos appareils.';render();return}
+  if(!d){st.mode='local';await loadLocal();st.loaded=true;render();return}
   try{const u=await C.use('user');if(u&&(await u.canEdit())===false){st.mode='locked';render();return}}catch(e){}
   db=d;st.mode='db';sub();render()})();
 }
 </script>
-
 </body>
 </html>

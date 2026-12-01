@@ -1,0 +1,31 @@
+{
+  "name": "carnet-du-salon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Carnet du salon : agenda, fiches clients, caisse et tarifs pour coiffeuses (web, Android, iPhone).",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/construire.mjs",
+    "sync": "npm run build && cap sync",
+    "android": "npm run sync && cap open android",
+    "ios": "npm run sync && cap open ios",
+    "icones": "capacitor-assets generate --android --ios --iconBackgroundColor '#5a1846' --iconBackgroundColorDark '#5a1846' --splashBackgroundColor '#5a1846' --splashBackgroundColorDark '#5a1846'"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/ios": "8.6.3",
+    "@capacitor/share": "8.0.3",
+    "@capacitor/status-bar": "8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "3.0.5",
+    "@capacitor/cli": "8.6.3"
+  }
+}
