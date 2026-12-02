@@ -17,7 +17,7 @@
 <script>
 /* Hors ligne : service worker, seulement sur un site web (pas dans l'appli native ni en fichier local). */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=e2a9187312').catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=30920f49ae').catch(() => {}));
 }
 </script>
 </head>
@@ -194,6 +194,38 @@ dialog::backdrop{background:rgba(25,8,20,.5)}
 .btn.wa{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#1f8f4e;color:#fff;border-color:transparent;min-height:40px;padding:0 14px;font-size:14px}
 .lnk{background:none;border:0;padding:0;color:var(--pink);font-size:14px;text-align:left;text-decoration:underline;font-weight:600;display:block;margin-top:3px}
 p .lnk{display:inline;margin:0}
+/* salon gallery, photo viewer */
+.gal.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.gal figure{margin:0;position:relative}
+.gal img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:var(--line);display:block}
+.gal figcaption{font-size:13px;color:var(--mute);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gal .hid{position:absolute;top:6px;left:6px;background:rgba(20,8,16,.72);color:#fff;font-size:12px;font-weight:600;border-radius:6px;padding:1px 6px}
+.gal.strip{display:flex;gap:8px;overflow-x:auto;margin:12px 0 4px;padding-bottom:4px;scroll-snap-type:x mandatory}
+.gal.strip button{flex:0 0 auto;border:0;padding:0;background:none;scroll-snap-align:start;cursor:zoom-in}
+.gal.strip img{width:128px}
+.addph{display:inline-flex;align-items:center;margin-top:12px}
+.lbx{position:fixed;inset:0;background:rgba(10,5,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;padding:16px;cursor:zoom-out}
+.lbx img{max-width:100%;max-height:78vh;border-radius:12px}
+.lbx p{color:#fff;text-align:center;margin:12px 0 0;font-size:16px}
+img.prev{width:100%;max-height:46vh;object-fit:contain;border-radius:12px;background:var(--line);margin-top:8px;display:block}
+img.av{object-fit:cover;background:var(--line)}
+/* reminders card in the agenda */
+.remc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:var(--card);border:1.5px solid #d9a441;border-radius:14px;padding:12px 16px;margin:14px 0 4px}
+.remc.ok{border-color:#5fb684}
+.remc b{font-size:17px}
+.remc span{font-size:14px;color:var(--mute)}
+/* presence figures: tiles, visits per day, advice */
+.tile b.m{font-size:19px}
+.vis{margin-top:16px}
+.bcap{min-height:1.45em}
+.bgrid{display:flex;align-items:flex-end;height:96px;border-bottom:1px solid var(--edge);margin-top:6px}
+.bc{flex:1;height:100%;display:flex;align-items:flex-end}
+.bc i{display:block;width:100%;background:var(--act)}
+.bc.on i{background:var(--cu)}
+.bax{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
+.vis details{margin-top:8px;font-size:14px}
+.vis summary{cursor:pointer;color:var(--pink);font-weight:600}
+.tip{background:var(--card);border-left:3px solid var(--cu);border-radius:10px;padding:10px 12px;font-size:15px;margin:12px 0 0}
 p.small a{color:var(--pink)}
 .stat{border-radius:14px;padding:14px 16px;margin-top:14px;border:1.5px solid var(--line);background:var(--card)}
 .stat b{display:block;font-size:18px}
@@ -371,6 +403,8 @@ function vAgenda(){
   if(!st.loaded)body='<p class="load">Ouverture du carnet…</p>';
   else{
     if(!Object.keys(st.clients).length&&!all.length)body+=`<div class="onb"><h2>Votre carnet est prêt</h2><p>Ajoutez un premier rendez-vous : la fiche client se crée toute seule. Ou découvrez le carnet rempli avec quelques exemples, que vous pourrez retirer ensuite depuis l’onglet Tarifs.</p><div class="btns"><button class="btn p" type="button" data-act="new">Nouveau rendez-vous</button><button class="btn" type="button" data-act="demo">Voir avec des exemples</button></div></div>`;
+    if(d===T){const aR=aRappeler(add(T,1)),ok=aR.filter(r=>r.rappel).length;
+      if(aR.length)body+=`<button class="remc${ok===aR.length?' ok':''}" type="button" data-act="rappels"><b>Rappels pour demain</b><span>${ok===aR.length?'Toutes vos clientes de demain sont prévenues ✓':`${pl(aR.length-ok,'cliente')} à prévenir${ok?' · '+pl(ok,'rappel')+' envoyé'+(ok>1?'s':''):''} · en un geste par WhatsApp`}</span></button>`}
     const it=[...G.map(x=>({k:'f',s:x.s,e:x.e})),...L.map(r=>({k:'r',s:toMin(r.time),r}))];
     if(d===T&&N>=open&&N<=close)it.push({k:'n',s:N});
     it.sort((x,y)=>x.s-y.s||(x.k==='n'?-1:y.k==='n'?1:0));
@@ -379,6 +413,43 @@ function vAgenda(){
   }
   return h+`<section class="g"><div class="wrap list">${body}</div></section>`;
 }
+/* ---------- reminders: WhatsApp in one tap, phone alert the evening before ---------- */
+function remText(r){const T=today(),first=String(r.clientName||'').split(' ')[0];
+  const when=r.date===T?'aujourd’hui':r.date===add(T,1)?'demain':'le '+parse(r.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  return `Bonjour ${first}, petit rappel de votre rendez-vous ${when} à ${r.time.replace(':','h')} chez ${st.set.name}. À bientôt !`}
+/* number as WhatsApp wants it (country code, no +): local numbers get the salon's country code */
+function intl(p){let s=String(p||'').trim();if(!s)return '';const plus=s.startsWith('+');s=s.replace(/\D/g,'');if(!s||plus)return s;if(s.startsWith('00'))return s.slice(2);
+  const P=PAYS[st.set.pays]||{},ind=P.indicatif||'';if(ind&&s.startsWith(ind)&&s.length>=ind.length+8)return s;if(P.zero&&s.startsWith('0'))s=s.slice(1);return ind+s}
+const aRappeler=d=>ofDay(d).filter(r=>r.status!=='absent'&&r.status!=='fait');
+async function markRappel(id){const r=allRdv().find(x=>x.id===id);if(!r||r.rappel)return false;return put('rdv',id,{...strip(r),rappel:today()})}
+function sheetRappels(day){const L=aRappeler(day),on=lsGet(NN)==='1';
+  const row=r=>{const c=st.clients[r.clientId],ph=intl(c&&c.phone),m=remText(r);
+    return `<div class="dem"><div class="dh"><b>${esc(r.time)} · ${esc(r.clientName||'Sans nom')}</b>${r.rappel?'<span class="stn st-acceptee">Prévenue</span>':''}</div><p class="meta">${esc((r.items||[]).map(i=>i.n).join(' · ')||'Rendez-vous')}</p>
+     <div class="btns">${ph?`<a class="btn wa" href="${esc(waLink(ph,m))}" target="_blank" rel="noopener" data-r="${esc(r.id)}">WhatsApp</a><a class="btn" href="sms:+${esc(ph)}?&body=${encodeURIComponent(m)}" data-r="${esc(r.id)}">SMS</a>`:'<span class="small">Pas de numéro sur la fiche cliente.</span>'}${r.rappel?'':`<button class="btn" type="button" data-ok="${esc(r.id)}">Déjà prévenue</button>`}</div></div>`};
+  const alerte=LN()?`<div class="stat ${on?'ok':'wait'}"><b>${on?'Alerte du soir activée':'Ne plus oublier les rappels'}</b><p class="small">${on?'Le téléphone vous prévient à 18 h la veille des jours où des rendez-vous sont prévus.':'Recevez une alerte sur ce téléphone à 18 h la veille des jours où des rendez-vous sont prévus.'}</p>${on?'':'<div class="btns" style="margin-top:8px"><button class="btn p" type="button" data-a="notif">Activer l’alerte</button></div>'}</div>`:'';
+  openSheet(shh('Rappels',esc(dlong(day)))+(L.length?`<p class="small">Un message prêt à envoyer pour chaque cliente : touchez WhatsApp, puis Envoyer.</p>`+L.map(row).join(''):'<p class="empty">Aucun rendez-vous à rappeler ce jour-là.</p>')+alerte,
+   async e=>{const sent=e.target.closest('[data-r]');if(sent){if(await markRappel(sent.dataset.r))setTimeout(()=>sheetRappels(day),400);return}
+     const ok=e.target.closest('[data-ok]');if(ok){await markRappel(ok.dataset.ok);sheetRappels(day);return}
+     if(e.target.closest('[data-a=notif]')){await askNotif();sheetRappels(day)}})}
+const NN='carnet-notif',LN=()=>st.native&&CAP&&CAP.LocalNotifications?CAP.LocalNotifications:null;
+async function askNotif(){const L=LN();if(!L)return false;
+  try{let p=await L.checkPermissions();if(p.display!=='granted')p=await L.requestPermissions();
+    if(p.display==='granted'){lsSet(NN,'1');notifSig='';planNotifs();toast('Alerte activée');return true}
+    toast('Autorisez les notifications de l’application dans les réglages du téléphone')}catch(e){toast('Alertes indisponibles sur ce téléphone')}return false}
+/* the phone alerts are recomputed from the carnet (salon) or the accepted bookings (client) after each change */
+let notifT,notifSig='';
+function planNotifs(){const L=LN();if(!L||lsGet(NN)!=='1')return;clearTimeout(notifT);notifT=setTimeout(async()=>{
+  const now=Date.now(),list=[],r=role(),at=(d,h,m)=>{const x=parse(d);x.setHours(h,m,0,0);return x};
+  if(r==='cliente'){const v=st.nd.mesdem;if(!Array.isArray(v))return;
+    v.filter(d=>d.statut==='acceptee'&&d.date>=today()).sort((a,b)=>a.date+a.heure<b.date+b.heure?-1:1).slice(0,20).forEach((d,i)=>{
+      const [h,m]=d.heure.split(':').map(Number),veille=at(add(d.date,-1),18,0),avant=new Date(at(d.date,h,m).getTime()-2*3600e3),txt=`${d.prestation} chez ${d.salon.nom}`;
+      if(+veille>now+60e3)list.push({id:7100+i*2,title:'Rendez-vous demain à '+d.heure.replace(':','h'),body:txt,schedule:{at:veille,allowWhileIdle:true},extra:{tab:'demandes'}});
+      if(+avant>now+60e3)list.push({id:7101+i*2,title:'Rendez-vous à '+d.heure.replace(':','h'),body:txt,schedule:{at:avant,allowWhileIdle:true},extra:{tab:'demandes'}})})}
+  else if(r!=='vendeur'){for(let i=0;i<8;i++){const d=add(today(),i),n=aRappeler(add(d,1)).length,x=at(d,18,0);
+    if(n&&+x>now+60e3)list.push({id:7000+i,title:'Rappels pour demain',body:`${n} rendez-vous demain : envoyez les rappels à vos clientes.`,schedule:{at:x,allowWhileIdle:true},extra:{tab:'agenda',rappels:add(d,1)}})}}
+  const sig=JSON.stringify(list.map(x=>[x.id,x.title,x.body,+x.schedule.at]));if(sig===notifSig)return;
+  try{const p=await L.getPending(),old=(p.notifications||[]).filter(x=>x.id>=7000&&x.id<7200).map(x=>({id:x.id}));
+    if(old.length)await L.cancel({notifications:old});if(list.length)await L.schedule({notifications:list});notifSig=sig}catch(e){}},1000)}
 function rowRv(r){const names=(r.items||[]).map(i=>i.n).join(' · ')||'Rendez-vous';
   const stt=r.status==='fait'?'Payé · '+payLabel(r.pay):r.status==='absent'?'Absent':'';
   return `<div class="row"><div class="tm">${esc(r.time)}<small>${dur(+r.dur||0)}</small></div><button class="cd s-${esc(r.status||'prevu')}" type="button" data-rv="${esc(r.id)}">${tress(r.items)}<span><b>${esc(r.clientName||'Sans nom')}${allergy(st.clients[r.clientId])?'<span class="tag">Allergie</span>':''}</b><span class="sv">${esc(names)}</span></span><span class="pr">${eur(r.price)}${stt?`<em>${esc(stt)}</em>`:''}</span></button></div>`}
@@ -447,6 +518,7 @@ function render(){
   g('fab').hidden=!fl;g('fab').textContent=fl;
   if(fid){const e=g(fid);if(e){e.focus();try{if(pos!=null)e.setSelectionRange(pos,pos)}catch(_){}}}
   if(Math.abs(window.scrollY-sy)>2)window.scrollTo(0,sy);
+  planNotifs();
 }
 
 /* ---------- sheets ---------- */
@@ -493,8 +565,7 @@ function sheetRdv(r={},pre={}){
 
 function sheetRv(id){const r=allRdv().find(x=>x.id===id);if(!r)return;const c=st.clients[r.clientId],s=toMin(r.time),phone=(c&&c.phone)||'';
   const first=String(r.clientName||'').split(' ')[0],T=today();
-  const when=r.date===T?'aujourd’hui':r.date===add(T,1)?'demain':'le '+parse(r.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-  const rem=`Bonjour ${first}, petit rappel de votre rendez-vous ${when} à ${r.time.replace(':','h')} chez ${st.set.name}. À bientôt !`;
+  const rem=remText(r),wph=intl(phone);
   let pay='';
   if(r.status==='fait')pay=`<p class="okline">Payé · ${esc(payLabel(r.pay))} · ${eur(r.price)}</p><button class="btn" type="button" data-a="unpay">Annuler l’encaissement</button>`;
   else if(r.status==='absent')pay=`<p class="okline" style="color:var(--mute)">Marqué absent</p><button class="btn" type="button" data-a="unpay">Remettre en prévu</button>`;
@@ -504,11 +575,12 @@ function sheetRv(id){const r=allRdv().find(x=>x.id===id);if(!r)return;const c=st
    `<div class="its">${(r.items||[]).map(i=>`<div>${tress([i],28)}<span>${esc(i.n)}</span><b>${eur(i.p)}</b></div>`).join('')}<div class="tot"><span>Total</span><b>${eur(r.price)}</b></div></div>`+
    (c&&c.formula?`<p class="meta"><b>Formule :</b> ${esc(c.formula)}</p>`:'')+(r.note?`<p class="meta"><b>Note :</b> ${esc(r.note)}</p>`:'')+
    (phone?`<p class="meta">${esc(phone)} · <a href="tel:${esc(phone.replace(/[^\d+]/g,''))}" style="color:var(--pink)">Appeler</a></p>`:'')+pay+
-   `<div class="rem" id="rem">${esc(rem)}</div><div class="acts"><button class="btn" type="button" data-a="copy">Copier le rappel SMS</button><button class="btn" type="button" data-a="edit">Modifier</button><button class="btn" type="button" data-a="fiche">Fiche client</button><button class="btn dg" type="button" data-a="del">Supprimer</button></div>`,
+   `<div class="rem" id="rem">${esc(rem)}</div>${r.rappel?'<p class="small">Rappel envoyé ✓</p>':''}<div class="acts">${wph&&r.status!=='fait'&&r.status!=='absent'?`<a class="btn wa" href="${esc(waLink(wph,rem))}" target="_blank" rel="noopener" data-a="wa">Rappel WhatsApp</a>`:''}<button class="btn" type="button" data-a="copy">Copier le rappel SMS</button><button class="btn" type="button" data-a="edit">Modifier</button><button class="btn" type="button" data-a="fiche">Fiche client</button><button class="btn dg" type="button" data-a="del">Supprimer</button></div>`,
   async e=>{const b=e.target.closest('[data-a],[data-pay]');if(!b)return;const a=b.dataset.a,base=strip(r);
     if(b.dataset.pay){if(await put('rdv',id,{...base,status:'fait',pay:b.dataset.pay})){closeSheet();toast(`Encaissé : ${eur(r.price)} · ${payLabel(b.dataset.pay)}`)}}
     else if(a==='unpay'){if(await put('rdv',id,{...base,status:'prevu',pay:null}))sheetRv(id)}
     else if(a==='absent'){if(await put('rdv',id,{...base,status:'absent',pay:null})){closeSheet();toast('Marqué absent')}}
+    else if(a==='wa')markRappel(id);
     else if(a==='edit')sheetRdv(r);
     else if(a==='fiche'&&r.clientId&&st.clients[r.clientId])sheetCl(r.clientId);
     else if(a==='copy'){try{await navigator.clipboard.writeText(rem);toast('Rappel copié : collez-le dans un SMS')}catch(_){const rg=document.createRange();rg.selectNodeContents(g('rem'));const se=getSelection();se.removeAllRanges();se.addRange(rg);toast('Texte sélectionné : copiez-le')}}
@@ -598,6 +670,7 @@ g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-day]
     else if(a==='cprev'||a==='cnext'){const n=a==='cprev'?-1:1;st.cday=st.cper==='jour'?add(st.cday,n):st.cper==='semaine'?add(st.cday,7*n):iso(new Date(d.getFullYear(),d.getMonth()+n,1))}
     else if(a==='new')return sheetRdv();
     else if(a==='demo')return loadDemo(t);
+    else if(a==='rappels')return sheetRappels(add(today(),1));
     else if(a==='newsv')return sheetSv(null);
     else if(a==='settings')return sheetSet();
     else if(a==='undemo'){if(arm(t))unDemo();return}
@@ -817,13 +890,46 @@ async function addToCarnet(d){if(allRdv().some(r=>r.demande===d.id))return;
   toast('Ajouté au carnet le '+dshort(d.date))}
 function vVitrine(){const v=need('vitrine',()=>api('/api/mon-salon'));if(v===undefined)return LOADING;if(v&&v.erreur)return errBox(v);
   if(!v)return `<div class="stat wait"><b>Votre vitrine n’est pas encore publiée</b><p class="small">Elle montre aux clientes votre salon, votre quartier et vos tarifs (repris de l’onglet Tarifs), et leur permet de réserver, avec acompte si vous le souhaitez.</p><div class="btns" style="margin-top:10px"><button class="btn p" type="button" data-n="vitrine">Publier ma vitrine</button></div></div>`+proHTML(null);
-  return `<div class="stat ${v.visible?'ok':'ko'}"><b>${v.visible?'Vitrine en ligne':'Vitrine masquée'}</b><p class="small">${esc(v.nom)} · ${esc([v.quartier,v.ville].filter(Boolean).join(', '))} · ${pl(v.prestations.length,'prestation')} · ${v.acompte_pct?'acompte '+v.acompte_pct+' %':'sans acompte'}</p><div class="btns" style="margin-top:10px"><button class="btn p" type="button" data-n="vitrine">Mettre à jour (tarifs compris)</button></div></div>`+proHTML(v)+
+  return `<div class="stat ${v.visible?'ok':'ko'}"><b>${v.visible?'Vitrine en ligne':'Vitrine masquée'}</b><p class="small">${esc(v.nom)} · ${esc([v.quartier,v.ville].filter(Boolean).join(', '))} · ${pl(v.prestations.length,'prestation')} · ${v.acompte_pct?'acompte '+v.acompte_pct+' %':'sans acompte'}</p><div class="btns" style="margin-top:10px"><button class="btn p" type="button" data-n="vitrine">Mettre à jour (tarifs compris)</button></div></div>`+galerieHTML(v)+chiffresHTML('salon',{sansPhoto:!(v.photos||[]).length})+proHTML(v)+
   `<h3 style="margin:20px 0 4px;font-size:17px">Ce que voient les clientes</h3>${v.prestations.slice(0,8).map(p=>`<div class="its"><div>${tress([{c:p.c}],24)}<span>${esc(p.n)}</span><b>${fmt(p.p,v.devise)}</b></div></div>`).join('')}`}
+/* presence on the network: visits and sales for a shop, visits and bookings for a salon */
+const PJ=[[7,'7 jours'],[30,'30 jours'],[90,'3 mois']];
+function barsHTML(s){if(!s||!s.some(x=>x.visites||x.apparitions))return '';const mx=Math.max(1,...s.map(x=>x.visites)),tot=s.reduce((a,x)=>a+x.visites,0),thin=s.length>40,def=tot?`Visites par jour · le plus haut : ${mx}`:'Visites par jour · aucune pour l’instant';
+  const jours=s.filter(x=>x.visites||x.apparitions).reverse();
+  return `<div class="vis"><p class="small bcap" data-def="${esc(def)}">${esc(def)}</p><div class="bgrid" style="gap:${thin?1:2}px" role="img" aria-label="${esc(pl(tot,'visite')+' sur la période')}">${s.map(x=>`<span class="bc" data-t="${esc(dshort(x.jour)+' : '+pl(x.visites,'visite')+(x.apparitions?' · vue '+x.apparitions+' fois dans les recherches':''))}"><i style="height:${x.visites?Math.max(4,Math.round(x.visites/mx*100)):0}%;border-radius:${thin?1:4}px ${thin?1:4}px 0 0"></i></span>`).join('')}</div>
+   <div class="bax"><span>${esc(dshort(s[0].jour))}</span><span>${esc(dshort(s[s.length-1].jour))}</span></div>
+   ${jours.length?`<details><summary>Jour par jour</summary><div class="its">${jours.map(x=>`<div><span>${esc(dlong(x.jour))}</span><b>${pl(x.visites,'visite')} · ${x.apparitions} dans les recherches</b></div>`).join('')}</div></details>`:''}</div>`}
+function chiffresHTML(kind,extra){const j=st.statJ||30,shop=kind==='boutique',k=(shop?'stb':'sts')+'?'+j,
+  v=need(k,()=>api((shop?'/api/ma-boutique/stats':'/api/mon-salon/stats')+'?jours='+j));
+  if(v===undefined)return `<div class="sec"><h2>Vos chiffres</h2>${LOADING}</div>`;if(v.erreur)return '';
+  const n=x=>(+x||0).toLocaleString('fr-FR'),tiles=shop?[['Visites de la boutique',n(v.visites)],['Vue dans les recherches',n(v.apparitions)],['Commandes payées',n(v.commandes)],['Vous recevez',fmt(v.net,v.devise),1]]
+    :[['Visites de la vitrine',n(v.visites)],['Vue dans les recherches',n(v.apparitions)],['Demandes de rendez-vous',n(v.demandes)],['Acomptes pour vous',fmt(v.acomptes_net,v.devise),1]];
+  const tips=[];
+  if(!v.visites&&!v.apparitions)tips.push(shop?'Personne n’a encore vu votre boutique sur cette période : partagez le lien de l’application dans vos groupes WhatsApp et à vos clientes.':'Personne n’a encore vu votre vitrine sur cette période : partagez le lien de l’application à vos clientes dans votre statut WhatsApp.');
+  if(extra&&extra.sansPhoto)tips.push(shop?`${pl(extra.sansPhoto,'article')} sans photo : ajoutez-en une, c’est ce que les acheteurs regardent en premier.`:'Ajoutez des photos de vos coiffures : c’est ce que les clientes regardent en premier.');
+  if(!v.une&&v.apparitions)tips.push(`Vue ${n(v.apparitions)} fois dans les recherches : avec l’option « À la une » (plus bas), ${shop?'votre boutique passe':'votre salon passe'} en tête de liste.`);
+  return `<div class="sec"><h2>Vos chiffres</h2><div class="seg2" role="group" aria-label="Période" style="margin-top:4px">${PJ.map(([d,l])=>`<button type="button" data-n="statj" data-v="${d}" aria-pressed="${j===d}">${l}</button>`).join('')}</div>
+   <div class="tiles" style="margin-top:12px">${tiles.map(([l,x,m])=>`<div class="tile"><span>${l}</span><b${m?' class="m"':''}>${esc(x)}</b></div>`).join('')}</div>${barsHTML(v.serie)}
+   ${shop&&v.meilleurs.length?`<h3>Meilleures ventes</h3><div class="its">${v.meilleurs.map(m=>`<div><span>${esc(m.nom)} <span class="small" style="display:inline">× ${m.qte}</span></span><b>${fmt(m.montant,v.devise)}</b></div>`).join('')}</div>`:''}
+   ${shop&&(v.en_cours||v.a_recevoir)?`<p class="small">Ventes en cours : ${fmt(v.en_cours,v.devise)} · reçues, à vous verser : ${fmt(v.a_recevoir,v.devise)}</p>`:''}
+   ${!shop&&v.acomptes?`<p class="small">${pl(v.acomptes,'acompte')} payé${v.acomptes>1?'s':''} : ${fmt(v.acomptes_montant,v.devise)}, commission du réseau déduite : ${fmt(v.acomptes_net,v.devise)}.</p>`:''}
+   ${tips.map(t=>`<p class="tip">${esc(t)}</p>`).join('')}</div>`}
+const photoURL=(sid,pid)=>`${API}/api/salons/${+sid}/photos/${+pid}`;
+function galerieHTML(v){const ph=v.photos||[],mx=v.photos_max||3,pro=v.photos_pro||12;
+  return `<div class="sec"><h2>Photos de vos coiffures</h2><p class="small" style="font-size:16px">Les clientes choisissent leur salon sur photos. ${pl(ph.length,'photo')} sur ${mx}${mx<pro?` · Salon Pro : jusqu’à ${pro}`:''}.</p>
+   ${ph.length?`<div class="gal g3">${ph.map((p,i)=>`<figure><img src="${esc(photoURL(v.id,p.id))}" alt="${esc(p.legende||'Coiffure du salon')}" loading="lazy">${i>=mx?'<span class="hid">Masquée</span>':''}<figcaption>${esc(p.legende||' ')}</figcaption><button type="button" class="lnk" data-n="gal-del" data-id="${+p.id}">Retirer</button></figure>`).join('')}</div>`:''}
+   ${ph.length<mx?`<label class="btn p addph">Ajouter une photo<input type="file" id="gal-f" accept="image/*" hidden></label>`:`<p class="small">${mx<pro?`Limite de la version gratuite atteinte : passez Salon Pro pour montrer jusqu’à ${pro} photos.`:'Limite atteinte : retirez une photo pour en ajouter une autre.'}</p>`}
+   ${ph.length>mx?`<p class="small">Les photos « Masquée » réapparaissent avec Salon Pro.</p>`:''}</div>`}
+async function sheetPhoto(f){if(!f)return;let img;try{img=await resizePhoto(f)}catch(x){toast(x.message);return}
+  openSheet(shh('Nouvelle photo','Visible sur la vitrine de votre salon')+`<img class="prev" src="${img}" alt=""><form id="fph"><div class="fl"><label for="ph-l">Légende (facultatif)</label><input id="ph-l" maxlength="80" placeholder="Ex. : knotless braids, 6 h"></div><p class="small">Ne montrez que des clientes d’accord pour être photographiées.</p><div class="fl"><button class="btn p wide" type="submit">Publier la photo</button></div></form>`);
+  g('fph').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
+    try{await api('/api/mon-salon/photos',{method:'POST',body:{image:img,legende:g('ph-l').value}});closeSheet();refresh('vitrine');toast('Photo publiée')}catch(x){toast(x.message);b.disabled=false}})}
+function lightbox(src,leg){const d=document.createElement('div');d.className='lbx';d.innerHTML=`<img src="${esc(src)}" alt="${esc(leg||'Coiffure du salon')}">${leg?`<p>${esc(leg)}</p>`:''}`;d.addEventListener('click',ev=>{ev.stopPropagation();d.remove()});(dlg.open?dlg:document.body).appendChild(d)}
 /* Salon Pro and "à la une", paid in the app */
 function proHTML(v){const c=st.net.compte||{},pays=c.pays||st.set.pays,o=need('offres?'+pays,()=>api('/api/offres?pays='+pays,{auth:false}));if(o===undefined)return LOADING;if(o.erreur)return errBox(o);
   const fin=c.pro_fin?dlong(c.pro_fin):'',btn=(objet,code,prix,nom)=>o.paiement_en_ligne?`<button class="btn p sm" type="button" data-n="option" data-v="${objet}" data-id="${esc(code)}">Payer</button>`:o.whatsapp?waBtn(o.whatsapp,`Bonjour, je souhaite ${nom} pour le salon « ${c.nom} » : ${fmt(prix,o.devise)}.`,'Payer'):'';
   const base=o.pro[0]&&o.pro[0].prix/o.pro[0].mois;
-  return `<div class="sec"><h2>Salon Pro</h2><div class="stat ${c.pro?'ok':'wait'}"><b>${c.pro?'Salon Pro jusqu’au '+esc(fin):'Version gratuite'}</b><p class="small">Carnet sauvegardé en ligne et retrouvé sur un autre téléphone · vitrine affichée en premier avec le badge Pro · commission sur les acomptes réduite à ${o.commission_pro_pct} % au lieu de ${o.commission_pct} %.</p>
+  return `<div class="sec"><h2>Salon Pro</h2><div class="stat ${c.pro?'ok':'wait'}"><b>${c.pro?'Salon Pro jusqu’au '+esc(fin):'Version gratuite'}</b><p class="small">Carnet sauvegardé en ligne et retrouvé sur un autre téléphone · vitrine affichée en premier avec le badge Pro · commission sur les acomptes réduite à ${o.commission_pro_pct} % au lieu de ${o.commission_pct} % · jusqu’à ${(v&&v.photos_pro)||12} photos de coiffures au lieu de ${(v&&v.photos_gratuit)||3}.</p>
    ${c.pro?`<div class="btns" style="margin-top:10px"><button class="btn" type="button" data-n="cloud-save">Sauvegarder maintenant</button><button class="btn" type="button" data-n="cloud-get">Récupérer mon carnet ici</button></div><p class="small">${st.lastCloud?'Dernière sauvegarde en ligne : '+esc(new Date(st.lastCloud).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})):'Sauvegarde automatique après chaque modification.'}</p>`:''}</div>
    ${o.pro.map(x=>{const pm=x.prix/x.mois,eco=base&&x.mois>1?Math.round((1-pm/base)*100):0;return `<div class="offre"><div><b>${c.pro?'Prolonger':'Passer Pro'} : ${esc(x.nom)}</b><span class="sv">${x.mois>1?'soit '+esc(fmt(Math.round(pm*100)/100,o.devise))+' par mois'+(eco>0?' · '+eco+' % d’économie':''):'Sans engagement'}</span></div><div class="pr">${fmt(x.prix,o.devise)}${btn('pro',x.code,x.prix,'Salon Pro '+x.nom)}</div></div>`}).join('')}
    ${v?`<h3 style="margin:18px 0 4px;font-size:17px">Être vu en premier</h3><div class="offre"><div><b>${esc(o.une_salon.nom)}</b><span class="sv">${v.une_fin&&v.une_fin>=today()?'À la une jusqu’au '+esc(dlong(v.une_fin))+' · ':''}Votre salon en tête quand une cliente cherche dans votre ville</span></div><div class="pr">${fmt(o.une_salon.prix,o.devise)}${btn('une_salon','',o.une_salon.prix,'mettre le salon à la une')}</div></div>`:''}${o.paiement_demo?demoBadge():''}</div>`}
@@ -850,7 +956,7 @@ function shopStatus(b){if(b.statut==='suspendue')return ['ko','Boutique suspendu
 function vBoutique(){const b=need('maboutique',()=>api('/api/ma-boutique'));let body;
   if(b===undefined)body=LOADING;else if(b&&b.erreur)body=errBox(b);
   else if(!b)body=`<div class="onb"><h2>Créez votre boutique</h2><p>Nom, quartier, WhatsApp, ce que vous vendez : les salons et les clientes vous trouveront dans l’annuaire.</p><div class="btns"><button class="btn p" type="button" data-n="fiche">Créer la fiche de la boutique</button></div></div>`;
-  else{const [k,t,d]=shopStatus(b);body=`<div class="stat ${k}"><b>${t}</b><p class="small">${esc(d)}</p>${b.une_fin&&b.une_fin>=today()?`<p class="small"><span class="une">À la une</span> jusqu’au ${esc(dlong(b.une_fin))}</p>`:''}</div>`+offresHTML(b)+
+  else{const [k,t,d]=shopStatus(b);body=`<div class="stat ${k}"><b>${t}</b><p class="small">${esc(d)}</p>${b.une_fin&&b.une_fin>=today()?`<p class="small"><span class="une">À la une</span> jusqu’au ${esc(dlong(b.une_fin))}</p>`:''}</div>`+(b.visible?chiffresHTML('boutique',{sansPhoto:b.articles.filter(a=>!a.photo).length}):'')+offresHTML(b)+
     `<div class="sec"><h2>${esc(b.nom)}</h2><p class="small" style="font-size:16px">${esc([b.types.map(x=>x==='meches'?'Mèches':'Produits').join(' et '),[b.quartier,b.ville].filter(Boolean).join(', '),b.livraison?'livraison':'retrait en boutique',b.international?'envoi international':''].filter(Boolean).join(' · '))}</p>${b.description?`<p>${esc(b.description)}</p>`:''}<p class="small">WhatsApp : ${esc(b.whatsapp||'non renseigné')} · ${b.articles.length} article${b.articles.length>1?'s':''} au catalogue</p>
     <div class="btns" style="margin-top:12px"><button class="btn" type="button" data-n="fiche">Modifier la fiche</button><button class="btn p" type="button" data-n="tab" data-v="catalogue">Voir le catalogue</button></div></div>`}
   return page(bandN('Ma boutique','Votre vitrine auprès des salons et des clientes'),body)}
@@ -899,18 +1005,19 @@ function sheetArticle(id){const b=st.nd.maboutique;if(!b||b.erreur){toast('Crée
 
 /* ---- client: salons, buying hair, requests ---- */
 function vSalons(){const f=st.f,pays=f.monde?'':netPays(),p=qs({pays,ville:f.ville,q:f.q}),v=need('salons?'+p,()=>api('/api/salons?'+p,{auth:false}));
-  const list=v===undefined?LOADING:errBox(v)||(v.length?v.map(s=>`<button class="cl" type="button" data-n="salon" data-id="${+s.id}"><span class="av" style="background:${col((s.prestations[0]||{}).c||'coupe')}">${esc(initials(s.nom))}</span><span><b>${esc(s.nom)}</b><span class="sv">${esc([[s.quartier,s.ville].filter(Boolean).join(', ')+(st.f.monde?' · '+paysNom(s.pays):''),s.horaires].filter(Boolean).join(' · '))}</span><span class="sv">${esc(s.prestations.slice(0,3).map(x=>x.n).join(', '))}</span></span><span class="chev">›</span></button>`).join(''):'<p class="empty">Aucun salon trouvé. Essayez une autre ville ou une autre recherche.</p>');
+  const list=v===undefined?LOADING:errBox(v)||(v.length?v.map(s=>`<button class="cl" type="button" data-n="salon" data-id="${+s.id}">${s.photos&&s.photos[0]?`<img class="av" src="${esc(photoURL(s.id,s.photos[0].id))}" alt="" loading="lazy">`:`<span class="av" style="background:${col((s.prestations[0]||{}).c||'coupe')}">${esc(initials(s.nom))}</span>`}<span><b>${esc(s.nom)}</b><span class="sv">${esc([[s.quartier,s.ville].filter(Boolean).join(', ')+(st.f.monde?' · '+paysNom(s.pays):''),s.horaires].filter(Boolean).join(' · '))}</span><span class="sv">${esc(s.prestations.slice(0,3).map(x=>x.n).join(', '))}</span></span><span class="chev">›</span></button>`).join(''):'<p class="empty">Aucun salon trouvé. Essayez une autre ville ou une autre recherche.</p>');
   return page(bandN('Salons','Trouvez un salon et demandez un rendez-vous'),`<div class="filt"><input id="nq" type="search" placeholder="Salon, quartier ou coiffure (knotless, tissage…)" value="${esc(f.q)}" aria-label="Rechercher"><input id="nv" placeholder="Ville" value="${esc(f.ville)}" aria-label="Ville">${scopeSel()}</div>${list}`)}
 async function sheetSalon(id){let s;try{s=await api('/api/salons/'+id,{auth:false})}catch(e){toast(e.message);return}
   const c=st.net.compte,demain=add(today(),1);
-  openSheet(shh(esc(s.nom),esc([[s.quartier,s.ville].filter(Boolean).join(', '),s.horaires].filter(Boolean).join(' · ')))+(s.description?`<p>${esc(s.description)}</p>`:'')+(s.adresse?`<p class="meta"><b>Adresse :</b> ${esc(s.adresse)}</p>`:'')+telLine(s.whatsapp)+
+  openSheet(shh(esc(s.nom),esc([[s.quartier,s.ville].filter(Boolean).join(', '),s.horaires].filter(Boolean).join(' · ')))+
+   ((s.photos||[]).length?`<div class="gal strip">${s.photos.map(p=>`<button type="button" data-a="ph" data-src="${esc(photoURL(s.id,p.id))}" data-l="${esc(p.legende||'')}"><img src="${esc(photoURL(s.id,p.id))}" alt="${esc(p.legende||'Coiffure du salon')}" loading="lazy"></button>`).join('')}</div>`:'')+(s.description?`<p>${esc(s.description)}</p>`:'')+(s.adresse?`<p class="meta"><b>Adresse :</b> ${esc(s.adresse)}</p>`:'')+telLine(s.whatsapp)+
    `<div class="btns" style="margin-top:10px">${waBtn(s.whatsapp,`Bonjour ${s.nom}, je vous contacte depuis Carnet du salon.`,'Écrire sur WhatsApp')}</div>
    ${s.pro?'<p><span class="une" style="background:#e3d4f5;color:#3d1460">Salon Pro</span></p>':''}<h3 style="margin:20px 0 4px;font-size:17px">Prestations et prix</h3><div class="its">${s.prestations.map(p=>`<div>${tress([{c:p.c}],24)}<span>${esc(p.n)} <span class="small" style="display:inline">${dur(+p.d||0)}</span></span><b>${fmt(p.p,s.devise)}${approx(p.p,s.devise)?`<span class="small" style="display:block;font-weight:500">${esc(approx(p.p,s.devise))}</span>`:''}</b></div>`).join('')||'<p class="small">Tarifs non publiés.</p>'}</div>
    <h3 style="margin:20px 0 4px;font-size:17px">Demander un rendez-vous</h3>${s.acompte_pct&&s.paiement_en_ligne?`<p class="small">Ce salon demande un acompte de ${s.acompte_pct} % pour les prestations longues, à payer dans l’application une fois la demande acceptée.</p>`:''}`+(c&&c.role==='cliente'?`<form id="fde"><div class="fl"><label for="de-p">Prestation</label><select id="de-p">${s.prestations.map(p=>`<option>${esc(p.n)}</option>`).join('')}<option>Autre (préciser en note)</option></select></div>
    <div class="two"><div class="fl"><label for="de-d">Date</label><input id="de-d" type="date" min="${today()}" required value="${demain}"></div><div class="fl"><label for="de-h">Heure</label><input id="de-h" type="time" step="900" required value="10:00"></div></div>
    <div class="fl"><label for="de-n">Note</label><input id="de-n" placeholder="Ex. : j’apporte mes mèches, couleur 1B"></div><div class="fl"><button class="btn p wide" type="submit">Envoyer la demande</button></div></form>`
    :`<p class="small">${c?'Les demandes de rendez-vous se font avec un compte cliente.':'Créez un compte cliente (gratuit) pour envoyer une demande.'}</p>${c?'':'<div class="btns"><button class="btn p" type="button" data-a="signup">Créer un compte cliente</button></div>'}`),
-   e=>{if(e.target.closest('[data-a=signup]'))sheetAuth('signup','cliente')});
+   e=>{if(e.target.closest('[data-a=signup]'))sheetAuth('signup','cliente');const ph=e.target.closest('[data-a=ph]');if(ph)lightbox(ph.dataset.src,ph.dataset.l)});
   const fde=g('fde');if(fde)fde.addEventListener('submit',async e=>{e.preventDefault();const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
     try{await api('/api/salons/'+id+'/demandes',{method:'POST',body:{date:g('de-d').value,heure:g('de-h').value,prestation:g('de-p').value,note:g('de-n').value}});
       closeSheet();refresh('mesdem');toast('Demande envoyée au salon')}catch(x){toast(x.message);btn.disabled=false}})}
@@ -923,7 +1030,17 @@ function vMesDemandes(){const v=need('mesdem',()=>api('/api/mes-demandes'));let 
    ${d.acompte_paye?`<p class="meta">Acompte payé : ${fmt(d.acompte,d.devise)}. Rendez-vous confirmé.</p>`:''}
    <div class="btns">${doit?`<button class="btn p" type="button" data-n="acompte" data-id="${+d.id}">Payer l’acompte</button>`:''}${d.salon.whatsapp?waBtn(d.salon.whatsapp,`Bonjour ${d.salon.nom}, au sujet de mon rendez-vous du ${dlong(d.date)} à ${d.heure}.`):''}${(d.statut==='nouvelle'||d.statut==='acceptee')&&d.date>=today()?`<button class="btn" type="button" data-n="annuler" data-id="${+d.id}">Annuler</button>`:''}</div></div>`}).join('')
    :'<p class="empty">Pas encore de demande. Choisissez un salon dans l’onglet Salons.</p>';
-  return page(bandN('Rendez-vous','Vos demandes et les réponses des salons'),demoBadge()+body)}
+  return page(bandN('Rendez-vous','Vos demandes et les réponses des salons'),demoBadge()+(Array.isArray(v)?prochainHTML(v):'')+body)}
+function prochainHTML(v){const nx=v.filter(d=>d.statut==='acceptee'&&d.date>=today()&&!(d.acompte&&!d.acompte_paye)).sort((a,b)=>a.date+a.heure<b.date+b.heure?-1:1)[0];if(!nx)return '';
+  const quand=nx.date===today()?'Aujourd’hui':nx.date===add(today(),1)?'Demain':cap(dlong(nx.date)),on=lsGet(NN)==='1';
+  const btn=LN()?(on?'<p class="small">Le téléphone vous le rappellera la veille à 18 h et 2 h avant.</p>':`<div class="btns" style="margin-top:8px"><button class="btn p" type="button" data-n="notif">Me le rappeler</button></div>`)
+    :`<div class="btns" style="margin-top:8px"><a class="btn" href="${esc(icsURL(nx))}" download="rendez-vous.ics">Ajouter à mon agenda</a></div>`;
+  return `<div class="stat ok"><b>${esc(quand)} à ${esc(nx.heure.replace(':','h'))}</b><p class="small">Prochain rendez-vous : ${esc(nx.prestation)} chez ${esc(nx.salon.nom)}${nx.salon.quartier?' ('+esc(nx.salon.quartier)+')':''}.</p>${btn}</div>`}
+/* calendar file with an alarm 2 hours before, for browsers (the phone apps use their own alerts) */
+function icsURL(d){const t=x=>String(x||'').replace(/([,;\\])/g,'\\$1').replace(/\n/g,' '),z=d.date.replace(/-/g,'')+'T'+d.heure.replace(':','')+'00',now=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Carnet du salon//FR','BEGIN:VEVENT',`UID:demande-${+d.id}@carnet-du-salon`,`DTSTAMP:${now}`,`DTSTART:${z}`,'DURATION:PT1H',`SUMMARY:${t(d.prestation+' – '+d.salon.nom)}`,`LOCATION:${t([d.salon.quartier,d.salon.ville].filter(Boolean).join(', '))}`,
+    'BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY',`DESCRIPTION:${t('Rendez-vous chez '+d.salon.nom)}`,'END:VALARM','END:VEVENT','END:VCALENDAR'];
+  return 'data:text/calendar;charset=utf-8,'+encodeURIComponent(L.join('\r\n'))}
 /* ---- account (sellers and clients), administration ---- */
 function vCompte(){const c=st.net.compte;if(!c)return page(bandN('Compte',''),`<div class="btns"><button class="btn p" type="button" data-n="login">Se connecter</button></div>`);
   return page(bandN('Compte',esc(c.nom)),`<div class="tile" style="margin-top:16px"><span>Téléphone</span><b style="font-size:18px">${esc(c.telephone)}</b></div><div class="tile" style="margin-top:10px"><span>Ville</span><b style="font-size:18px">${esc([c.quartier,c.ville].filter(Boolean).join(', '))} · ${esc((PAYS[c.pays]||PAYS.XX).nom)}</b></div>
@@ -1006,13 +1123,18 @@ g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-n]')
   else if(n==='expedier'){t.disabled=true;try{await api('/api/ma-boutique/commandes/'+id+'/expediee',{method:'POST'});refresh('ventes');toast('Commande marquée expédiée')}catch(x){toast(x.message);t.disabled=false}}
   else if(n==='acompte'){t.disabled=true;await payer('/api/mes-demandes/'+id+'/acompte');t.disabled=false}
   else if(n==='option'){t.disabled=true;await payer('/api/options',{objet:v,code:t.dataset.id||''});t.disabled=false}
+  else if(n==='statj'){st.statJ=+v;render()}
+  else if(n==='notif'){t.disabled=true;await askNotif();render()}
+  else if(n==='gal-del'){if(!arm(t))return;try{await api('/api/mon-salon/photos/'+id,{method:'DELETE'});refresh('vitrine','sts');toast('Photo retirée')}catch(x){toast(x.message)}}
   else if(n==='cloud-save'){cloudSave(true)}
   else if(n==='cloud-get'){cloudGet()}
   else if(n==='suspendre'){if(!arm(t))return;try{await api('/api/admin/boutiques/'+id,{method:'POST',admin:true,body:{statut:'suspendue'}});refresh('adm-ch','adm-b');toast('Boutique suspendue')}catch(x){toast(x.message)}}
   else if(n==='mois'){const d=parse((st.admMois||today().slice(0,7))+'-01');d.setMonth(d.getMonth()+(+v));st.admMois=iso(d).slice(0,7);render()}
 });
 g('app').addEventListener('input',e=>{const id=e.target.id;if(!['nq','nv'].includes(id))return;clearTimeout(typeT);typeT=setTimeout(()=>{st.f[id==='nq'?'q':'ville']=e.target.value.trim();render()},450)});
-g('app').addEventListener('change',e=>{if(e.target.id==='nt'){st.f.type=e.target.value;render()}else if(e.target.id==='nc'){st.f.cat=e.target.value;render()}else if(e.target.id==='ns'){st.f.monde=e.target.value==='monde';render()}});
+g('app').addEventListener('pointerover',e=>{const b=e.target.closest('.bc');if(!b)return;const c=b.closest('.vis').querySelector('.bcap');c.textContent=b.dataset.t;b.parentNode.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));b.classList.add('on')});
+g('app').addEventListener('pointerout',e=>{const gr=e.target.closest('.bgrid');if(!gr||gr.contains(e.relatedTarget))return;const c=gr.closest('.vis').querySelector('.bcap');c.textContent=c.dataset.def;gr.querySelectorAll('.on').forEach(x=>x.classList.remove('on'))});
+g('app').addEventListener('change',e=>{if(e.target.id==='gal-f'){sheetPhoto(e.target.files&&e.target.files[0]);e.target.value='';return}if(e.target.id==='nt'){st.f.type=e.target.value;render()}else if(e.target.id==='nc'){st.f.cat=e.target.value;render()}else if(e.target.id==='ns'){st.f.monde=e.target.value==='monde';render()}});
 g('app').addEventListener('submit',async e=>{const f=e.target;
   if(f.id==='fad'){e.preventDefault();lsSet(NA,g('ad-t').value.trim());st.nd={};render()}
   else if(f.id==='fof'){e.preventDefault();const O=st.nd['adm-offre'];
@@ -1031,6 +1153,8 @@ async function cloudGet(){try{const r=await api('/api/mon-carnet');if(!r){toast(
   const o=r.carnet,n=x=>Object.keys(x||{}).length;openSheet(shh('Récupérer mon carnet',`Sauvegarde du ${esc(new Date(r.maj_le).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}`)+`<p>Elle contient <b>${n(o.clients)} fiches</b> et <b>${n(o.rdv)} rendez-vous</b>, et remplacera le carnet de ce téléphone (${n(st.clients)} fiches, ${n(st.rdv)} rendez-vous).</p><div class="acts"><button class="btn" type="button" data-close>Annuler</button><button class="btn p" type="button" data-a="ok">Remplacer</button></div>`,
    e=>{if(!e.target.closest('[data-a=ok]'))return;unpack(o);saveLocal();closeSheet();render();toast('Carnet récupéré')})}catch(x){toast(x.message)}}
 st.lastCloud=+(lsGet('carnet-cloud')||0)||0;
+function notifBoot(){const L=LN();if(!L)return;try{L.addListener('localNotificationActionPerformed',a=>{const x=(a&&a.notification&&a.notification.extra)||{};if(!x.tab)return;st.tab=x.tab;st.nd={};render();if(x.rappels)sheetRappels(x.rappels)})}catch(e){}}
+notifBoot();
 function netBoot(){if(!API)return;loadTaux();api('/api/parametres',{auth:false}).then(p=>{st.pinfo=p;render()}).catch(()=>{});suiviPaiement();
   if(st.net.compte){if(role()!=='salon')st.tab=tabsFor()[0][0];api('/api/comptes/moi').then(c=>{st.net.compte=c;saveNet();render()}).catch(()=>{})}
   else if(!lsGet(NP)&&!Object.keys(st.clients).length&&!Object.keys(st.rdv).length)st.tab='bienvenue';

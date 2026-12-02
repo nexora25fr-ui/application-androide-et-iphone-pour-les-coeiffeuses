@@ -17,7 +17,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.comptes import Compte, exiger
 from app.db import Base, session
-from app import paiements
+from app import paiements, stats
 from app.pays import CODES, PAYS, devise
 
 router = APIRouter(prefix="/api", tags=["boutiques"])
@@ -143,7 +143,7 @@ def _verifier_types(types: list[str]) -> str:
     return ",".join(t for t in TYPES if t in types)
 
 
-def _verifier_photo(photo: str | None) -> str | None:
+def verifier_photo(photo: str | None) -> str | None:
     if not photo:
         return None
     if not re.fullmatch(r"data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+", photo):
@@ -170,7 +170,9 @@ def lister_boutiques(pays: str = "", ville: str = "", type: str = "", q: str = "
     boutiques = db.scalars(req.order_by(_une_d_abord(), Boutique.nom).limit(200)).all()
     comptes = dict(db.execute(select(Article.boutique_id, func.count()).where(
         Article.boutique_id.in_([b.id for b in boutiques] or [0]), Article.disponible.is_(True)).group_by(Article.boutique_id)).all())
-    return [boutique_json(b, comptes.get(b.id, 0)) for b in boutiques]
+    r = [boutique_json(b, comptes.get(b.id, 0)) for b in boutiques]
+    stats.compter(db, "boutique", [x["id"] for x in r], "apparitions")
+    return r
 
 
 @router.get("/boutiques/{boutique_id}")
@@ -180,7 +182,9 @@ def voir_boutique(boutique_id: int, db: Session = Depends(session)):
         raise HTTPException(404, "Boutique introuvable.")
     articles = db.scalars(select(Article).where(Article.boutique_id == b.id)
                           .order_by(Article.disponible.desc(), Article.categorie, Article.nom)).all()
-    return {**boutique_json(b, len(articles)), "articles": [article_json(a) for a in articles]}
+    r = {**boutique_json(b, len(articles)), "articles": [article_json(a) for a in articles]}
+    stats.compter(db, "boutique", [b.id])
+    return r
 
 
 @router.get("/articles")
@@ -194,7 +198,9 @@ def chercher_articles(pays: str = "", ville: str = "", categorie: str = "", q: s
         req = req.where(Article.categorie == categorie)
     if q:
         req = req.where(or_(_contient(Article.nom, q), _contient(Article.marque, q), _contient(Article.couleur, q)))
-    return [article_json(a, b) for a, b in db.execute(req.order_by(_une_d_abord(), Article.prix).limit(200)).all()]
+    r = [article_json(a, b) for a, b in db.execute(req.order_by(_une_d_abord(), Article.prix).limit(200)).all()]
+    stats.compter(db, "boutique", [x["boutique"]["id"] for x in r if x.get("boutique")], "apparitions")
+    return r
 
 
 @router.get("/articles/{article_id}/photo")
@@ -248,7 +254,7 @@ def ajouter_article(data: ArticleIn, compte: Compte = Depends(exiger("vendeur"))
     b = _ma_boutique(compte, db)
     if db.scalar(select(func.count()).select_from(Article).where(Article.boutique_id == b.id)) >= MAX_ARTICLES:
         raise HTTPException(409, f"Limite de {MAX_ARTICLES} articles atteinte.")
-    a = Article(boutique_id=b.id, devise=devise(b.pays), **{**data.model_dump(), "photo": _verifier_photo(data.photo)})
+    a = Article(boutique_id=b.id, devise=devise(b.pays), **{**data.model_dump(), "photo": verifier_photo(data.photo)})
     db.add(a)
     db.commit()
     return article_json(a)
@@ -270,7 +276,7 @@ def modifier_article(article_id: int, data: ArticleIn, garder_photo: bool = Fals
     if garder_photo and not data.photo:
         champs.pop("photo")
     else:
-        champs["photo"] = _verifier_photo(data.photo)
+        champs["photo"] = verifier_photo(data.photo)
     for k, v in champs.items():
         setattr(a, k, v)
     db.commit()

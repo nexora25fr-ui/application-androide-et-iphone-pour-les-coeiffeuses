@@ -3,7 +3,8 @@ politique de confidentialité).
 
 Le compte est anonymisé plutôt qu'effacé ligne à ligne : les commandes, acomptes et paiements
 passés restent pour la comptabilité (durée légale), mais ne portent plus ni nom ni téléphone.
-La boutique est fermée et son catalogue effacé ; la vitrine du salon est retirée ; la sauvegarde
+La boutique est fermée et son catalogue effacé ; la vitrine du salon est retirée et ses photos
+effacées ; la sauvegarde
 en ligne du carnet est effacée. Refusée tant que de l'argent est en jeu (commande en cours,
 somme à verser), pour ne léser personne.
 """
@@ -16,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.boutiques import Article, Boutique
 from app.commandes import Commande, Sauvegarde
 from app.comptes import Compte, SessionCompte
-from app.salons import Demande, Salon
+from app.salons import Demande, PhotoSalon, Salon
 from app.securite import hash_password
 
 
@@ -55,6 +56,8 @@ def supprimer_compte(db: Session, compte: Compte) -> None:
         b.paiement_numero = b.paiement_moyen = None
     s = db.scalar(select(Salon).where(Salon.compte_id == compte.id))
     if s:
+        for p in db.scalars(select(PhotoSalon).where(PhotoSalon.salon_id == s.id)):
+            db.delete(p)
         s.visible, s.nom, s.description, s.whatsapp, s.adresse = False, "Salon fermé", "", "", ""
         s.paiement_numero = s.paiement_moyen = None
     compte.nom, compte.telephone, compte.ville, compte.quartier = "Compte supprimé", f"supprime-{compte.id}", "", ""

@@ -59,7 +59,7 @@ Dans la version Claude, le réseau n'apparaît pas : cette version garde ses pro
 - L'acompte est versé au salon une fois la date passée, commission déduite.
 
 ### Salon Pro
-Carnet sauvegardé en ligne automatiquement et récupérable sur un autre téléphone, vitrine affichée en premier avec le badge Pro, commission sur les acomptes réduite. Payé dans l'application par périodes (pas de prélèvement automatique).
+Carnet sauvegardé en ligne automatiquement et récupérable sur un autre téléphone, vitrine affichée en premier avec le badge Pro, jusqu'à 12 photos de coiffures sur la vitrine (3 en version gratuite ; à la fin de Salon Pro, les photos en trop sont masquées, pas effacées), commission sur les acomptes réduite. Payé dans l'application par périodes (pas de prélèvement automatique).
 
 ### Monnaies encaissables
 CinetPay encaisse en F CFA (XOF, XAF), franc guinéen, franc congolais et dollar. Pour les boutiques et salons d'autres pays (euro, naira…), le contact WhatsApp reste visible et la vente se fait en direct, sans commission, tant qu'un autre service de paiement n'est pas ajouté.
@@ -141,6 +141,9 @@ Le script (`outils/synchro-pc.ps1`) installe Git s'il manque, relie le dossier �
 - **Clientèle** : fiche par client avec téléphone, formule couleur (nuances, oxydant, temps de pose), notes et historique des visites. Une allergie notée sur la fiche est signalée partout.
 - **Caisse** : chiffre d'affaires du jour, de la semaine ou du mois, panier moyen, montant restant à encaisser, absences, répartition par moyen de paiement et par prestation.
 - **Tarifs** : 11 prestations de départ, avec des prix indicatifs à adapter, le nom du salon et ses horaires.
+- **Rappels** : chaque jour, une carte « Rappels pour demain » dans l'agenda ; pour chaque cliente, le message est prêt, envoyé par WhatsApp (ou SMS) en un geste, et la cliente est marquée « prévenue ». Sur Android et iPhone, une alerte optionnelle à 18 h la veille (notifications locales, calculées sur le téléphone). Côté cliente : prochain rendez-vous mis en avant, alerte la veille et 2 h avant dans l'application installée, fichier agenda (.ics) dans le navigateur.
+- **Galerie du salon** : photos des coiffures réalisées sur la vitrine (réduites à 900 px dans le téléphone avant l'envoi), photo de couverture dans la liste des salons, affichage en grand pour les clientes.
+- **Vos chiffres** : pour un vendeur, visites de la boutique, apparitions dans les recherches, commandes, chiffre d'affaires, montant net, meilleures ventes ; pour un salon, visites de la vitrine, demandes et acomptes. Sur 7 jours, 30 jours ou 3 mois, avec les visites jour par jour et des conseils (photos, « À la une »). Les compteurs sont anonymes (`serveur/app/stats.py`, `serveur/app/tableau.py`).
 - **Exemples** : un bouton remplit le carnet avec des clients fictifs (numéros réservés à la fiction, en 06 39 98), que l'on peut retirer ensuite.
 
 ## Organisation du dépôt
