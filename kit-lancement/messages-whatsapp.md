@@ -34,6 +34,7 @@ Un message en face à face, montré sur votre téléphone, marche encore mieux.
 > 2. La couleur et la longueur dans le nom : « Mèches 1B 24 pouces ».
 > 3. Le stock à jour : un article épuisé déçoit l'acheteur.
 > Quand une commande arrive, marquez-la « expédiée » dès que vous livrez.
+> Dans l'onglet **Boutique**, « Vos chiffres » montre vos visites, vos ventes et vos meilleurs articles.
 
 ---
 
@@ -45,7 +46,8 @@ Un message en face à face, montré sur votre téléphone, marche encore mieux.
 > Avec **Carnet du salon**, la cliente réserve et paie un **acompte** par Mobile Money.
 > Si elle ne vient pas, l'acompte vous reste.
 > Dans la même application : votre agenda, les fiches de vos clientes, votre caisse
-> en F CFA, et les vendeurs de mèches de la ville avec leurs prix.
+> en F CFA, les rappels WhatsApp de la veille en un geste, les photos de vos coiffures
+> sur votre vitrine, et les vendeurs de mèches de la ville avec leurs prix.
 > **Inscription gratuite**, et **1 mois de Salon Pro offert**.
 > https://nexora-carnet-salon.onrender.com → « Un salon ou une coiffeuse ».
 
@@ -58,7 +60,7 @@ Un message en face à face, montré sur votre téléphone, marche encore mieux.
 > Bienvenue ! 🎉 Pour recevoir vos premières réservations :
 > 1. Onglet **Tarifs** : mettez vos prestations et vos prix.
 > 2. Onglet **Réseau → Vitrine & Pro** : publiez votre vitrine (30 % d'acompte conseillé
->    pour les prestations longues).
+>    pour les prestations longues) et ajoutez des photos de vos plus belles coiffures.
 > 3. Partagez le lien de l'application à vos clientes dans votre statut.
 
 ---

@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Inscription | Gratuite | Gratuite + 1 mois Salon Pro offert | Gratuite |
 | Ce qu'il paie | 8 % sur chaque vente faite dans l'appli | 8 % sur les acomptes encaissés (5 % en Salon Pro) | Rien |
-| Option | « À la une » : 10 000 F CFA / mois | « À la une » : 5 000 F CFA / mois · Salon Pro : 3 000 F / mois, 8 000 F / 3 mois, 30 000 F / an | – |
+| Option | « À la une » : 10 000 F CFA / mois | « À la une » : 5 000 F CFA / mois · Salon Pro : 3 000 F / mois, 8 000 F / 3 mois, 30 000 F / an (sauvegarde en ligne, 12 photos au lieu de 3, vitrine en premier, commission réduite) | – |
 
 - Acompte : c'est le salon qui choisit le pourcentage (30 % conseillé), seulement pour
   les prestations à partir de 5 000 F CFA.
@@ -18,14 +18,16 @@
 
 **Au vendeur** : « Les coiffeuses de la ville cherchent leurs mèches sur leur téléphone.
 Mettez votre boutique dedans, c'est gratuit. Vous ne payez que si vous vendez, et
-l'acheteur paie avant que vous livriez : plus de crédit qui ne revient pas. »
+l'acheteur paie avant que vous livriez : plus de crédit qui ne revient pas. Et vous voyez chaque
+semaine combien de personnes ont visité votre boutique et ce qui se vend le mieux. »
 
 **Au salon** : « Combien de clientes vous ont posé un lapin ce mois-ci ? Avec cette
 application, elles paient un acompte pour réserver. Si elles ne viennent pas, l'argent est
-à vous. Et vous avez votre agenda, votre caisse et vos fournisseurs au même endroit. »
+à vous. Et vous avez votre agenda, votre caisse et vos fournisseurs au même endroit. La veille, l'application
+vous prépare les rappels WhatsApp de vos clientes : un geste par cliente. »
 
-**À la cliente** : « Vous réservez votre coiffure sans appeler, et vous voyez les prix
-des mèches avant d'aller au marché. »
+**À la cliente** : « Vous voyez les photos des coiffures du salon, vous réservez sans appeler,
+et vous voyez les prix des mèches avant d'aller au marché. »
 
 ## Les objections et quoi répondre
 
