@@ -2,6 +2,15 @@
 import html
 MAJ="2 décembre 2026"
 CONTACT='<a href="https://nexora-store-djl2.onrender.com/#contact">page Contact de la boutique NEXORA</a>'
+# Identité de l'éditeur (NEXORA). RCCM et IFU : à ajouter ici dès leur attribution, puis relancer ce script.
+EDITEUR="NEXORA, entreprise individuelle de Christophe G. Kanontin"
+SIEGE="Tokan, Abomey-Calavi, Bénin"
+WHATSAPP='<a href="https://wa.me/2290196394414">+229 01 96 39 44 14</a>'
+IMMATRICULATION=""  # ex. "RCCM RB/ABC/26 A 12345 · IFU 0202612345678"
+IDENTITE=f"""<h2>Éditeur</h2>
+<p><b>{EDITEUR}</b><br>Siège : {SIEGE}<br>{IMMATRICULATION + "<br>" if IMMATRICULATION else ""}Directeur de la publication : Christophe G. Kanontin<br>
+Contact : WhatsApp {WHATSAPP} ou via la {CONTACT}<br>Hébergement : Render Services, Inc., San Francisco, États-Unis</p>
+"""
 DOCS={"conditions":"Conditions d’utilisation","vente":"Conditions de vente et de paiement","confidentialite":"Politique de confidentialité"}
 def page(cle,corps):
     nav=" · ".join(f'<a href="{k}.html"{" aria-current=page" if k==cle else ""}>{t}</a>' for k,t in DOCS.items())
@@ -20,10 +29,10 @@ footer{{max-width:760px;margin:0 auto;padding:0 max(5vw,16px) 40px;color:var(--m
 </style></head><body>
 <header><a href="../">‹ Retour à l’application</a><h1>{DOCS[cle]}</h1><p>Carnet du salon · dernière mise à jour : {MAJ}</p><nav>{nav}</nav></header>
 <main>{corps}</main>
-<footer>Questions, demandes ou réclamations : {CONTACT}.</footer>
+<footer>{EDITEUR} · {SIEGE}{" · " + IMMATRICULATION if IMMATRICULATION else ""}<br>Questions, demandes ou réclamations : WhatsApp {WHATSAPP} ou via la {CONTACT}.</footer>
 </body></html>
 """
-CONDITIONS=f"""
+CONDITIONS=f"""{IDENTITE}
 <h2>1. L’application</h2>
 <p>« Carnet du salon » est une application éditée par <b>NEXORA</b> (« l’éditeur »). Elle propose :</p>
 <ul><li>un <b>carnet de salon</b> (agenda, fiches clientes, caisse, tarifs), utilisable sans compte ;</li>
@@ -99,7 +108,7 @@ VENTE=f"""
 """
 CONFIDENTIALITE=f"""
 <h2>1. Qui est responsable de vos données</h2>
-<p>NEXORA, éditeur de Carnet du salon, est responsable des données du réseau (comptes, boutiques, vitrines, demandes, commandes, paiements). Pour les fiches de clientes qu’un salon tient dans son carnet, c’est <b>le salon</b> qui en est responsable ; quand il utilise la sauvegarde en ligne (Salon Pro), NEXORA les héberge pour son compte et ne les utilise pas à d’autres fins.</p>
+<p>{EDITEUR} ({SIEGE}), éditeur de Carnet du salon, est responsable des données du réseau (comptes, boutiques, vitrines, demandes, commandes, paiements). Pour les fiches de clientes qu’un salon tient dans son carnet, c’est <b>le salon</b> qui en est responsable ; quand il utilise la sauvegarde en ligne (Salon Pro), NEXORA les héberge pour son compte et ne les utilise pas à d’autres fins.</p>
 
 <h2>2. Données que nous traitons</h2>
 <ul><li><b>Compte</b> : nom, numéro de téléphone, pays, ville, quartier, rôle (salon, vendeur, cliente) ; le mot de passe n’est jamais conservé en clair (empreinte chiffrée « scrypt »).</li>
@@ -127,7 +136,7 @@ CONFIDENTIALITE=f"""
 <p>Connexions chiffrées (HTTPS), mots de passe protégés par empreinte « scrypt », sessions par jeton dont seule l’empreinte est conservée, verrouillage après plusieurs mots de passe erronés, accès d’administration protégé.</p>
 
 <h2>7. Vos droits</h2>
-<p>Vous pouvez accéder à vos données, les corriger, les supprimer (directement : <b>Compte → Supprimer mon compte</b>, ou Réseau pour un salon), vous opposer à un traitement ou demander une copie, via la {CONTACT}. Vous pouvez aussi saisir l’autorité de protection des données de votre pays (par exemple l’APDP au Bénin, l’ARTCI en Côte d’Ivoire, la CDP au Sénégal, la CNIL en France).</p>
+<p>Vous pouvez accéder à vos données, les corriger, les supprimer (directement : <b>Compte → Supprimer mon compte</b>, ou Réseau pour un salon), vous opposer à un traitement ou demander une copie, par WhatsApp au {WHATSAPP} ou via la {CONTACT}. Vous pouvez aussi saisir l’autorité de protection des données de votre pays (par exemple l’APDP au Bénin, l’ARTCI en Côte d’Ivoire, la CDP au Sénégal, la CNIL en France).</p>
 
 <h2>8. Stockage sur votre appareil</h2>
 <p>L’application n’utilise pas de cookies publicitaires. Elle enregistre sur votre appareil votre carnet, votre session de connexion et quelques réglages (pays, derniers taux de change), pour fonctionner même sans réseau.</p>
