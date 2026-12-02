@@ -15,6 +15,8 @@ Dans les versions « sur l'appareil », l'onglet **Tarifs → Sauvegarde** expor
 
 ## Installer sur le téléphone
 
+**Lien à partager : https://nexora-carnet-salon.onrender.com/telecharger** (page `www/telecharger/`). Elle reconnaît le téléphone : sur Android, bouton de téléchargement de la dernière version (`releases/latest/download/nexora-coiffure.apk`, publié à chaque version sous ce nom fixe en plus du nom avec numéro) ; sur iPhone, ajout à l'écran d'accueil ; sur ordinateur, QR code. Dans l'appli, le bouton « Inviter des amis » (Compte, ou Réseau pour un salon) envoie ce lien.
+
 - **iPhone** : ouvrir le site web dans Safari, toucher Partager puis « Sur l'écran d'accueil ». L'icône du carnet apparaît et l'application s'ouvre en plein écran.
 - **Android, site web** : ouvrir le site dans Chrome, menu ⋮ puis « Installer l'application » (ou « Ajouter à l'écran d'accueil »).
 - **Android, application** : sur le téléphone, télécharger le fichier `nexora-coiffure-X.Y.Z.apk` depuis la page Releases, l'ouvrir, puis autoriser l'installation depuis cette source quand Android le demande.

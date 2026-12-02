@@ -7,6 +7,7 @@ Tout ce qu'il faut pour aller chercher les premiers vendeurs, salons et clientes
 | `affiche-salons.pdf` / `.png` | Affiche A4 pour les salons : à imprimer et laisser au salon, ou à envoyer |
 | `affiche-vendeurs.pdf` / `.png` | Affiche A4 pour les vendeurs de mèches et de produits |
 | `visuel-whatsapp.png` | Visuel carré 1080 × 1080 pour statut WhatsApp, Facebook, Instagram |
+| `qr-telecharger.png` | QR code du lien de téléchargement https://nexora-carnet-salon.onrender.com/telecharger (Android, iPhone, ordinateur) |
 | `messages-whatsapp.md` | Messages prêts à copier : premier contact, relance, après l'inscription |
 | `argumentaire.md` | Chiffres, pitch en 30 secondes, réponses aux objections |
 | `source/` | Fichiers de fabrication (HTML, captures, QR code) |

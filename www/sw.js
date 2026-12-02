@@ -19,12 +19,15 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   // Pages : réseau d'abord (pour recevoir les mises à jour), cache si hors ligne.
+  // Seule la page de l'application est gardée comme « coquille » : une autre page visitée
+  // (pages légales, page de téléchargement) ne doit jamais la remplacer.
   if (req.mode === 'navigate') {
+    const racine = new URL('./', self.location).pathname, chemin = new URL(req.url).pathname;
+    const appli = chemin === racine || chemin === racine + 'index.html';
     e.respondWith(fetch(req).then((res) => {
-      const copie = res.clone();
-      caches.open(VERSION).then((c) => c.put('./index.html', copie));
+      if (appli && res.ok) { const copie = res.clone(); caches.open(VERSION).then((c) => c.put('./index.html', copie)); }
       return res;
-    }).catch(() => caches.match('./index.html')));
+    }).catch(() => caches.match(appli ? './index.html' : req).then((m) => m || caches.match('./index.html'))));
     return;
   }
   // Polices, icônes : cache d'abord.

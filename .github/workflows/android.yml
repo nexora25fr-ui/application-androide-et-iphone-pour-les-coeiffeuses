@@ -36,6 +36,9 @@ jobs:
           V=$(node -p "require('./package.json').version")
           mkdir -p sortie
           cp android/app/build/outputs/apk/debug/app-debug.apk "sortie/nexora-coiffure-$V.apk"
+          # Même fichier sous un nom fixe : le lien releases/latest/download/nexora-coiffure.apk
+          # (page /telecharger/) donne toujours la dernière version.
+          cp "sortie/nexora-coiffure-$V.apk" sortie/nexora-coiffure.apk
       - uses: actions/upload-artifact@v7
         with:
           name: nexora-coiffure-android

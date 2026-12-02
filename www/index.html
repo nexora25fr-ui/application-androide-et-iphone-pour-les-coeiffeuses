@@ -17,7 +17,7 @@
 <script>
 /* Hors ligne : service worker, seulement sur un site web (pas dans l'appli native ni en fichier local). */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=a9c23d2ace').catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=00898e9f74').catch(() => {}));
 }
 </script>
 </head>
@@ -712,6 +712,12 @@ st.pinfo=null;st.artIdx={};
 const payOK=()=>!!(st.pinfo&&st.pinfo.paiement_en_ligne),payDemo=()=>!!(st.pinfo&&st.pinfo.paiement_demo);
 const RETOUR=()=>!st.native&&/^https:$/.test(location.protocol)?location.origin+location.pathname:'';
 const NPAY='carnet-paiement';
+/* invite friends: share the download page (phone share sheet, else WhatsApp) */
+const SITE=API||'https://nexora-carnet-salon.onrender.com';
+async function inviter(){const txt='Je te conseille NEXORA Coiffure, l’application gratuite des salons de coiffure, des vendeurs de mèches et des clientes. Télécharge-la ici : '+SITE+'/telecharger/';
+  if(st.native&&CAP&&CAP.Share){try{await CAP.Share.share({title:'NEXORA Coiffure',text:txt,dialogTitle:'Inviter'});return}catch(e){return}}
+  if(navigator.share){try{await navigator.share({title:'NEXORA Coiffure',text:txt})}catch(e){}return}
+  window.open(waLink('',txt),'_blank')}
 const legalLinks=()=>`<a href="legal/conditions.html">Conditions d’utilisation</a> · <a href="legal/vente.html">Conditions de vente</a> · <a href="legal/confidentialite.html">Confidentialité</a>`;
 function sheetSuppression(){openSheet(shh('Supprimer mon compte')+`<p>Votre compte sera fermé : nom et numéro effacés, boutique et catalogue retirés, vitrine retirée, sauvegarde en ligne du carnet effacée. Les ventes et paiements passés restent enregistrés sans vos coordonnées, comme l’exige la comptabilité.</p>
   ${role()==='salon'?'<p class="small">Le carnet de ce téléphone (agenda, fiches, caisse) n’est pas touché.</p>':''}<p class="small">Impossible tant qu’une commande, une vente ou un acompte est en cours.</p>
@@ -871,6 +877,7 @@ function vReseau(){const sub=st.sub,c=st.net.compte;let body='';
   else if(!c)body+=`<p class="empty">Connectez-vous pour ${sub==='demandes'?'recevoir les demandes de rendez-vous':sub==='achats'?'suivre vos commandes':'publier la vitrine de votre salon'}.</p>`;
   else body+=sub==='demandes'?vDemandesSalon():sub==='achats'?vMesCommandes():vVitrine();
   if(c)body+=`<p class="small" style="margin-top:22px">Connecté : ${esc(c.nom)} · ${esc(c.telephone)}${c.pro?' · Salon Pro':''} · <button type="button" class="lnk" data-n="logout">Se déconnecter</button></p>`;
+  body+=`<div class="btns" style="margin-top:22px"><button class="btn" type="button" data-n="inviter">Inviter mes clientes et des amis</button></div>`;
   body+=`<p class="small" style="margin-top:${c?6:22}px">${legalLinks()} · <button type="button" class="lnk" data-n="admin">Administration du réseau</button>${c?' · <button type="button" class="lnk" data-n="supprimer">Supprimer mon compte</button>':''}</p>`;
   return page(bandN('Réseau','Fournisseurs, réservations des clientes, Salon Pro',segBand(sub,[['fournisseurs','Fournisseurs'],['achats','Achats'],['demandes','Demandes'],['vitrine','Vitrine & Pro']],'sub')),body)}
 function vDemandesSalon(){const v=need('dem',()=>api('/api/mon-salon/demandes'));if(v===undefined)return LOADING;if(v.erreur)return errBox(v);
@@ -1044,7 +1051,7 @@ function icsURL(d){const t=x=>String(x||'').replace(/([,;\\])/g,'\\$1').replace(
 /* ---- account (sellers and clients), administration ---- */
 function vCompte(){const c=st.net.compte;if(!c)return page(bandN('Compte',''),`<div class="btns"><button class="btn p" type="button" data-n="login">Se connecter</button></div>`);
   return page(bandN('Compte',esc(c.nom)),`<div class="tile" style="margin-top:16px"><span>Téléphone</span><b style="font-size:18px">${esc(c.telephone)}</b></div><div class="tile" style="margin-top:10px"><span>Ville</span><b style="font-size:18px">${esc([c.quartier,c.ville].filter(Boolean).join(', '))} · ${esc((PAYS[c.pays]||PAYS.XX).nom)}</b></div>
-   <div class="btns" style="margin-top:16px"><button class="btn" type="button" data-n="logout">Se déconnecter</button></div><p class="small" style="margin-top:28px">${legalLinks()}</p><p class="small"><button type="button" class="lnk" data-n="supprimer">Supprimer mon compte</button> · <button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`)}
+   <div class="btns" style="margin-top:16px"><button class="btn p" type="button" data-n="inviter">Inviter des amis</button><button class="btn" type="button" data-n="logout">Se déconnecter</button></div><p class="small" style="margin-top:28px">${legalLinks()}</p><p class="small"><button type="button" class="lnk" data-n="supprimer">Supprimer mon compte</button> · <button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`)}
 const fin=(base,mois)=>{const d=parse(base&&base>today()?base:today());d.setMonth(d.getMonth()+mois);return iso(d)};
 function vAdmin(){if(!lsGet(NA))return page(bandN('Administration','Réservé à la gestion du réseau'),`<form id="fad"><div class="fl"><label for="ad-t">Jeton d’administration</label><input id="ad-t" type="password" required autocomplete="off"><small class="hint">C’est la valeur NEXORA_ADMIN_TOKEN du service Render.</small></div><div class="fl"><button class="btn p" type="submit">Entrer</button></div></form><p class="small"><button type="button" class="lnk" data-n="quitadmin">Retour</button></p>`);
   const mois=st.admMois||today().slice(0,7);
@@ -1124,6 +1131,7 @@ g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-n]')
   else if(n==='acompte'){t.disabled=true;await payer('/api/mes-demandes/'+id+'/acompte');t.disabled=false}
   else if(n==='option'){t.disabled=true;await payer('/api/options',{objet:v,code:t.dataset.id||''});t.disabled=false}
   else if(n==='statj'){st.statJ=+v;render()}
+  else if(n==='inviter')inviter();
   else if(n==='notif'){t.disabled=true;await askNotif();render()}
   else if(n==='gal-del'){if(!arm(t))return;try{await api('/api/mon-salon/photos/'+id,{method:'DELETE'});refresh('vitrine','sts');toast('Photo retirée')}catch(x){toast(x.message)}}
   else if(n==='cloud-save'){cloudSave(true)}

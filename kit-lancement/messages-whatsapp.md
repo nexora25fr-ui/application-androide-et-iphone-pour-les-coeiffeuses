@@ -1,8 +1,9 @@
 # Messages prêts à envoyer (WhatsApp, Facebook, statuts)
 
 Copiez, remplacez ce qui est entre crochets, envoyez. Joignez le visuel `visuel-whatsapp.png`
-ou l'affiche qui correspond à la personne. Le lien est toujours le même :
-**https://nexora-carnet-salon.onrender.com**
+ou l'affiche qui correspond à la personne. Le lien est toujours le même (il reconnaît
+Android, iPhone ou ordinateur et donne toujours la dernière version) :
+**https://nexora-carnet-salon.onrender.com/telecharger**
 
 Conseil : envoyez un message **personnel** (avec le prénom) plutôt qu'un message groupé.
 Un message en face à face, montré sur votre téléphone, marche encore mieux.
@@ -18,7 +19,7 @@ Un message en face à face, montré sur votre téléphone, marche encore mieux.
 > Vous pouvez y mettre votre boutique **gratuitement** : vos mèches, vos couleurs, vos prix.
 > Vous ne payez rien tant que vous ne vendez pas (8 % seulement sur ce que vous vendez).
 > L'acheteur paie dans l'application **avant** la livraison : plus de crédit, plus d'impayés.
-> Ça prend 2 minutes : https://nexora-carnet-salon.onrender.com
+> Ça prend 2 minutes : https://nexora-carnet-salon.onrender.com/telecharger
 > → choisissez « Un vendeur de mèches ou de produits ».
 > Je peux passer vous aider à remplir votre catalogue si vous voulez.
 
@@ -49,7 +50,7 @@ Un message en face à face, montré sur votre téléphone, marche encore mieux.
 > en F CFA, les rappels WhatsApp de la veille en un geste, les photos de vos coiffures
 > sur votre vitrine, et les vendeurs de mèches de la ville avec leurs prix.
 > **Inscription gratuite**, et **1 mois de Salon Pro offert**.
-> https://nexora-carnet-salon.onrender.com → « Un salon ou une coiffeuse ».
+> https://nexora-carnet-salon.onrender.com/telecharger → « Un salon ou une coiffeuse ».
 
 ### Relance
 > Bonjour [prénom], avez-vous essayé NEXORA Coiffure ?
@@ -70,7 +71,7 @@ Un message en face à face, montré sur votre téléphone, marche encore mieux.
 Donnez ce message aux salons inscrits : c'est le salon qui l'envoie à ses clientes.
 
 > Bonjour ! Vous pouvez maintenant **réserver chez [nom du salon]** directement depuis
-> votre téléphone, sans appeler : https://nexora-carnet-salon.onrender.com
+> votre téléphone, sans appeler : https://nexora-carnet-salon.onrender.com/telecharger
 > (choisissez « Une cliente »). Vous y trouverez aussi les mèches et les produits
 > de la ville, avec les prix. C'est gratuit.
 
@@ -84,7 +85,7 @@ Avec `visuel-whatsapp.png` :
 > ✅ Réservations avec acompte : fini les rendez-vous non honorés
 > ✅ Mèches et produits de la ville, avec les prix
 > ✅ Paiement Mobile Money sécurisé
-> Gratuit 👉 https://nexora-carnet-salon.onrender.com
+> Gratuit 👉 https://nexora-carnet-salon.onrender.com/telecharger
 
 Pour les groupes Facebook de coiffeuses et de vendeuses, ajoutez une question à la fin
 (« Combien de rendez-vous non honorés avez-vous eu ce mois-ci ? ») : les publications
