@@ -1,7 +1,7 @@
 {
-  "name": "Carnet du salon",
-  "short_name": "Carnet",
-  "description": "Agenda, fiches clients, caisse et tarifs pour coiffeuses.",
+  "name": "NEXORA Coiffure",
+  "short_name": "NEXORA Coiffure",
+  "description": "Salons de coiffure, vendeurs de mèches et clientes : rendez-vous, carnet, caisse, mèches et produits.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

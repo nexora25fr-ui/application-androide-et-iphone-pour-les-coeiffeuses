@@ -1,4 +1,4 @@
-// Service worker du Carnet du salon : l'application s'ouvre même sans réseau.
+// Service worker de NEXORA Coiffure : l'application s'ouvre même sans réseau.
 // La version (paramètre ?v= posé par scripts/construire.mjs) change à chaque construction,
 // ce qui remplace l'ancien cache.
 const VERSION = 'carnet-' + (new URL(self.location).searchParams.get('v') || 'dev');

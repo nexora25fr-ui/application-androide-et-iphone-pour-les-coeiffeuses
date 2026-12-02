@@ -240,8 +240,8 @@ def retour(request: Request, ref: str = "", app: str = "", db: Session = Depends
     message = {"payee": "Paiement reçu. Merci !", "echouee": "Le paiement n'a pas abouti. Vous pouvez réessayer depuis l'application.",
                "en_attente": "Paiement en cours de confirmation : l'application se mettra à jour d'elle-même."}.get(statut, "Paiement introuvable.")
     cible = (retour_autorise(app, adresse_publique(request)) or "/").split("?")[0] + "?paiement=" + urllib.parse.quote(ref)
-    return _page("Carnet du salon", f"<p>{html.escape(message)}</p><p>Revenez dans l'application Carnet du salon pour suivre la suite.</p>"
-                                    f"<a class='btn' href='{html.escape(cible)}'>Revenir au Carnet du salon</a>")
+    return _page("NEXORA Coiffure", f"<p>{html.escape(message)}</p><p>Revenez dans l'application NEXORA Coiffure pour suivre la suite.</p>"
+                                    f"<a class='btn' href='{html.escape(cible)}'>Revenir à NEXORA Coiffure</a>")
 
 
 @router.get("/paiement/demo/{reference}")

@@ -13,7 +13,7 @@ Un message en face à face, montré sur votre téléphone, marche encore mieux.
 
 ### Premier contact
 > Bonjour [prénom] 👋
-> Je lance **Carnet du salon**, une application où les coiffeuses et leurs clientes de [ville]
+> Je lance **NEXORA Coiffure**, une application où les coiffeuses et leurs clientes de [ville]
 > cherchent leurs mèches et leurs produits.
 > Vous pouvez y mettre votre boutique **gratuitement** : vos mèches, vos couleurs, vos prix.
 > Vous ne payez rien tant que vous ne vendez pas (8 % seulement sur ce que vous vendez).
@@ -23,7 +23,7 @@ Un message en face à face, montré sur votre téléphone, marche encore mieux.
 > Je peux passer vous aider à remplir votre catalogue si vous voulez.
 
 ### Relance (3 à 5 jours après)
-> Bonjour [prénom], vous avez pu ouvrir votre boutique sur Carnet du salon ?
+> Bonjour [prénom], vous avez pu ouvrir votre boutique sur NEXORA Coiffure ?
 > Les salons du quartier [quartier] commencent à s'inscrire. Les premières boutiques
 > sont les premières vues. Je passe [jour] pour vous aider si besoin.
 
@@ -43,7 +43,7 @@ Un message en face à face, montré sur votre téléphone, marche encore mieux.
 ### Premier contact
 > Bonjour [prénom] 👋
 > Vous en avez marre des clientes qui réservent et ne viennent pas ?
-> Avec **Carnet du salon**, la cliente réserve et paie un **acompte** par Mobile Money.
+> Avec **NEXORA Coiffure**, la cliente réserve et paie un **acompte** par Mobile Money.
 > Si elle ne vient pas, l'acompte vous reste.
 > Dans la même application : votre agenda, les fiches de vos clientes, votre caisse
 > en F CFA, les rappels WhatsApp de la veille en un geste, les photos de vos coiffures
@@ -52,7 +52,7 @@ Un message en face à face, montré sur votre téléphone, marche encore mieux.
 > https://nexora-carnet-salon.onrender.com → « Un salon ou une coiffeuse ».
 
 ### Relance
-> Bonjour [prénom], avez-vous essayé Carnet du salon ?
+> Bonjour [prénom], avez-vous essayé NEXORA Coiffure ?
 > Le plus simple pour commencer : notez vos rendez-vous de demain dans l'agenda.
 > L'application vous prépare même le message de rappel à envoyer à la cliente.
 

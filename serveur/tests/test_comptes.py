@@ -51,5 +51,5 @@ def test_pays_et_application_servie(client):
     assert client.get("/health").json() == {"statut": "ok"}
     assert client.get("/ready").status_code == 200
     page = client.get("/")
-    assert page.status_code == 200 and "Carnet du salon" in page.text
+    assert page.status_code == 200 and "NEXORA Coiffure" in page.text
     assert client.get("/api/pays", headers={"Origin": "https://exemple.org"}).headers["access-control-allow-origin"] == "*"

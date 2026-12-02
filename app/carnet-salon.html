@@ -1,4 +1,4 @@
-<title>Carnet du salon</title>
+<title>NEXORA Coiffure</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -736,14 +736,14 @@ function drawTabs(){const T=tabsFor(),nav=document.querySelector('.tabs'),sig=T.
   if(nav.dataset.sig!==sig){nav.dataset.sig=sig;nav.style.setProperty('--n',T.length);nav.innerHTML=T.map(([k,l,i])=>`<button data-tab="${k}" type="button"><svg viewBox="0 0 24 24">${ICON[i]}</svg>${l}</button>`).join('')}
   if(!['admin','bienvenue'].includes(st.tab)&&!T.some(t=>t[0]===st.tab))st.tab=T[0][0];
   nav.hidden=st.tab==='bienvenue';nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===st.tab?'page':'false'))}
-const bandN=(title,sub,below='',extra='')=>`<header class="band g"><div class="wrap"><div class="top"><p class="sal">${esc(role()==='salon'?st.set.name:(st.net.compte?st.net.compte.nom:'Carnet du salon'))}</p>${extra}</div><h1 class="d">${title}</h1>${sub?`<p class="sum">${sub}</p>`:''}${below}</div></header>`;
+const bandN=(title,sub,below='',extra='')=>`<header class="band g"><div class="wrap"><div class="top"><p class="sal">${esc(role()==='salon'?st.set.name:(st.net.compte?st.net.compte.nom:'NEXORA Coiffure'))}</p>${extra}</div><h1 class="d">${title}</h1>${sub?`<p class="sum">${sub}</p>`:''}${below}</div></header>`;
 const page=(band,body)=>band+noteHTML()+`<section class="g"><div class="wrap list">${body}</div></section>`;
 const segBand=(cur,opts,attr)=>`<div class="seg3${opts.length>3?' n4':''}" role="group" style="margin-top:14px">${opts.map(([k,l])=>`<button type="button" data-n="${attr}" data-v="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div>`;
 
 /* ---- first launch: who is using the app ---- */
 function vBienvenue(){
   const c=(k,t,d,cat)=>`<button type="button" data-n="profil" data-v="${k}">${tress([{c:cat}],44)}<span><b>${t}</b><span class="sv">${d}</span></span></button>`;
-  return `<header class="band g"><div class="wrap"><h1 class="d" style="margin-top:28px">Bienvenue</h1><p class="sum">Le carnet des salons de coiffure, relié aux vendeurs de mèches et de produits, et aux clientes.</p></div></header>
+  return `<header class="band g"><div class="wrap"><h1 class="d" style="margin-top:28px">Bienvenue</h1><p class="sum">NEXORA Coiffure : le carnet des salons de coiffure, relié aux vendeurs de mèches et de produits, et aux clientes.</p></div></header>
   <section class="g"><div class="wrap list"><h2 style="font:400 28px/1.1 'Instrument Serif',Georgia,serif;margin:18px 0 0">Vous êtes…</h2><div class="choix">
   ${c('salon','Un salon ou une coiffeuse','Agenda, fiches clients, caisse, fournisseurs et demandes de rendez-vous.','coupe')}
   ${c('vendeur','Un vendeur de mèches ou de produits','Votre boutique et votre catalogue visibles par les salons et les clientes.','meches')}
@@ -776,7 +776,7 @@ function sheetAuth(mode='signup',r='salon'){
 function logout(){api('/api/comptes/deconnexion',{method:'POST'}).catch(()=>{});st.net={};saveNet();lsSet(NP,null);st.nd={};st.tab='agenda';render();toast('Déconnecté')}
 
 /* ---- directory of sellers and their items (salons, clients and sellers all use it) ---- */
-function artCard(a,b){b=b||a.boutique||{};st.artIdx[a.id]={a,b};const msg=`Bonjour ${b.nom||''}, je vous contacte depuis Carnet du salon. Avez-vous : ${a.nom}${a.couleur?', couleur '+a.couleur:''}${a.longueur?', '+a.longueur:''} à ${fmt(a.prix,a.devise)} ?`,ap=approx(a.prix,a.devise);
+function artCard(a,b){b=b||a.boutique||{};st.artIdx[a.id]={a,b};const msg=`Bonjour ${b.nom||''}, je vous contacte depuis NEXORA Coiffure. Avez-vous : ${a.nom}${a.couleur?', couleur '+a.couleur:''}${a.longueur?', '+a.longueur:''} à ${fmt(a.prix,a.devise)} ?`,ap=approx(a.prix,a.devise);
   const ou=[b.quartier,b.ville].filter(Boolean).join(', ')+(st.f.monde&&b.pays?' · '+paysNom(b.pays):'');
   const moi=st.net.compte&&st.net.compte.role==='vendeur'&&st.nd.maboutique&&st.nd.maboutique.id===b.id;
   const action=!a.disponible?'':payOK()&&b.paiement_en_ligne!==false?(moi?'':`<button class="btn p sm" type="button" data-n="commander" data-id="${+a.id}">Commander</button>`):waBtn(b.whatsapp,msg);
@@ -806,7 +806,7 @@ function vMesCommandes(){const v=need('mescmd',()=>api('/api/mes-commandes'));if
     <p class="meta">${esc(lignesTxt(c))} · <b>${fmt(c.total,c.devise)}</b></p><p class="small">N° ${esc(c.reference)} · ${esc(dshort(c.cree_le.slice(0,10)))} · ${c.mode==='livraison'?'livraison : '+esc(c.adresse):'retrait à la boutique'}</p>${c.probleme?`<p class="meta">Problème : « ${esc(c.probleme)} »</p>`:''}
     ${b.whatsapp?telLine(b.whatsapp):''}<div class="btns">${c.statut==='a_payer'?`<button class="btn p" type="button" data-n="repayer" data-id="${+c.id}">Payer ${fmt(c.total,c.devise)}</button>`:''}
     ${c.statut==='payee'||c.statut==='expediee'?`<button class="btn p" type="button" data-n="recue" data-id="${+c.id}">J’ai reçu ma commande</button><button class="btn" type="button" data-n="probleme" data-id="${+c.id}">Signaler un problème</button>`:''}
-    ${b.whatsapp?waBtn(b.whatsapp,`Bonjour ${b.nom}, au sujet de ma commande ${c.reference} (Carnet du salon).`):''}</div></div>`}).join('')}
+    ${b.whatsapp?waBtn(b.whatsapp,`Bonjour ${b.nom}, au sujet de ma commande ${c.reference} (NEXORA Coiffure).`):''}</div></div>`}).join('')}
 function vVentes(){const v=need('ventes',()=>api('/api/ma-boutique/commandes'));let body;
   if(v===undefined)body=LOADING;else if(v.erreur)body=errBox(v);
   else if(!v.length)body='<p class="empty">Pas encore de vente. Les commandes payées dans l’application apparaissent ici, avec le numéro de l’acheteur.</p>';
@@ -835,7 +835,7 @@ const scopeSel=()=>`<select id="ns" aria-label="Pays"><option value="">${esc(pay
 function sheetProbleme(id){openSheet(shh('Signaler un problème')+`<form id="fpb"><div class="fl"><label for="pb-t">Que se passe-t-il ?</label><textarea id="pb-t" required minlength="5" placeholder="Ex. : pas reçu, couleur différente, quantité manquante"></textarea></div><p class="small">Le versement au vendeur est bloqué le temps que l’administration examine le problème.</p><div class="fl"><button class="btn p wide" type="submit">Envoyer</button></div></form>`);
   g('fpb').addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/mes-commandes/'+id+'/probleme',{method:'POST',body:{texte:g('pb-t').value}});closeSheet();refresh('mescmd');toast('Problème signalé')}catch(x){toast(x.message)}})}
 async function sheetShop(id){let b;try{b=await api('/api/boutiques/'+id,{auth:false})}catch(e){toast(e.message);return}
-  const msg=`Bonjour ${b.nom}, je vous contacte depuis Carnet du salon.`;
+  const msg=`Bonjour ${b.nom}, je vous contacte depuis NEXORA Coiffure.`;
   openSheet(shh(esc(b.nom),esc([b.types.map(x=>x==='meches'?'Mèches':'Produits').join(' et '),[b.quartier,b.ville].filter(Boolean).join(', '),paysNom(b.pays)].join(' · ')))+
    (b.une?'<p><span class="une">À la une</span></p>':'')+(b.description?`<p>${esc(b.description)}</p>`:'')+(b.adresse?`<p class="meta"><b>Adresse :</b> ${esc(b.adresse)}</p>`:'')+
    `<p class="meta">${[b.livraison?'Livraison possible':'Retrait en boutique',b.international?'envoi à l’international':''].filter(Boolean).join(' · ')} · prix en ${esc(devName(b.devise))}</p>`+telLine(b.whatsapp)+
@@ -989,7 +989,7 @@ async function sheetSalon(id){let s;try{s=await api('/api/salons/'+id,{auth:fals
   const c=st.net.compte,demain=add(today(),1);
   openSheet(shh(esc(s.nom),esc([[s.quartier,s.ville].filter(Boolean).join(', '),s.horaires].filter(Boolean).join(' · ')))+
    ((s.photos||[]).length?`<div class="gal strip">${s.photos.map(p=>`<button type="button" data-a="ph" data-src="${esc(photoURL(s.id,p.id))}" data-l="${esc(p.legende||'')}"><img src="${esc(photoURL(s.id,p.id))}" alt="${esc(p.legende||'Coiffure du salon')}" loading="lazy"></button>`).join('')}</div>`:'')+(s.description?`<p>${esc(s.description)}</p>`:'')+(s.adresse?`<p class="meta"><b>Adresse :</b> ${esc(s.adresse)}</p>`:'')+telLine(s.whatsapp)+
-   `<div class="btns" style="margin-top:10px">${waBtn(s.whatsapp,`Bonjour ${s.nom}, je vous contacte depuis Carnet du salon.`,'Écrire sur WhatsApp')}</div>
+   `<div class="btns" style="margin-top:10px">${waBtn(s.whatsapp,`Bonjour ${s.nom}, je vous contacte depuis NEXORA Coiffure.`,'Écrire sur WhatsApp')}</div>
    ${s.pro?'<p><span class="une" style="background:#e3d4f5;color:#3d1460">Salon Pro</span></p>':''}<h3 style="margin:20px 0 4px;font-size:17px">Prestations et prix</h3><div class="its">${s.prestations.map(p=>`<div>${tress([{c:p.c}],24)}<span>${esc(p.n)} <span class="small" style="display:inline">${dur(+p.d||0)}</span></span><b>${fmt(p.p,s.devise)}${approx(p.p,s.devise)?`<span class="small" style="display:block;font-weight:500">${esc(approx(p.p,s.devise))}</span>`:''}</b></div>`).join('')||'<p class="small">Tarifs non publiés.</p>'}</div>
    <h3 style="margin:20px 0 4px;font-size:17px">Demander un rendez-vous</h3>${s.acompte_pct&&s.paiement_en_ligne?`<p class="small">Ce salon demande un acompte de ${s.acompte_pct} % pour les prestations longues, à payer dans l’application une fois la demande acceptée.</p>`:''}`+(c&&c.role==='cliente'?`<form id="fde"><div class="fl"><label for="de-p">Prestation</label><select id="de-p">${s.prestations.map(p=>`<option>${esc(p.n)}</option>`).join('')}<option>Autre (préciser en note)</option></select></div>
    <div class="two"><div class="fl"><label for="de-d">Date</label><input id="de-d" type="date" min="${today()}" required value="${demain}"></div><div class="fl"><label for="de-h">Heure</label><input id="de-h" type="time" step="900" required value="10:00"></div></div>
@@ -1016,7 +1016,7 @@ function prochainHTML(v){const nx=v.filter(d=>d.statut==='acceptee'&&d.date>=tod
   return `<div class="stat ok"><b>${esc(quand)} à ${esc(nx.heure.replace(':','h'))}</b><p class="small">Prochain rendez-vous : ${esc(nx.prestation)} chez ${esc(nx.salon.nom)}${nx.salon.quartier?' ('+esc(nx.salon.quartier)+')':''}.</p>${btn}</div>`}
 /* calendar file with an alarm 2 hours before, for browsers (the phone apps use their own alerts) */
 function icsURL(d){const t=x=>String(x||'').replace(/([,;\\])/g,'\\$1').replace(/\n/g,' '),z=d.date.replace(/-/g,'')+'T'+d.heure.replace(':','')+'00',now=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
-  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Carnet du salon//FR','BEGIN:VEVENT',`UID:demande-${+d.id}@carnet-du-salon`,`DTSTAMP:${now}`,`DTSTART:${z}`,'DURATION:PT1H',`SUMMARY:${t(d.prestation+' – '+d.salon.nom)}`,`LOCATION:${t([d.salon.quartier,d.salon.ville].filter(Boolean).join(', '))}`,
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//NEXORA Coiffure//FR','BEGIN:VEVENT',`UID:demande-${+d.id}@nexora-coiffure`,`DTSTAMP:${now}`,`DTSTART:${z}`,'DURATION:PT1H',`SUMMARY:${t(d.prestation+' – '+d.salon.nom)}`,`LOCATION:${t([d.salon.quartier,d.salon.ville].filter(Boolean).join(', '))}`,
     'BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY',`DESCRIPTION:${t('Rendez-vous chez '+d.salon.nom)}`,'END:VALARM','END:VEVENT','END:VCALENDAR'];
   return 'data:text/calendar;charset=utf-8,'+encodeURIComponent(L.join('\r\n'))}
 /* ---- account (sellers and clients), administration ---- */
@@ -1032,7 +1032,7 @@ function vAdmin(){if(!lsGet(NA))return page(bandN('Administration','Réservé à
   const bad=[k,L,R,Vs,O].find(x=>x&&x.erreur);if(bad)return page(bandN('Administration',''),errBox(bad)+`<div class="btns"><button class="btn" type="button" data-n="admout">Changer de jeton</button><button class="btn" type="button" data-n="quitadmin">Retour</button></div>`);
   const XOF=n=>fmt(n,'XOF'),moisNom=cap(parse(mois+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}));
   const row=b=>{const[cl,t]=shopStatus(b);return `<div class="dem"><div class="dh"><b>${b.une?'<span class="une">À la une</span> ':''}${esc(b.nom)}</b><span class="stn ${cl==='ok'?'st-acceptee':cl==='wait'?'st-nouvelle':'st-refusee'}">${t}</span></div><p class="meta">${esc([b.compte.nom,b.compte.telephone,[b.quartier,b.ville].filter(Boolean).join(', '),paysNom(b.pays)].join(' · '))} · ${pl(b.nb_articles,'article')}</p>
-   <div class="btns">${b.statut!=='active'?`<button class="btn p" type="button" data-n="valider" data-id="${+b.id}">Valider</button>`:`<button class="btn" type="button" data-n="paye" data-id="${+b.id}">À la une payée hors appli</button>`}${b.statut!=='suspendue'?`<button class="btn dg" type="button" data-n="suspendre" data-id="${+b.id}">Suspendre</button>`:''}${waBtn(b.compte.telephone,`Bonjour ${b.compte.nom}, ici l’administration du réseau Carnet du salon.`)}</div></div>`};
+   <div class="btns">${b.statut!=='active'?`<button class="btn p" type="button" data-n="valider" data-id="${+b.id}">Valider</button>`:`<button class="btn" type="button" data-n="paye" data-id="${+b.id}">À la une payée hors appli</button>`}${b.statut!=='suspendue'?`<button class="btn dg" type="button" data-n="suspendre" data-id="${+b.id}">Suspendre</button>`:''}${waBtn(b.compte.telephone,`Bonjour ${b.compte.nom}, ici l’administration du réseau NEXORA Coiffure.`)}</div></div>`};
   const att=L.filter(b=>b.statut==='en_attente'),act=L.filter(b=>b.statut==='active'),sus=L.filter(b=>b.statut==='suspendue');
   const devs=[...new Set(PAYSDATA.pays.map(p=>p.devise))].filter(d=>!FIXES[d]).sort();
   const TYPEV={boutique:'Vendeur',salon:'Salon (acomptes)',remboursement:'Remboursement'};

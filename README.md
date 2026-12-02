@@ -1,4 +1,4 @@
-# Carnet du salon
+# NEXORA Coiffure
 
 Application pour coiffeuses, sur iPhone, Android et ordinateur : agenda, fiches clients, caisse et tarifs du salon, **et un réseau qui relie les salons, les vendeurs de mèches et de produits, et les clientes**. Montants et moyens de paiement selon le pays (franc CFA, Orange Money, Wave, MTN MoMo… ou euro, carte, chèque).
 
@@ -17,7 +17,7 @@ Dans les versions « sur l'appareil », l'onglet **Tarifs → Sauvegarde** expor
 
 - **iPhone** : ouvrir le site web dans Safari, toucher Partager puis « Sur l'écran d'accueil ». L'icône du carnet apparaît et l'application s'ouvre en plein écran.
 - **Android, site web** : ouvrir le site dans Chrome, menu ⋮ puis « Installer l'application » (ou « Ajouter à l'écran d'accueil »).
-- **Android, application** : sur le téléphone, télécharger le fichier `carnet-du-salon-X.Y.Z.apk` depuis la page Releases, l'ouvrir, puis autoriser l'installation depuis cette source quand Android le demande.
+- **Android, application** : sur le téléphone, télécharger le fichier `nexora-coiffure-X.Y.Z.apk` depuis la page Releases, l'ouvrir, puis autoriser l'installation depuis cette source quand Android le demande.
 
 ## Le réseau
 

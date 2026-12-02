@@ -198,7 +198,7 @@ def acheter_option(data: AchatIn, request: Request, compte: Compte = Depends(com
     db.add(p)
     db.flush()
     nom = ("Salon Pro " + plan["nom"]) if objet == "pro" else plan["nom"]
-    return paiements.creer_paiement(db, request, compte, "option", p.id, prix, dev, f"Carnet du salon : {nom}", data.retour)
+    return paiements.creer_paiement(db, request, compte, "option", p.id, prix, dev, f"NEXORA Coiffure : {nom}", data.retour)
 
 
 # ------------------------------------------------------------- administration

@@ -42,9 +42,9 @@ jobs:
             -clonedSourcePackagesDirPath build/SourcePackages \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
       - name: Empaqueter l'app du simulateur
-        run: cd build/Build/Products/Debug-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/carnet-du-salon-simulateur.zip" App.app
+        run: cd build/Build/Products/Debug-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/nexora-coiffure-simulateur.zip" App.app
       - uses: actions/upload-artifact@v7
         with:
-          name: carnet-du-salon-iphone-simulateur
-          path: carnet-du-salon-simulateur.zip
+          name: nexora-coiffure-iphone-simulateur
+          path: nexora-coiffure-simulateur.zip
           if-no-files-found: error

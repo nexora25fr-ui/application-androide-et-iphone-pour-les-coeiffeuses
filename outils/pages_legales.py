@@ -16,7 +16,7 @@ def page(cle,corps):
     nav=" · ".join(f'<a href="{k}.html"{" aria-current=page" if k==cle else ""}>{t}</a>' for k,t in DOCS.items())
     return f"""<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{DOCS[cle]} · Carnet du salon</title><meta name="theme-color" content="#5a1846">
+<title>{DOCS[cle]} · NEXORA Coiffure</title><meta name="theme-color" content="#5a1846">
 <style>
 :root{{color-scheme:light dark;--bg:#fff;--ink:#22151e;--mute:#6c5d67;--line:#efe6eb;--plum:#5a1846;--pink:#7a2a5e}}
 @media (prefers-color-scheme:dark){{:root{{--bg:#140c12;--ink:#f6edf3;--mute:#b8a7b1;--line:#2e2029;--plum:#401131;--pink:#e3a3ca}}}}
@@ -27,14 +27,14 @@ h2{{font-size:19px;margin:28px 0 6px}}p,li{{max-width:68ch}}a{{color:var(--pink)
 nav a[aria-current]{{font-weight:700;text-decoration:none;color:#fff}}.note{{border-left:3px solid var(--pink);padding:4px 12px;color:var(--mute)}}
 footer{{max-width:760px;margin:0 auto;padding:0 max(5vw,16px) 40px;color:var(--mute);font-size:14px}}
 </style></head><body>
-<header><a href="../">‹ Retour à l’application</a><h1>{DOCS[cle]}</h1><p>Carnet du salon · dernière mise à jour : {MAJ}</p><nav>{nav}</nav></header>
+<header><a href="../">‹ Retour à l’application</a><h1>{DOCS[cle]}</h1><p>NEXORA Coiffure · dernière mise à jour : {MAJ}</p><nav>{nav}</nav></header>
 <main>{corps}</main>
 <footer>{EDITEUR} · {SIEGE}{" · " + IMMATRICULATION if IMMATRICULATION else ""}<br>Questions, demandes ou réclamations : WhatsApp {WHATSAPP} ou via la {CONTACT}.</footer>
 </body></html>
 """
 CONDITIONS=f"""{IDENTITE}
 <h2>1. L’application</h2>
-<p>« Carnet du salon » est une application éditée par <b>NEXORA</b> (« l’éditeur »). Elle propose :</p>
+<p>« NEXORA Coiffure » est une application éditée par <b>NEXORA</b> (« l’éditeur »). Elle propose :</p>
 <ul><li>un <b>carnet de salon</b> (agenda, fiches clientes, caisse, tarifs), utilisable sans compte ;</li>
 <li>un <b>réseau</b> qui met en relation des salons de coiffure, des vendeurs de mèches et de produits capillaires, et des clientes : annuaire, catalogues, vitrines de salons, demandes de rendez-vous, commandes et paiements.</li></ul>
 <p>Utiliser le réseau implique d’accepter les présentes conditions, les <a href="vente.html">conditions de vente et de paiement</a> et la <a href="confidentialite.html">politique de confidentialité</a>.</p>
@@ -108,7 +108,7 @@ VENTE=f"""
 """
 CONFIDENTIALITE=f"""
 <h2>1. Qui est responsable de vos données</h2>
-<p>{EDITEUR} ({SIEGE}), éditeur de Carnet du salon, est responsable des données du réseau (comptes, boutiques, vitrines, demandes, commandes, paiements). Pour les fiches de clientes qu’un salon tient dans son carnet, c’est <b>le salon</b> qui en est responsable ; quand il utilise la sauvegarde en ligne (Salon Pro), NEXORA les héberge pour son compte et ne les utilise pas à d’autres fins.</p>
+<p>{EDITEUR} ({SIEGE}), éditeur de NEXORA Coiffure, est responsable des données du réseau (comptes, boutiques, vitrines, demandes, commandes, paiements). Pour les fiches de clientes qu’un salon tient dans son carnet, c’est <b>le salon</b> qui en est responsable ; quand il utilise la sauvegarde en ligne (Salon Pro), NEXORA les héberge pour son compte et ne les utilise pas à d’autres fins.</p>
 
 <h2>2. Données que nous traitons</h2>
 <ul><li><b>Compte</b> : nom, numéro de téléphone, pays, ville, quartier, rôle (salon, vendeur, cliente) ; le mot de passe n’est jamais conservé en clair (empreinte chiffrée « scrypt »).</li>

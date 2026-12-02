@@ -35,10 +35,10 @@ jobs:
         run: |
           V=$(node -p "require('./package.json').version")
           mkdir -p sortie
-          cp android/app/build/outputs/apk/debug/app-debug.apk "sortie/carnet-du-salon-$V.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "sortie/nexora-coiffure-$V.apk"
       - uses: actions/upload-artifact@v7
         with:
-          name: carnet-du-salon-android
+          name: nexora-coiffure-android
           path: sortie/*.apk
           if-no-files-found: error
       - name: Publier la version si elle est nouvelle
@@ -53,5 +53,5 @@ jobs:
             echo "La version v$V est déjà publiée : rien à faire."
           else
             gh release create "v$V" sortie/*.apk --target "$GITHUB_SHA" \
-              --title "Carnet du salon $V" --generate-notes
+              --title "NEXORA Coiffure $V" --generate-notes
           fi

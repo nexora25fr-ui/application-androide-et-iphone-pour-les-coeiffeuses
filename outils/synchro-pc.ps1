@@ -1,4 +1,4 @@
-# Synchronise le dossier courant du PC avec le dépôt GitHub du Carnet du salon,
+# Synchronise le dossier courant du PC avec le dépôt GitHub de NEXORA Coiffure,
 # puis le garde à jour tout seul (toutes les 5 minutes) grâce à une tâche planifiée Windows.
 #
 # Usage : ouvrir PowerShell dans le dossier « NEXORA COIFFURES » (barre d'adresse de
@@ -16,7 +16,7 @@
 
   Write-Host ''
   Write-Host "Dossier à synchroniser : $dossier" -ForegroundColor Cyan
-  $reponse = Read-Host 'Est-ce bien le dossier du Carnet du salon ? (O/N)'
+  $reponse = Read-Host 'Est-ce bien le dossier de NEXORA Coiffure ? (O/N)'
   if ($reponse -notmatch '^[oOyY]') {
     Write-Host 'Rien n''a été fait. Ouvrez PowerShell dans le bon dossier, puis relancez la commande.'
     return
@@ -44,7 +44,7 @@
   if (-not $lien) {
     & $git remote add origin $depot
   } elseif (($lien -replace '\.git$', '') -ne ($depot -replace '\.git$', '')) {
-    Write-Host "Le dossier pointait vers $lien : il pointe maintenant vers le dépôt du Carnet du salon." -ForegroundColor Yellow
+    Write-Host "Le dossier pointait vers $lien : il pointe maintenant vers le dépôt de NEXORA Coiffure." -ForegroundColor Yellow
     & $git remote set-url origin $depot
   }
 

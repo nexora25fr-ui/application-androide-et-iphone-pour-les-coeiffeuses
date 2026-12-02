@@ -1,4 +1,4 @@
-"""Serveur « Réseau » du Carnet du salon (FastAPI).
+"""Serveur « Réseau » de NEXORA Coiffure (FastAPI).
 
 Démarrage local :  cd serveur && uvicorn app.main:app --reload
 Sur Render :       voir render.yaml à la racine du dépôt.
@@ -32,7 +32,7 @@ async def demarrage(application: FastAPI):
     yield
 
 
-app = FastAPI(title="Carnet du salon — Réseau", version="1.0.0", lifespan=demarrage)
+app = FastAPI(title="NEXORA Coiffure — Réseau", version="1.0.0", lifespan=demarrage)
 # Jetons dans l'en-tête Authorization, jamais dans des cookies : l'ouverture à toutes les
 # origines (appli Android/iPhone, site web, fichier ouvert sur le PC) ne donne accès à aucune session.
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])

@@ -1,8 +1,8 @@
 {
-  "name": "carnet-du-salon",
-  "version": "1.5.0",
+  "name": "nexora-coiffure",
+  "version": "1.5.1",
   "private": true,
-  "description": "Carnet du salon : agenda, fiches clients, caisse et tarifs pour coiffeuses (web, Android, iPhone).",
+  "description": "NEXORA Coiffure : salons de coiffure, vendeurs de mèches et clientes (web, Android, iPhone).",
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {

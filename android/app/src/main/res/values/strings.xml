@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Carnet du salon</string>
-    <string name="title_activity_main">Carnet du salon</string>
+    <string name="app_name">NEXORA Coiffure</string>
+    <string name="title_activity_main">NEXORA Coiffure</string>
     <string name="package_name">fr.nexora.carnetsalon</string>
     <string name="custom_url_scheme">fr.nexora.carnetsalon</string>
 </resources>

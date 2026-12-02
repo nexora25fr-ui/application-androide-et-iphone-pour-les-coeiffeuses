@@ -1,4 +1,4 @@
-# Render « Blueprint » du serveur Réseau du Carnet du salon.
+# Render « Blueprint » du serveur Réseau de NEXORA Coiffure.
 # Dans Render : New → Blueprint → choisir ce dépôt. Voir README, section « Mettre le réseau en ligne ».
 services:
   - type: web

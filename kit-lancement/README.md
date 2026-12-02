@@ -1,4 +1,4 @@
-# Kit de lancement : Carnet du salon
+# Kit de lancement : NEXORA Coiffure
 
 Tout ce qu'il faut pour aller chercher les premiers vendeurs, salons et clientes.
 
