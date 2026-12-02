@@ -1,0 +1,11 @@
+# Consignes de travail (Carnet du salon)
+
+- Répondre en français, simplement : le propriétaire est commerçant, chaque choix vise à gagner de l'argent (zone franc CFA, Afrique, international).
+- Enchaîner les étapes sans attendre d'accord, sauf pour ce qui coûte de l'argent, publie des informations personnelles ou ne peut pas être annulé.
+- Chaque modification est enregistrée et envoyée sur `main` (GitHub) ; le PC (`C:\NEXORA COIFFURES`) se synchronise tout seul depuis GitHub.
+
+## Page de démonstration sur claude.ai : une seule version à la fois
+
+- La page de démonstration publiée depuis `app/carnet-salon.html` est : https://claude.ai/artifact/XHfuh1Q7vgH4tCtf2Avuzp
+- Pour la mettre à jour, publier sur **ce même lien** (paramètre `url` de l'outil Artifact, après l'avoir lu si la conversation ne l'a pas encore publié) : la nouvelle version remplace l'ancienne.
+- Ne jamais laisser deux pages « Carnet du salon » : si une nouvelle page est créée (nouveau lien), supprimer aussitôt l'ancienne et noter ici le nouveau lien.
