@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Agenda, fiches clients, caisse et tarifs pour coiffeuses.">
+<meta name="description" content="Salons de coiffure, vendeurs de mèches et clientes : rendez-vous, carnet, caisse, mèches et produits.">
 <meta name="theme-color" content="#5a1846">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Carnet">
+<meta name="apple-mobile-web-app-title" content="NEXORA Coiffure">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -17,7 +17,7 @@
 <script>
 /* Hors ligne : service worker, seulement sur un site web (pas dans l'appli native ni en fichier local). */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=e37ee57c25').catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=043814f3e4', { scope: './' }).catch(() => {}));
 }
 </script>
 </head>
@@ -306,7 +306,8 @@ const PAYORDER=Object.keys(PAYSDATA.paiements),PAYC=['#5a1846','#d0632f','#d6a23
 const payCodes=()=>[...(PAYS[st.set.pays]||PAYS.XX).paiements,'autre'];
 const payLabel=k=>k==='cb'?'Carte':(PAYSDATA.paiements[k]||'Autre');
 const payColor=k=>PAYC[Math.max(0,PAYORDER.indexOf(k==='cb'?'carte':k||'autre'))%PAYC.length];
-const st={mode:'wait',tab:'agenda',day:today(),cday:today(),cper:'mois',q:'',clients:{},rdv:{},extra:{},services:{},set:{...DEFSET},loaded:false,note:'',fetched:{}};
+const ADMIN_APP=!!window.NEXORA_ADMIN; /* NEXORA Admin: the same app opened on the administration only (www/admin/) */
+const st={mode:'wait',tab:ADMIN_APP?'admin':'agenda',day:today(),cday:today(),cper:'mois',q:'',clients:{},rdv:{},extra:{},services:{},set:{...DEFSET},loaded:false,note:'',fetched:{}};
 const since=add(today(),-120);
 let db=null;
 const dlg=g('sheet');
@@ -763,8 +764,8 @@ function tabsFor(){const r=role();
 function drawTabs(){const T=tabsFor(),nav=document.querySelector('.tabs'),sig=T.map(t=>t[0]).join();
   if(nav.dataset.sig!==sig){nav.dataset.sig=sig;nav.style.setProperty('--n',T.length);nav.innerHTML=T.map(([k,l,i])=>`<button data-tab="${k}" type="button"><svg viewBox="0 0 24 24">${ICON[i]}</svg>${l}</button>`).join('')}
   if(!['admin','bienvenue'].includes(st.tab)&&!T.some(t=>t[0]===st.tab))st.tab=T[0][0];
-  nav.hidden=st.tab==='bienvenue';nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===st.tab?'page':'false'))}
-const bandN=(title,sub,below='',extra='')=>`<header class="band g"><div class="wrap"><div class="top"><p class="sal">${esc(role()==='salon'?st.set.name:(st.net.compte?st.net.compte.nom:'NEXORA Coiffure'))}</p>${extra}</div><h1 class="d">${title}</h1>${sub?`<p class="sum">${sub}</p>`:''}${below}</div></header>`;
+  nav.hidden=st.tab==='bienvenue'||ADMIN_APP;nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===st.tab?'page':'false'))}
+const bandN=(title,sub,below='',extra='')=>`<header class="band g"><div class="wrap"><div class="top"><p class="sal">${esc(ADMIN_APP?'NEXORA Admin':role()==='salon'?st.set.name:(st.net.compte?st.net.compte.nom:'NEXORA Coiffure'))}</p>${extra}</div><h1 class="d">${title}</h1>${sub?`<p class="sum">${sub}</p>`:''}${below}</div></header>`;
 const page=(band,body)=>band+noteHTML()+`<section class="g"><div class="wrap list">${body}</div></section>`;
 const segBand=(cur,opts,attr)=>`<div class="seg3${opts.length>3?' n4':''}" role="group" style="margin-top:14px">${opts.map(([k,l])=>`<button type="button" data-n="${attr}" data-v="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div>`;
 
@@ -1053,12 +1054,12 @@ function vCompte(){const c=st.net.compte;if(!c)return page(bandN('Compte',''),`<
   return page(bandN('Compte',esc(c.nom)),`<div class="tile" style="margin-top:16px"><span>Téléphone</span><b style="font-size:18px">${esc(c.telephone)}</b></div><div class="tile" style="margin-top:10px"><span>Ville</span><b style="font-size:18px">${esc([c.quartier,c.ville].filter(Boolean).join(', '))} · ${esc((PAYS[c.pays]||PAYS.XX).nom)}</b></div>
    <div class="btns" style="margin-top:16px"><button class="btn p" type="button" data-n="inviter">Inviter des amis</button><button class="btn" type="button" data-n="logout">Se déconnecter</button></div><p class="small" style="margin-top:28px">${legalLinks()}</p><p class="small"><button type="button" class="lnk" data-n="supprimer">Supprimer mon compte</button> · <button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`)}
 const fin=(base,mois)=>{const d=parse(base&&base>today()?base:today());d.setMonth(d.getMonth()+mois);return iso(d)};
-function vAdmin(){if(!lsGet(NA))return page(bandN('Administration','Réservé à la gestion du réseau'),`<form id="fad"><div class="fl"><label for="ad-t">Jeton d’administration</label><input id="ad-t" type="password" required autocomplete="off"><small class="hint">C’est la valeur NEXORA_ADMIN_TOKEN du service Render.</small></div><div class="fl"><button class="btn p" type="submit">Entrer</button></div></form><p class="small"><button type="button" class="lnk" data-n="quitadmin">Retour</button></p>`);
+function vAdmin(){if(!lsGet(NA))return page(bandN('Administration','Réservé à la gestion du réseau'),`<form id="fad"><div class="fl"><label for="ad-t">Jeton d’administration</label><input id="ad-t" type="password" required autocomplete="off"><small class="hint">C’est la valeur NEXORA_ADMIN_TOKEN du service Render.</small></div><div class="fl"><button class="btn p" type="submit">Entrer</button></div></form>${ADMIN_APP?'':'<p class="small"><button type="button" class="lnk" data-n="quitadmin">Retour</button></p>'}`);
   const mois=st.admMois||today().slice(0,7);
   const k=need('adm-ch',()=>api('/api/admin/chiffres',{admin:true})),L=need('adm-b',()=>api('/api/admin/boutiques',{admin:true})),R=need('adm-rev?'+mois,()=>api('/api/admin/revenus?mois='+mois,{admin:true})),
     Vs=need('adm-v',()=>api('/api/admin/versements',{admin:true})),O=need('adm-offre',()=>api('/api/admin/offre',{admin:true})),T=need('adm-taux',()=>api('/api/devises',{auth:false}));need('params',()=>api('/api/parametres',{auth:false}));
   if([k,L,R,Vs,O,T].includes(undefined))return page(bandN('Administration',''),LOADING);
-  const bad=[k,L,R,Vs,O].find(x=>x&&x.erreur);if(bad)return page(bandN('Administration',''),errBox(bad)+`<div class="btns"><button class="btn" type="button" data-n="admout">Changer de jeton</button><button class="btn" type="button" data-n="quitadmin">Retour</button></div>`);
+  const bad=[k,L,R,Vs,O].find(x=>x&&x.erreur);if(bad)return page(bandN('Administration',''),errBox(bad)+`<div class="btns"><button class="btn" type="button" data-n="admout">Changer de jeton</button>${ADMIN_APP?'':'<button class="btn" type="button" data-n="quitadmin">Retour</button>'}</div>`);
   const XOF=n=>fmt(n,'XOF'),moisNom=cap(parse(mois+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}));
   const row=b=>{const[cl,t]=shopStatus(b);return `<div class="dem"><div class="dh"><b>${b.une?'<span class="une">À la une</span> ':''}${esc(b.nom)}</b><span class="stn ${cl==='ok'?'st-acceptee':cl==='wait'?'st-nouvelle':'st-refusee'}">${t}</span></div><p class="meta">${esc([b.compte.nom,b.compte.telephone,[b.quartier,b.ville].filter(Boolean).join(', '),paysNom(b.pays)].join(' · '))} · ${pl(b.nb_articles,'article')}</p>
    <div class="btns">${b.statut!=='active'?`<button class="btn p" type="button" data-n="valider" data-id="${+b.id}">Valider</button>`:`<button class="btn" type="button" data-n="paye" data-id="${+b.id}">À la une payée hors appli</button>`}${b.statut!=='suspendue'?`<button class="btn dg" type="button" data-n="suspendre" data-id="${+b.id}">Suspendre</button>`:''}${waBtn(b.compte.telephone,`Bonjour ${b.compte.nom}, ici l’administration du réseau NEXORA Coiffure.`)}</div></div>`};
@@ -1086,7 +1087,7 @@ function vAdmin(){if(!lsGet(NA))return page(bandN('Administration','Réservé à
    <div class="sec"><h2>Taux de change</h2><p class="small">Pour 1 000 F CFA · source : ${esc(T.source)}${T.maj_le?' · '+esc(dshort(T.maj_le.slice(0,10))):''}. Franc CFA : 1 € = 655,957 F CFA, parité fixe.</p>
     <div class="bars" style="grid-template-columns:minmax(0,1fr) auto auto">${['EUR',...devs].map(d=>`<span>${esc(devName(d))}</span><span class="small" style="margin:0">${T.manuels&&T.manuels[d]?'corrigé':''}</span><b>${fmt(Math.round(conv(1000,'XOF',d)*100)/100,d)}</b>`).join('')}</div>
     <form id="fta" class="two" style="margin-top:12px;align-items:end"><div class="fl"><label for="ta-d">Corriger un taux</label><select id="ta-d">${devs.map(d=>`<option value="${d}">${esc(devName(d))}</option>`).join('')}</select></div><div class="fl"><label for="ta-v">Unités pour 1 € (vide : automatique)</label><input id="ta-v" type="number" min="0" step="any" inputmode="decimal"></div><div class="fl"><button class="btn" type="submit">Appliquer</button></div></form></div>
-   <p class="small" style="margin-top:22px"><button type="button" class="lnk" data-n="admout">Quitter l’administration sur cet appareil</button> · <button type="button" class="lnk" data-n="quitadmin">Retour</button></p>`)}
+   <p class="small" style="margin-top:22px"><button type="button" class="lnk" data-n="admout">Quitter l’administration sur cet appareil</button>${ADMIN_APP?'':' · <button type="button" class="lnk" data-n="quitadmin">Retour</button>'}</p>`)}
 async function sheetPaiement(id){const b=(st.nd['adm-b']||[]).find(x=>x.id===id);if(!b)return;let o;try{o=await api('/api/offres?pays='+b.pays,{auth:false})}catch(e){toast(e.message);return}
   openSheet(shh('À la une payée hors appli',esc(b.nom)+' · '+esc(paysNom(b.pays)))+`<form id="fpa"><div class="two"><div class="fl"><label for="pa-mo">Durée (mois)</label><input id="pa-mo" type="number" min="1" max="24" value="1" required></div><div class="fl"><label for="pa-m">Montant reçu (${esc(devName(o.devise))})</label><input id="pa-m" type="number" min="0" step="any" inputmode="decimal" required value="${o.une.prix}"></div></div>
    <div class="two"><div class="fl"><label for="pa-y">Moyen</label><select id="pa-y">${[...(PAYS[b.pays]||PAYS.XX).paiements,'autre'].map(m=>`<option value="${m}">${esc(payLabel(m))}</option>`).join('')}</select></div><div class="fl"><label for="pa-r">Référence</label><input id="pa-r" placeholder="N° de transaction"></div></div>
@@ -1167,7 +1168,7 @@ function netBoot(){if(!API)return;loadTaux();api('/api/parametres',{auth:false})
   if(st.net.compte){if(role()!=='salon')st.tab=tabsFor()[0][0];api('/api/comptes/moi').then(c=>{st.net.compte=c;saveNet();render()}).catch(()=>{})}
   else if(!lsGet(NP)&&!Object.keys(st.clients).length&&!Object.keys(st.rdv).length)st.tab='bienvenue';
   /* direct address to the administration: …/?admin */
-  try{if(new URLSearchParams(location.search).has('admin')){st.back=st.tab;st.tab='admin'}}catch(e){}
+  try{if(ADMIN_APP)st.tab='admin';else if(new URLSearchParams(location.search).has('admin')){st.back=st.tab;st.tab='admin'}}catch(e){}
   render()}
 
 /* ---------- boot ---------- */

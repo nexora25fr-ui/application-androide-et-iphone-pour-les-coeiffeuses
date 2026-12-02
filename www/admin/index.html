@@ -1,0 +1,1184 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Administration du réseau NEXORA Coiffure : boutiques, revenus, versements, litiges.">
+<meta name="theme-color" content="#1d1118">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NEXORA Admin">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<script>window.CARNET_API = "https://nexora-carnet-salon.onrender.com";window.NEXORA_ADMIN = true;</script>
+<script>
+/* Hors ligne : service worker, seulement sur un site web (pas dans l'appli native ni en fichier local). */
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) {
+  addEventListener('load', () => navigator.serviceWorker.register('../sw.js?v=043814f3e4', { scope: '../' }).catch(() => {}));
+}
+</script>
+</head>
+<body>
+<title>NEXORA Admin</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+/* VOICE everyday work tool for a hairdresser: warm, quick, precise
+   IDEA the salon's paper appointment book crossed with the colour swatch ring (nuancier)
+   PICTURE the day's chair-occupancy ribbon on a plum band, then the book with large hanging times; each service is a hair-swatch tress
+   COLOUR white ground, deep plum band, copper accent, one swatch colour per service family
+   TYPE Instrument Serif display + Figtree text
+   LAYOUT phone: plum band (date, week, ribbon), then the list, tab bar at the bottom; laptop: same, centred at 760px, bands full width */
+:root{color-scheme:light dark;--bg:#fff;--ink:#22151e;--mute:#6c5d67;--line:#efe6eb;--card:#fbf7f9;--edge:#d9ccd4;--field:#fff;--plum:#5a1846;--act:#5a1846;--pink:#7a2a5e;--on:#fff;--onm:#ecd3e3;--cu:#b4522a;--cul:#ffb586;--ok:#2b7a4c;--clip:#cdbfc8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#140c12;--ink:#f6edf3;--mute:#b8a7b1;--line:#2e2029;--card:#1d131a;--edge:#4a3743;--field:#1a1117;--plum:#401131;--act:#9c3f7c;--pink:#e3a3ca;--onm:#d7b7ca;--cu:#f0976a;--ok:#78cb9b;--clip:#6e5a66}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#140c12;--ink:#f6edf3;--mute:#b8a7b1;--line:#2e2029;--card:#1d131a;--edge:#4a3743;--field:#1a1117;--plum:#401131;--act:#9c3f7c;--pink:#e3a3ca;--onm:#d7b7ca;--cu:#f0976a;--ok:#78cb9b;--clip:#6e5a66}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,-apple-system,sans-serif;margin:0;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+.g{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:760px;margin:0 auto}
+.band{background:var(--plum);color:var(--on);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px}
+.sal{margin:0;font-weight:600;color:var(--onm);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav{display:flex;gap:6px}
+.nav button,.seg3{background:rgba(255,255,255,.13);border:0;border-radius:10px;color:#fff;min-width:40px;height:38px;font-weight:600;padding:0 12px}
+.d{font:400 clamp(36px,9vw,52px)/1.05 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;margin:6px 0 2px;position:relative}
+.jump{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.sum{margin:0;color:var(--onm);font-size:15px}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:16px}
+.wd{background:none;border:0;color:#fff;border-radius:12px;padding:6px 0 4px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:60px}
+.wd span{font-size:13px;color:var(--onm)}
+.wd b{font-size:19px;font-weight:600}
+.wd.td b{text-decoration:underline 2px var(--cul);text-underline-offset:4px}
+.wd.on{background:#fff;color:#5a1846}
+.wd.on span{color:#7a2a5e}
+.dots{height:6px;display:flex;gap:2px}
+.dots em{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.85}
+.rib{position:relative;height:24px;border-radius:7px;background:rgba(255,255,255,.12);margin-top:18px;overflow:hidden}
+.rib .sg{position:absolute;top:0;bottom:0;border-right:2px solid var(--plum)}
+.rib .nw{position:absolute;top:0;bottom:0;width:3px;background:var(--cul);transform:translateX(-1px)}
+.tk{position:relative;height:18px;margin-top:5px;font-size:13px;color:var(--onm)}
+.tk span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.tk span:first-child{transform:none}
+.tk span:last-child{transform:translateX(-100%)}
+.note{margin:14px auto 0;max-width:760px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--mute)}
+.list{padding-block:10px 24px}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:start;padding-top:10px}
+.tm{font:400 25px/1 'Instrument Serif',Georgia,serif;padding-top:13px;white-space:nowrap}
+.tm small{display:block;font:500 13px Figtree,sans-serif;color:var(--mute);margin-top:5px}
+.tm.f{color:var(--mute)}
+.cd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:64px}
+.cd:hover,.cl:hover,.svr:hover{border-color:var(--edge)}
+.cd b,.cl b{display:block;font-weight:650;font-size:17px;line-height:1.25}
+.sv{display:block;color:var(--mute);font-size:14px}
+.pr{text-align:right;font-weight:650;white-space:nowrap}
+.pr em{display:block;font-style:normal;font-size:13px;font-weight:500;color:var(--mute)}
+.s-fait .pr em{color:var(--ok)}
+.s-absent{opacity:.62}
+.s-absent b{text-decoration:line-through}
+.free{width:100%;text-align:left;border:1.5px dashed var(--edge);background:none;border-radius:14px;padding:12px 14px;color:var(--mute);font-size:15px;min-height:48px}
+.free:hover{border-color:var(--pink);color:var(--pink)}
+.nowl{display:flex;align-items:center;gap:8px;color:var(--cu);font-weight:650;font-size:13px;padding:12px 0 2px 74px}
+.nowl::after{content:'';flex:1;height:2px;background:var(--cu);border-radius:2px}
+.tr{flex:none;display:block}
+.load,.empty{color:var(--mute);padding:28px 0;text-align:center}
+.onb{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:14px}
+.onb h2,.sec h2{font:400 30px/1.1 'Instrument Serif',Georgia,serif;margin:0 0 8px}
+.onb p{margin:0 0 16px;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:46px;border-radius:12px;border:1px solid var(--edge);background:var(--field);font-weight:650;font-size:15px;padding:0 18px}
+.btn.p{background:var(--act);color:#fff;border-color:transparent}
+.btn.wide{width:100%}
+.btn.dg{color:#b3261e;border-color:#e6b8b3}
+.btn[data-armed]{background:#b3261e;color:#fff;border-color:transparent}
+.btn:disabled{opacity:.6}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--act);color:#fff;border:0;border-radius:999px;height:52px;padding:0 22px;font-weight:700;font-size:16px;box-shadow:0 6px 18px rgba(60,10,45,.28)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.tabs button{background:none;border:0;color:var(--mute);font-size:13px;font-weight:600;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:60px}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-current=page]{color:var(--pink)}
+.search{width:100%;margin-top:16px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:11px;padding:11px 12px;width:100%}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--pink);outline-offset:1px}
+.cl,.svr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+.tag{display:inline-block;font-size:13px;font-weight:650;color:var(--cu);margin-left:6px}
+.chev{color:var(--mute);font-size:22px}
+.sec{padding-top:22px}
+.sec h3{font-size:17px;margin:20px 0 4px;display:flex;align-items:center;gap:8px}
+.small{font-size:14px;color:var(--mute);margin:4px 0 0}
+.big{font:400 clamp(56px,15vw,84px)/1 'Instrument Serif',Georgia,serif;letter-spacing:-.02em;margin:10px 0 2px;white-space:nowrap}
+.seg3{display:inline-grid;grid-template-columns:repeat(3,auto);padding:3px;gap:2px;height:auto}
+.seg3 button{background:none;border:0;color:#fff;border-radius:8px;padding:7px 12px;font-weight:600;font-size:14px}
+.seg3 button[aria-pressed=true]{background:#fff;color:#5a1846}
+.cols{display:grid;gap:3px;align-items:end;height:120px;margin-top:18px}
+.cols i{display:block;background:rgba(255,255,255,.82);border-radius:3px 3px 0 0;min-height:2px}
+.cols i.hl{background:var(--cul)}
+.cls{display:grid;gap:3px;margin-top:6px;font-size:13px;color:var(--onm)}
+.cls span{display:flex;justify-content:center;white-space:nowrap;overflow:visible}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:4px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tile span{display:block;font-size:14px;color:var(--mute)}
+.tile b{display:block;font-size:24px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stk{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:12px;background:var(--line)}
+.lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:6px 16px;margin-top:10px;font-size:15px}
+.lg div{display:flex;align-items:center;gap:8px}
+.lg i{width:10px;height:10px;border-radius:3px;flex:none}
+.lg b{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,38%) auto;gap:8px 12px;align-items:center;margin-top:12px;font-size:15px}
+.bars .bt{height:10px;border-radius:5px}
+.bars b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.inst{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px;margin-top:10px}
+.inst div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px}
+.inst b{display:block;margin-bottom:4px}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,calc(100% - 32px));max-height:calc(100% - 32px);border-radius:20px;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(25,8,20,.5)}
+@media(max-width:600px){dialog{margin:auto 0 0;width:100%;max-width:100%;max-height:calc(100% - 24px - env(safe-area-inset-top,0px));border-radius:20px 20px 0 0}}
+.sh{padding:16px 20px calc(24px + env(safe-area-inset-bottom,0px))}
+.shh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:sticky;top:-16px;background:var(--bg);padding-top:4px;z-index:1}
+.shh h2{font:400 32px/1.1 'Instrument Serif',Georgia,serif;margin:0}
+.x{background:var(--card);border:1px solid var(--line);border-radius:50%;width:40px;height:40px;font-size:22px;line-height:1;flex:none}
+.fl{margin-top:14px;border:0;padding:0}
+.fl label,.fl legend{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.hint{display:block;font-size:14px;color:var(--mute);margin-top:5px;min-height:1em}
+.hint.al,.warn{color:#b3261e;font-weight:600}
+.warn{font-size:14px;margin:10px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--edge);border-radius:999px;padding:8px 12px;background:var(--field);display:inline-flex;gap:7px;align-items:center;font-size:15px;min-height:40px}
+.chip i{width:9px;height:9px;border-radius:50%}
+.chip small{color:var(--mute);font-size:13px}
+.chip[aria-pressed=true]{background:var(--act);color:#fff;border-color:transparent}
+.chip[aria-pressed=true] small{color:#f3dbe9}
+.meta{color:var(--mute);margin:4px 0 0}
+.its{margin-top:14px;border-top:1px solid var(--line)}
+.its div{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.its b{margin-left:auto;white-space:nowrap}
+.its .tot{font-weight:700}
+.alert{background:#fdecea;color:#8c1d18;border-radius:12px;padding:10px 12px;margin-top:12px;font-weight:600;font-size:15px}
+.pays{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.pays .btn{padding:0 6px}
+.okline{color:var(--ok);font-weight:650;margin:14px 0 6px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px;margin-top:16px}
+.rem{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;margin-top:14px}
+.hist div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hist .dt{white-space:nowrap;color:var(--mute);font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:15px;z-index:20;max-width:calc(100% - 32px)}
+/* network screens */
+.btn.sm{min-height:40px;padding:0 14px;font-size:14px}
+.demo{background:#fff3d6;color:#6b4300;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600;margin:10px 0 0}
+.tot{font-size:19px;font-weight:700;margin:14px 0 4px}
+.seg3.n4{grid-template-columns:repeat(4,auto)}
+.seg3.n4 button{padding:7px 9px;font-size:13px}
+.une{display:inline-block;background:var(--cul);color:#4a1a00;font-size:13px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:4px;vertical-align:1px}
+.cl.une-c{border-color:var(--cul)}
+.offre{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px}
+.offre b{display:block;font-weight:650}
+.offre .pr{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:17px}
+.filt{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.filt input,.filt select{min-height:46px}
+@media(max-width:600px){.filt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filt input[type=search]{grid-column:1/-1}}
+.seg2{display:inline-grid;grid-auto-flow:column;gap:2px;padding:3px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-top:14px}
+.seg2 button{border:0;background:none;border-radius:9px;padding:8px 14px;font-weight:600;font-size:15px;color:var(--mute);min-height:40px}
+.seg2 button[aria-pressed=true]{background:var(--act);color:#fff}
+.art{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px}
+.art img,.art .noimg{width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--line);display:grid;place-items:center}
+.art b{display:block;font-weight:650;line-height:1.25}
+.art .pr{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.btn.wa{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#1f8f4e;color:#fff;border-color:transparent;min-height:40px;padding:0 14px;font-size:14px}
+.lnk{background:none;border:0;padding:0;color:var(--pink);font-size:14px;text-align:left;text-decoration:underline;font-weight:600;display:block;margin-top:3px}
+p .lnk{display:inline;margin:0}
+/* salon gallery, photo viewer */
+.gal.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.gal figure{margin:0;position:relative}
+.gal img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:var(--line);display:block}
+.gal figcaption{font-size:13px;color:var(--mute);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gal .hid{position:absolute;top:6px;left:6px;background:rgba(20,8,16,.72);color:#fff;font-size:12px;font-weight:600;border-radius:6px;padding:1px 6px}
+.gal.strip{display:flex;gap:8px;overflow-x:auto;margin:12px 0 4px;padding-bottom:4px;scroll-snap-type:x mandatory}
+.gal.strip button{flex:0 0 auto;border:0;padding:0;background:none;scroll-snap-align:start;cursor:zoom-in}
+.gal.strip img{width:128px}
+.addph{display:inline-flex;align-items:center;margin-top:12px}
+.lbx{position:fixed;inset:0;background:rgba(10,5,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;padding:16px;cursor:zoom-out}
+.lbx img{max-width:100%;max-height:78vh;border-radius:12px}
+.lbx p{color:#fff;text-align:center;margin:12px 0 0;font-size:16px}
+img.prev{width:100%;max-height:46vh;object-fit:contain;border-radius:12px;background:var(--line);margin-top:8px;display:block}
+img.av{object-fit:cover;background:var(--line)}
+/* reminders card in the agenda */
+.remc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:var(--card);border:1.5px solid #d9a441;border-radius:14px;padding:12px 16px;margin:14px 0 4px}
+.remc.ok{border-color:#5fb684}
+.remc b{font-size:17px}
+.remc span{font-size:14px;color:var(--mute)}
+/* presence figures: tiles, visits per day, advice */
+.tile b.m{font-size:19px}
+.vis{margin-top:16px}
+.bcap{min-height:1.45em}
+.bgrid{display:flex;align-items:flex-end;height:96px;border-bottom:1px solid var(--edge);margin-top:6px}
+.bc{flex:1;height:100%;display:flex;align-items:flex-end}
+.bc i{display:block;width:100%;background:var(--act)}
+.bc.on i{background:var(--cu)}
+.bax{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
+.vis details{margin-top:8px;font-size:14px}
+.vis summary{cursor:pointer;color:var(--pink);font-weight:600}
+.tip{background:var(--card);border-left:3px solid var(--cu);border-radius:10px;padding:10px 12px;font-size:15px;margin:12px 0 0}
+p.small a{color:var(--pink)}
+.stat{border-radius:14px;padding:14px 16px;margin-top:14px;border:1.5px solid var(--line);background:var(--card)}
+.stat b{display:block;font-size:18px}
+.stat.ok{border-color:#5fb684}
+.stat.wait{border-color:#d9a441}
+.stat.ko{border-color:#d9776d}
+.dem{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px}
+.dem .btns{margin-top:10px;align-items:center}
+.dh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.stn{font-size:13px;font-weight:700;white-space:nowrap}
+.st-nouvelle{color:var(--cu)}
+.st-acceptee{color:var(--ok)}
+.st-refusee,.st-annulee{color:var(--mute)}
+.choix{display:grid;gap:12px;margin-top:14px}
+.choix button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.choix b{display:block;font-size:18px}
+.chip input{margin:0;accent-color:var(--act)}
+@media(min-width:900px){.list .row{grid-template-columns:80px minmax(0,1fr)}.nowl{padding-left:90px}}
+@media(prefers-reduced-motion:no-preference){.rib .sg{transition:width .3s,left .3s}}
+</style>
+
+<main id="app"></main>
+<button class="fab" id="fab" type="button">+ Rendez-vous</button>
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="agenda" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda</button>
+  <button data-tab="clients" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Clientèle</button>
+  <button data-tab="caisse" type="button"><svg viewBox="0 0 24 24"><path d="M17.5 6.5a7 7 0 1 0 0 11M4 10h9.5M4 14h9.5"/></svg>Caisse</button>
+  <button data-tab="tarifs" type="button"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.6 8.6 20 18M8.6 15.4 20 6"/></svg>Tarifs</button>
+</nav>
+<dialog id="sheet" aria-label="Détail"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+const g=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const p=String(s).split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
+const add=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>iso(new Date());
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const toMin=t=>{const p=String(t||'0:0').split(':').map(Number);return (p[0]||0)*60+(p[1]||0)};
+const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+/* amounts follow the salon's currency (F CFA, euro…) */
+const eur=n=>{n=Math.round((+n||0)*100)/100;const d=st.set.devise||'EUR';try{return new Intl.NumberFormat('fr-FR',{style:'currency',currency:d,minimumFractionDigits:0,maximumFractionDigits:n%1?2:0}).format(n)}catch(e){return n.toLocaleString('fr-FR')+'\u00a0'+d}};
+const dlong=s=>cap(parse(s).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
+const dshort=s=>parse(s).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+const dur=m=>m>=60?Math.floor(m/60)+' h'+(m%60?' '+pad(m%60):''):m+' min';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+const strip=o=>{const c={...o};delete c.id;return c};
+const sum=(L,k)=>L.reduce((s,r)=>s+(+r[k]||0),0);
+const byDT=(a,b)=>(a.date+a.time<b.date+b.time?-1:1);
+const allergy=c=>c&&/allerg/i.test((c.notes||'')+' '+(c.formula||''));
+
+/* countries, currencies, phone prefixes, payment methods: generated from donnees/pays.json by scripts/construire.mjs */
+const PAYSDATA=/*PAYS*/{"pays":[{"code":"CI","nom":"Côte d'Ivoire","devise":"XOF","indicatif":"225","zero":false,"paiements":["especes","orange","mtn","moov","wave","carte"]},{"code":"SN","nom":"Sénégal","devise":"XOF","indicatif":"221","zero":false,"paiements":["especes","wave","orange","free","carte"]},{"code":"BJ","nom":"Bénin","devise":"XOF","indicatif":"229","zero":false,"paiements":["especes","mtn","moov","celtiis","carte"]},{"code":"BF","nom":"Burkina Faso","devise":"XOF","indicatif":"226","zero":false,"paiements":["especes","orange","moov","carte"]},{"code":"ML","nom":"Mali","devise":"XOF","indicatif":"223","zero":false,"paiements":["especes","orange","moov","wave","carte"]},{"code":"TG","nom":"Togo","devise":"XOF","indicatif":"228","zero":false,"paiements":["especes","tmoney","flooz","carte"]},{"code":"NE","nom":"Niger","devise":"XOF","indicatif":"227","zero":false,"paiements":["especes","airtel","moov","carte"]},{"code":"GW","nom":"Guinée-Bissau","devise":"XOF","indicatif":"245","zero":false,"paiements":["especes","orange","mtn"]},{"code":"CM","nom":"Cameroun","devise":"XAF","indicatif":"237","zero":false,"paiements":["especes","mtn","orange","carte"]},{"code":"GA","nom":"Gabon","devise":"XAF","indicatif":"241","zero":false,"paiements":["especes","airtel","moov","carte"]},{"code":"CG","nom":"Congo","devise":"XAF","indicatif":"242","zero":false,"paiements":["especes","mtn","airtel","carte"]},{"code":"TD","nom":"Tchad","devise":"XAF","indicatif":"235","zero":false,"paiements":["especes","airtel","moov"]},{"code":"CF","nom":"Centrafrique","devise":"XAF","indicatif":"236","zero":false,"paiements":["especes","orange","moov"]},{"code":"GQ","nom":"Guinée équatoriale","devise":"XAF","indicatif":"240","zero":false,"paiements":["especes","carte"]},{"code":"CD","nom":"RD Congo","devise":"CDF","indicatif":"243","zero":true,"paiements":["especes","mpesa","orange","airtel"]},{"code":"GN","nom":"Guinée","devise":"GNF","indicatif":"224","zero":false,"paiements":["especes","orange","mtn"]},{"code":"MR","nom":"Mauritanie","devise":"MRU","indicatif":"222","zero":false,"paiements":["especes","mobile","carte"]},{"code":"CV","nom":"Cap-Vert","devise":"CVE","indicatif":"238","zero":false,"paiements":["especes","carte"]},{"code":"NG","nom":"Nigeria","devise":"NGN","indicatif":"234","zero":true,"paiements":["especes","virement","carte"]},{"code":"GH","nom":"Ghana","devise":"GHS","indicatif":"233","zero":true,"paiements":["especes","mtn","airtel","carte"]},{"code":"MA","nom":"Maroc","devise":"MAD","indicatif":"212","zero":true,"paiements":["especes","carte"]},{"code":"DZ","nom":"Algérie","devise":"DZD","indicatif":"213","zero":true,"paiements":["especes","carte"]},{"code":"TN","nom":"Tunisie","devise":"TND","indicatif":"216","zero":false,"paiements":["especes","carte"]},{"code":"MG","nom":"Madagascar","devise":"MGA","indicatif":"261","zero":true,"paiements":["especes","mvola","orange","airtel"]},{"code":"RW","nom":"Rwanda","devise":"RWF","indicatif":"250","zero":true,"paiements":["especes","mtn","airtel"]},{"code":"BI","nom":"Burundi","devise":"BIF","indicatif":"257","zero":false,"paiements":["especes","mobile"]},{"code":"KM","nom":"Comores","devise":"KMF","indicatif":"269","zero":false,"paiements":["especes","mobile"]},{"code":"DJ","nom":"Djibouti","devise":"DJF","indicatif":"253","zero":false,"paiements":["especes","mobile"]},{"code":"KE","nom":"Kenya","devise":"KES","indicatif":"254","zero":true,"paiements":["mpesa","especes","carte"]},{"code":"ZA","nom":"Afrique du Sud","devise":"ZAR","indicatif":"27","zero":true,"paiements":["especes","carte"]},{"code":"FR","nom":"France","devise":"EUR","indicatif":"33","zero":true,"paiements":["especes","carte","cheque","virement"]},{"code":"BE","nom":"Belgique","devise":"EUR","indicatif":"32","zero":true,"paiements":["especes","carte","virement"]},{"code":"LU","nom":"Luxembourg","devise":"EUR","indicatif":"352","zero":false,"paiements":["especes","carte","virement"]},{"code":"CH","nom":"Suisse","devise":"CHF","indicatif":"41","zero":true,"paiements":["especes","carte","twint"]},{"code":"DE","nom":"Allemagne","devise":"EUR","indicatif":"49","zero":true,"paiements":["especes","carte"]},{"code":"IT","nom":"Italie","devise":"EUR","indicatif":"39","zero":false,"paiements":["especes","carte"]},{"code":"ES","nom":"Espagne","devise":"EUR","indicatif":"34","zero":false,"paiements":["especes","carte"]},{"code":"GB","nom":"Royaume-Uni","devise":"GBP","indicatif":"44","zero":true,"paiements":["especes","carte"]},{"code":"CA","nom":"Canada","devise":"CAD","indicatif":"1","zero":false,"paiements":["especes","carte","virement"]},{"code":"US","nom":"États-Unis","devise":"USD","indicatif":"1","zero":false,"paiements":["especes","carte"]},{"code":"HT","nom":"Haïti","devise":"HTG","indicatif":"509","zero":false,"paiements":["especes","mobile"]},{"code":"XX","nom":"Autre pays","devise":"USD","indicatif":"","zero":false,"paiements":["especes","mobile","carte","virement"]}],"paiements":{"especes":"Espèces","carte":"Carte","orange":"Orange Money","mtn":"MTN MoMo","moov":"Moov Money","wave":"Wave","free":"Free Money","airtel":"Airtel Money","tmoney":"T-Money","flooz":"Flooz","celtiis":"Celtiis Cash","mpesa":"M-Pesa","mvola":"MVola","twint":"Twint","mobile":"Mobile Money","virement":"Virement","cheque":"Chèque","autre":"Autre"}}/*FIN PAYS*/;
+const PAYS=Object.fromEntries(PAYSDATA.pays.map(p=>[p.code,p]));
+const CATS={coupe:['Coupe','#b5487f'],tresses:['Tresses & nattes','#8f6bd3'],tissage:['Tissage & perruques','#b8855a'],couleur:['Couleur','#d0632f'],meches:['Mèches & balayage','#d6a23a'],coiffage:['Coiffage','#e27f9d'],soin:['Soins & lissage','#6f9c68'],homme:['Homme & enfant','#6c86a5']};
+const CK=Object.keys(CATS);
+const col=c=>(CATS[c]||CATS.coupe)[1];
+const mk=L=>L.map(([id,n,c,d,p])=>({id,n,c,d,p}));
+const DEF=mk([['s1','Coupe femme + brushing','coupe',45,48],['s2','Coupe homme','homme',30,25],['s3','Coupe enfant','homme',20,18],['s4','Brushing','coiffage',30,28],['s5','Couleur racines','couleur',60,55],['s6','Couleur complète','couleur',90,70],['s7','Balayage','meches',120,95],['s8','Mèches','meches',120,85],['s9','Soin profond','soin',15,15],['s10','Chignon / coiffure de soirée','coiffage',60,60],['s11','Lissage brésilien','soin',150,180]]);
+/* starting prices for salons paid in F CFA: rough guides only, each salon sets its own */
+const DEF_AF=mk([['a1','Shampoing + brushing','coiffage',45,3000],['a2','Défrisage','soin',60,5000],['a3','Mise en plis','coiffage',60,4000],['a4','Nattes collées','tresses',120,5000],['a5','Box braids (main d’œuvre)','tresses',300,10000],['a6','Knotless braids (main d’œuvre)','tresses',360,15000],['a7','Crochet braids','tresses',150,8000],['a8','Vanilles / twists','tresses',240,8000],['a9','Pose tissage','tissage',120,7000],['a10','Pose perruque','tissage',60,5000],['a11','Coloration','couleur',90,8000],['a12','Soin profond','soin',30,3000],['a13','Coupe homme','homme',30,1500],['a14','Coupe enfant','homme',20,1000]]);
+const EUROPE=new Set(['EUR','CHF','GBP','CAD','USD']),CFA=new Set(['XOF','XAF']);
+const defServ=()=>EUROPE.has(st.set.devise)?DEF:CFA.has(st.set.devise)?DEF_AF:DEF_AF.map(s=>({...s,p:0}));
+/* first guess of the country from the device's time zone, then its language; the salon confirms it once */
+const TZ={Abidjan:'CI',Dakar:'SN','Porto-Novo':'BJ',Ouagadougou:'BF',Bamako:'ML',Lome:'TG',Niamey:'NE',Bissau:'GW',Douala:'CM',Libreville:'GA',Brazzaville:'CG',Ndjamena:'TD',Bangui:'CF',Malabo:'GQ',Kinshasa:'CD',Lubumbashi:'CD',Conakry:'GN',Nouakchott:'MR',Cape_Verde:'CV',Lagos:'NG',Accra:'GH',Casablanca:'MA',Algiers:'DZ',Tunis:'TN',Antananarivo:'MG',Kigali:'RW',Bujumbura:'BI',Comoro:'KM',Djibouti:'DJ',Nairobi:'KE',Johannesburg:'ZA',Paris:'FR',Brussels:'BE',Luxembourg:'LU',Zurich:'CH',Berlin:'DE',Rome:'IT',Madrid:'ES',London:'GB',Toronto:'CA',Montreal:'CA',Vancouver:'CA',New_York:'US',Chicago:'US',Los_Angeles:'US','Port-au-Prince':'HT'};
+function guessPays(){let z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+  if(TZ[z.split('/').pop()])return TZ[z.split('/').pop()];const r=((navigator.language||'').split('-')[1]||'').toUpperCase();return PAYS[r]&&r!=='XX'?r:'CI'}
+const P0=guessPays();
+const DEFSET={name:'Mon salon',open:'08:00',close:'19:00',pays:P0,devise:PAYS[P0].devise};
+const PAYORDER=Object.keys(PAYSDATA.paiements),PAYC=['#5a1846','#d0632f','#d6a23a','#6f9c68','#6c86a5','#e27f9d','#8f6bd3','#b8855a','#8b7d86'];
+const payCodes=()=>[...(PAYS[st.set.pays]||PAYS.XX).paiements,'autre'];
+const payLabel=k=>k==='cb'?'Carte':(PAYSDATA.paiements[k]||'Autre');
+const payColor=k=>PAYC[Math.max(0,PAYORDER.indexOf(k==='cb'?'carte':k||'autre'))%PAYC.length];
+const ADMIN_APP=!!window.NEXORA_ADMIN; /* NEXORA Admin: the same app opened on the administration only (www/admin/) */
+const st={mode:'wait',tab:ADMIN_APP?'admin':'agenda',day:today(),cday:today(),cper:'mois',q:'',clients:{},rdv:{},extra:{},services:{},set:{...DEFSET},loaded:false,note:'',fetched:{}};
+const since=add(today(),-120);
+let db=null;
+const dlg=g('sheet');
+/* native app (Capacitor): plugins are reached through window.Capacitor.Plugins */
+const CAPN=window.Capacitor,CAP=CAPN&&CAPN.Plugins;
+st.native=!!(CAPN&&CAPN.isNativePlatform&&CAPN.isNativePlatform());
+
+/* ---------- storage ---------- */
+const LS='carnet-salon-v1',LSB='carnet-salon-backup',FSF='carnet-salon.json';
+const pack=()=>({app:'carnet-salon',version:1,saved:new Date().toISOString(),clients:st.clients,rdv:st.rdv,services:st.services,set:st.set});
+const unpack=o=>{st.clients=o.clients||{};st.rdv=o.rdv||{};st.services=o.services||{};st.set={...DEFSET,...(o.set||{})}};
+let fsT;
+function saveLocal(){const txt=JSON.stringify(pack());try{localStorage.setItem(LS,txt)}catch(e){}
+  if(typeof cloudSave==='function')cloudSave(false);
+  /* in the native app, mirror to a file: the OS may clear web storage, not app files */
+  if(st.native&&CAP&&CAP.Filesystem){clearTimeout(fsT);fsT=setTimeout(()=>{CAP.Filesystem.writeFile({path:FSF,data:txt,directory:'DATA',encoding:'utf8'}).catch(()=>{})},600)}}
+async function loadLocal(){let raw=null;try{raw=localStorage.getItem(LS)}catch(e){}
+  if(!raw&&st.native&&CAP&&CAP.Filesystem){try{raw=(await CAP.Filesystem.readFile({path:FSF,directory:'DATA',encoding:'utf8'})).data}catch(e){}}
+  try{unpack(JSON.parse(raw||'{}'))}catch(e){}
+  try{st.lastBackup=localStorage.getItem(LSB)||''}catch(e){st.lastBackup=''}}
+function markBackup(){st.lastBackup=new Date().toISOString();try{localStorage.setItem(LSB,st.lastBackup)}catch(e){}render()}
+async function exportData(){const txt=JSON.stringify(pack(),null,1),name='carnet-salon-'+today()+'.json';
+  try{
+    if(st.native&&CAP&&CAP.Filesystem&&CAP.Share){const r=await CAP.Filesystem.writeFile({path:name,data:txt,directory:'CACHE',encoding:'utf8'});await CAP.Share.share({title:'Sauvegarde du carnet',url:r.uri})}
+    else{const f=new File([txt],name,{type:'application/json'});
+      if(/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Sauvegarde du carnet'});
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}}
+    markBackup();toast('Sauvegarde prête')
+  }catch(e){if(e&&(e.name==='AbortError'||/cancel/i.test(e.message||'')))return;toast('Sauvegarde impossible sur cet appareil')}}
+async function importData(file){let o;
+  try{o=JSON.parse(await file.text());if(!o||o.app!=='carnet-salon')throw 0}catch(e){toast('Ce fichier n’est pas une sauvegarde du carnet');return}
+  const n=x=>Object.keys(x||{}).length,when=o.saved?new Date(o.saved).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'date inconnue';
+  openSheet(shh('Restaurer la sauvegarde',`Sauvegarde du ${esc(when)}`)+`<p>Elle contient <b>${n(o.clients)} fiches</b> et <b>${n(o.rdv)} rendez-vous</b>. Elle remplacera le carnet actuel de cet appareil (${n(st.clients)} fiches, ${n(st.rdv)} rendez-vous).</p><div class="acts"><button class="btn" type="button" data-close>Annuler</button><button class="btn p" type="button" data-a="ok">Remplacer le carnet</button></div>`,
+    e=>{if(!e.target.closest('[data-a=ok]'))return;unpack(o);saveLocal();closeSheet();render();toast('Sauvegarde restaurée')})}
+async function put(c,id,data){
+  if(db){try{await db.collection(c).doc(id).set(data);if(c==='rdv'&&st.extra[id])st.extra[id]=data;render();return true}catch(e){toast(e&&e.code==='quota_exceeded'?'Carnet plein : supprimez d’anciens éléments.':'Enregistrement impossible pour le moment.');return false}}
+  if(c==='settings')st.set={...DEFSET,...data};else st[c][id]=data;
+  saveLocal();render();return true}
+async function rm(c,id){
+  if(db){try{await db.collection(c).doc(id).delete();delete st.extra[id];render();return true}catch(e){toast('Suppression impossible pour le moment.');return false}}
+  delete st[c][id];saveLocal();render();return true}
+async function fetchQ(key,q){if(!db||st.fetched[key])return;st.fetched[key]=1;try{const s=await q.get();s.docs.forEach(d=>{st.extra[d.id]=d.data()});render()}catch(e){st.fetched[key]=0}}
+function needRange(a,b){if(db&&a<since)fetchQ('r'+a+b,db.collection('rdv').where('date','>=',a).where('date','<=',b))}
+function needClient(id){return db?fetchQ('c'+id,db.collection('rdv').where('clientId','==',id)):Promise.resolve()}
+function sub(){
+  const tm=setTimeout(()=>{if(!st.loaded){st.note='Le carnet ne répond pas encore. Vérifiez votre connexion.';render()}},10000);
+  const err=e=>{clearTimeout(tm);st.loaded=true;st.note=e&&e.code==='revoked'?'':'Lecture du carnet impossible pour le moment.';render()};
+  const fill=k=>s=>{const o={};s.docs.forEach(x=>{o[x.id]=x.data()});st[k]=o;if(k==='rdv'&&!s.metadata.fromCache&&!st.loaded){clearTimeout(tm);st.loaded=true;st.note=''}render()};
+  db.collection('clients').onSnapshot(fill('clients'),err);
+  db.collection('rdv').where('date','>=',since).onSnapshot(fill('rdv'),err);
+  db.collection('services').onSnapshot(fill('services'),err);
+  db.doc('settings/main').onSnapshot(s=>{st.set={...DEFSET,...(s.exists?s.data():{})};render()},err);
+}
+
+/* ---------- derived ---------- */
+const allRdv=()=>Object.entries({...st.extra,...st.rdv}).map(([id,r])=>({...r,id}));
+const ofDay=d=>allRdv().filter(r=>r.date===d).sort((a,b)=>toMin(a.time)-toMin(b.time));
+const clientList=()=>Object.entries(st.clients).map(([id,c])=>({...c,id})).sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr'));
+const findClient=n=>{n=norm(n);return n?clientList().find(c=>norm(c.name)===n):null};
+const clientRdv=id=>allRdv().filter(r=>r.clientId===id);
+function servList(){const v=Object.entries(st.services).map(([id,s])=>({...s,id}));return (v.length?v:defServ()).slice().sort((a,b)=>CK.indexOf(a.c)-CK.indexOf(b.c)||a.p-b.p)}
+async function ensureServ(){if(Object.keys(st.services).length)return;for(const s of defServ())await put('services',s.id,strip(s))}
+function gaps(d){const T=today(),N=nowMin(),open=toMin(st.set.open),close=toMin(st.set.close),out=[];if(d<T)return out;let cur=open;
+  const push=(s,e)=>{if(d===T)s=Math.max(s,Math.ceil(N/5)*5);if(e-s>=30)out.push({s,e})};
+  ofDay(d).filter(r=>r.status!=='absent').forEach(r=>{const s=toMin(r.time);if(s>cur)push(cur,s);cur=Math.max(cur,s+(+r.dur||0))});
+  if(close>cur)push(cur,close);return out}
+const initials=n=>String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+function tress(items,h=40){const cs=(items&&items.length?items:[{c:'coupe'}]).slice(0,3).map(i=>col(i.c));const w=8+cs.length*8;
+  return `<svg class="tr" viewBox="0 0 ${w} 40" width="${w*h/40}" height="${h}" aria-hidden="true">${cs.map((c,i)=>`<g transform="translate(${i*8} 0)"><rect x="2" y="0" width="12" height="6" rx="1.5" fill="var(--clip)"/><path d="M3 6h10c0 9 1.5 19-2 30-1 3.2-5 3.2-6 0C2 25 3 15 3 6z" fill="${c}"/><path d="M7 9c.6 8 1 16-.5 25" stroke="#fff" stroke-opacity=".38" stroke-width="1.2" fill="none"/></g>`).join('')}</svg>`}
+
+/* ---------- views ---------- */
+const head=(title,sub,extra='')=>`<header class="band g"><div class="wrap"><div class="top"><p class="sal">${esc(st.set.name)}</p>${extra}</div><h1 class="d">${title}</h1>${sub?`<p class="sum">${sub}</p>`:''}</div></header>`;
+const noteHTML=()=>st.note?`<div class="g"><p class="note">${esc(st.note)}</p></div>`:'';
+
+function vAgenda(){
+  const d=st.day,T=today(),N=nowMin(),L=ofDay(d);needRange(d,d);
+  const act=L.filter(r=>r.status!=='absent'),tot=sum(act,'price');
+  const open=toMin(st.set.open),close=toMin(st.set.close);
+  let a=open,b=close;act.forEach(r=>{a=Math.min(a,toMin(r.time));b=Math.max(b,toMin(r.time)+(+r.dur||0))});
+  a=Math.floor(a/60)*60;b=Math.max(a+60,Math.ceil(b/60)*60);const span=b-a;
+  const G=gaps(d),free=G.reduce((s,x)=>s+x.e-x.s,0);
+  const wd=(parse(d).getDay()+6)%7,mon=add(d,-wd),all=allRdv();
+  const wk=[0,1,2,3,4,5,6].map(i=>{const x=add(mon,i),n=all.filter(r=>r.date===x&&r.status!=='absent').length;
+    return `<button class="wd${x===d?' on':''}${x===T?' td':''}" data-day="${x}" type="button" aria-label="${esc(dlong(x))}, ${n} rendez-vous"><span>${'LMMJVSD'[i]}</span><b>${parse(x).getDate()}</b><span class="dots">${'<em></em>'.repeat(Math.min(n,5))}</span></button>`}).join('');
+  const segs=act.map(r=>`<span class="sg" style="left:${(toMin(r.time)-a)/span*100}%;width:${(+r.dur||30)/span*100}%;background:${col(r.items&&r.items[0]&&r.items[0].c)}"></span>`).join('');
+  const nw=d===T&&N>=a&&N<=b?`<span class="nw" style="left:${(N-a)/span*100}%"></span>`:'';
+  let tk='';const step=span>600?180:120;for(let h=a;h<=b;h+=step)tk+=`<span style="left:${(h-a)/span*100}%">${h/60} h</span>`;
+  const sm=[act.length?`${act.length} rendez-vous`:'Aucun rendez-vous',act.length?eur(tot):'',d>=T&&free?`${dur(free)} libres`:''].filter(Boolean).join(' · ');
+  const nav=`<div class="nav">${d!==T?'<button type="button" data-act="today">Aujourd’hui</button>':''}<button type="button" data-act="prevw" aria-label="Semaine précédente">‹</button><button type="button" data-act="nextw" aria-label="Semaine suivante">›</button></div>`;
+  let h=`<header class="band g"><div class="wrap"><div class="top"><p class="sal">${esc(st.set.name)}</p>${nav}</div>
+  <h1 class="d">${esc(dlong(d))}<input class="jump" id="jump" type="date" value="${d}" aria-label="Choisir une date"></h1><p class="sum">${sm}</p>
+  <div class="wk">${wk}</div><div class="rib" aria-label="Occupation du fauteuil">${segs}${nw}</div><div class="tk">${tk}</div></div></header>${noteHTML()}${paysHTML()}`;
+  let body='';
+  if(!st.loaded)body='<p class="load">Ouverture du carnet…</p>';
+  else{
+    if(!Object.keys(st.clients).length&&!all.length)body+=`<div class="onb"><h2>Votre carnet est prêt</h2><p>Ajoutez un premier rendez-vous : la fiche client se crée toute seule. Ou découvrez le carnet rempli avec quelques exemples, que vous pourrez retirer ensuite depuis l’onglet Tarifs.</p><div class="btns"><button class="btn p" type="button" data-act="new">Nouveau rendez-vous</button><button class="btn" type="button" data-act="demo">Voir avec des exemples</button></div></div>`;
+    if(d===T){const aR=aRappeler(add(T,1)),ok=aR.filter(r=>r.rappel).length;
+      if(aR.length)body+=`<button class="remc${ok===aR.length?' ok':''}" type="button" data-act="rappels"><b>Rappels pour demain</b><span>${ok===aR.length?'Toutes vos clientes de demain sont prévenues ✓':`${pl(aR.length-ok,'cliente')} à prévenir${ok?' · '+pl(ok,'rappel')+' envoyé'+(ok>1?'s':''):''} · en un geste par WhatsApp`}</span></button>`}
+    const it=[...G.map(x=>({k:'f',s:x.s,e:x.e})),...L.map(r=>({k:'r',s:toMin(r.time),r}))];
+    if(d===T&&N>=open&&N<=close)it.push({k:'n',s:N});
+    it.sort((x,y)=>x.s-y.s||(x.k==='n'?-1:y.k==='n'?1:0));
+    body+=it.map(x=>x.k==='n'?`<div class="nowl">Maintenant ${hm(N)}</div>`:x.k==='f'?`<div class="row"><div class="tm f">${hm(x.s)}</div><button class="free" type="button" data-free="${hm(x.s)}">Libre jusqu’à ${hm(x.e)} · ${dur(x.e-x.s)}</button></div>`:rowRv(x.r)).join('');
+    if(!it.length)body+=`<p class="empty">Aucun rendez-vous ce jour-là.</p>`;
+  }
+  return h+`<section class="g"><div class="wrap list">${body}</div></section>`;
+}
+/* ---------- reminders: WhatsApp in one tap, phone alert the evening before ---------- */
+function remText(r){const T=today(),first=String(r.clientName||'').split(' ')[0];
+  const when=r.date===T?'aujourd’hui':r.date===add(T,1)?'demain':'le '+parse(r.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  return `Bonjour ${first}, petit rappel de votre rendez-vous ${when} à ${r.time.replace(':','h')} chez ${st.set.name}. À bientôt !`}
+/* number as WhatsApp wants it (country code, no +): local numbers get the salon's country code */
+function intl(p){let s=String(p||'').trim();if(!s)return '';const plus=s.startsWith('+');s=s.replace(/\D/g,'');if(!s||plus)return s;if(s.startsWith('00'))return s.slice(2);
+  const P=PAYS[st.set.pays]||{},ind=P.indicatif||'';if(ind&&s.startsWith(ind)&&s.length>=ind.length+8)return s;if(P.zero&&s.startsWith('0'))s=s.slice(1);return ind+s}
+const aRappeler=d=>ofDay(d).filter(r=>r.status!=='absent'&&r.status!=='fait');
+async function markRappel(id){const r=allRdv().find(x=>x.id===id);if(!r||r.rappel)return false;return put('rdv',id,{...strip(r),rappel:today()})}
+function sheetRappels(day){const L=aRappeler(day),on=lsGet(NN)==='1';
+  const row=r=>{const c=st.clients[r.clientId],ph=intl(c&&c.phone),m=remText(r);
+    return `<div class="dem"><div class="dh"><b>${esc(r.time)} · ${esc(r.clientName||'Sans nom')}</b>${r.rappel?'<span class="stn st-acceptee">Prévenue</span>':''}</div><p class="meta">${esc((r.items||[]).map(i=>i.n).join(' · ')||'Rendez-vous')}</p>
+     <div class="btns">${ph?`<a class="btn wa" href="${esc(waLink(ph,m))}" target="_blank" rel="noopener" data-r="${esc(r.id)}">WhatsApp</a><a class="btn" href="sms:+${esc(ph)}?&body=${encodeURIComponent(m)}" data-r="${esc(r.id)}">SMS</a>`:'<span class="small">Pas de numéro sur la fiche cliente.</span>'}${r.rappel?'':`<button class="btn" type="button" data-ok="${esc(r.id)}">Déjà prévenue</button>`}</div></div>`};
+  const alerte=LN()?`<div class="stat ${on?'ok':'wait'}"><b>${on?'Alerte du soir activée':'Ne plus oublier les rappels'}</b><p class="small">${on?'Le téléphone vous prévient à 18 h la veille des jours où des rendez-vous sont prévus.':'Recevez une alerte sur ce téléphone à 18 h la veille des jours où des rendez-vous sont prévus.'}</p>${on?'':'<div class="btns" style="margin-top:8px"><button class="btn p" type="button" data-a="notif">Activer l’alerte</button></div>'}</div>`:'';
+  openSheet(shh('Rappels',esc(dlong(day)))+(L.length?`<p class="small">Un message prêt à envoyer pour chaque cliente : touchez WhatsApp, puis Envoyer.</p>`+L.map(row).join(''):'<p class="empty">Aucun rendez-vous à rappeler ce jour-là.</p>')+alerte,
+   async e=>{const sent=e.target.closest('[data-r]');if(sent){if(await markRappel(sent.dataset.r))setTimeout(()=>sheetRappels(day),400);return}
+     const ok=e.target.closest('[data-ok]');if(ok){await markRappel(ok.dataset.ok);sheetRappels(day);return}
+     if(e.target.closest('[data-a=notif]')){await askNotif();sheetRappels(day)}})}
+const NN='carnet-notif',LN=()=>st.native&&CAP&&CAP.LocalNotifications?CAP.LocalNotifications:null;
+async function askNotif(){const L=LN();if(!L)return false;
+  try{let p=await L.checkPermissions();if(p.display!=='granted')p=await L.requestPermissions();
+    if(p.display==='granted'){lsSet(NN,'1');notifSig='';planNotifs();toast('Alerte activée');return true}
+    toast('Autorisez les notifications de l’application dans les réglages du téléphone')}catch(e){toast('Alertes indisponibles sur ce téléphone')}return false}
+/* the phone alerts are recomputed from the carnet (salon) or the accepted bookings (client) after each change */
+let notifT,notifSig='';
+function planNotifs(){const L=LN();if(!L||lsGet(NN)!=='1')return;clearTimeout(notifT);notifT=setTimeout(async()=>{
+  const now=Date.now(),list=[],r=role(),at=(d,h,m)=>{const x=parse(d);x.setHours(h,m,0,0);return x};
+  if(r==='cliente'){const v=st.nd.mesdem;if(!Array.isArray(v))return;
+    v.filter(d=>d.statut==='acceptee'&&d.date>=today()).sort((a,b)=>a.date+a.heure<b.date+b.heure?-1:1).slice(0,20).forEach((d,i)=>{
+      const [h,m]=d.heure.split(':').map(Number),veille=at(add(d.date,-1),18,0),avant=new Date(at(d.date,h,m).getTime()-2*3600e3),txt=`${d.prestation} chez ${d.salon.nom}`;
+      if(+veille>now+60e3)list.push({id:7100+i*2,title:'Rendez-vous demain à '+d.heure.replace(':','h'),body:txt,schedule:{at:veille,allowWhileIdle:true},extra:{tab:'demandes'}});
+      if(+avant>now+60e3)list.push({id:7101+i*2,title:'Rendez-vous à '+d.heure.replace(':','h'),body:txt,schedule:{at:avant,allowWhileIdle:true},extra:{tab:'demandes'}})})}
+  else if(r!=='vendeur'){for(let i=0;i<8;i++){const d=add(today(),i),n=aRappeler(add(d,1)).length,x=at(d,18,0);
+    if(n&&+x>now+60e3)list.push({id:7000+i,title:'Rappels pour demain',body:`${n} rendez-vous demain : envoyez les rappels à vos clientes.`,schedule:{at:x,allowWhileIdle:true},extra:{tab:'agenda',rappels:add(d,1)}})}}
+  const sig=JSON.stringify(list.map(x=>[x.id,x.title,x.body,+x.schedule.at]));if(sig===notifSig)return;
+  try{const p=await L.getPending(),old=(p.notifications||[]).filter(x=>x.id>=7000&&x.id<7200).map(x=>({id:x.id}));
+    if(old.length)await L.cancel({notifications:old});if(list.length)await L.schedule({notifications:list});notifSig=sig}catch(e){}},1000)}
+function rowRv(r){const names=(r.items||[]).map(i=>i.n).join(' · ')||'Rendez-vous';
+  const stt=r.status==='fait'?'Payé · '+payLabel(r.pay):r.status==='absent'?'Absent':'';
+  return `<div class="row"><div class="tm">${esc(r.time)}<small>${dur(+r.dur||0)}</small></div><button class="cd s-${esc(r.status||'prevu')}" type="button" data-rv="${esc(r.id)}">${tress(r.items)}<span><b>${esc(r.clientName||'Sans nom')}${allergy(st.clients[r.clientId])?'<span class="tag">Allergie</span>':''}</b><span class="sv">${esc(names)}</span></span><span class="pr">${eur(r.price)}${stt?`<em>${esc(stt)}</em>`:''}</span></button></div>`}
+
+function clientRows(){const all=allRdv(),q=norm(st.q),qd=q.replace(/\s/g,'');
+  const L=clientList().filter(c=>!q||norm(c.name).includes(q)||(qd&&String(c.phone||'').replace(/\s/g,'').includes(qd)));
+  if(!L.length)return `<p class="empty">${q?'Aucune fiche ne correspond.':'Aucune fiche pour l’instant. Elles se créent avec chaque nouveau rendez-vous.'}</p>`;
+  return L.map(c=>{let last=null;for(const r of all)if(r.clientId===c.id&&r.status==='fait'&&(!last||r.date>last.date))last=r;
+    const nx=all.filter(r=>r.clientId===c.id&&r.status==='prevu'&&r.date>=today()).sort(byDT)[0];
+    const line=nx?`Prochain rendez-vous ${dshort(nx.date)} à ${nx.time}`:last?`Dernière visite ${dshort(last.date)} · ${(last.items||[]).map(i=>i.n).join(', ')}`:(c.phone||'Pas encore venu');
+    const cc=last&&last.items&&last.items[0]?col(last.items[0].c):'#8b7d86';
+    return `<button class="cl" type="button" data-cl="${esc(c.id)}"><span class="av" style="background:${cc}">${esc(initials(c.name))}</span><span><b>${esc(c.name)}${allergy(c)?'<span class="tag">Allergie</span>':''}</b><span class="sv">${esc(line)}</span></span><span class="chev">›</span></button>`}).join('')}
+function vClients(){const n=Object.keys(st.clients).length;
+  return head('Clientèle',`${n} fiche${n>1?'s':''} client`)+noteHTML()+`<section class="g"><div class="wrap list"><input class="search" id="q" type="search" placeholder="Rechercher un nom ou un numéro" value="${esc(st.q)}" autocomplete="off"><div id="clist">${st.loaded?clientRows():'<p class="load">Ouverture du carnet…</p>'}</div></div></section>`}
+
+function period(){const d=parse(st.cday);
+  if(st.cper==='jour')return [st.cday,st.cday,dlong(st.cday)];
+  if(st.cper==='semaine'){const m=add(st.cday,-((d.getDay()+6)%7));return [m,add(m,6),'Semaine du '+parse(m).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})]}
+  return [iso(new Date(d.getFullYear(),d.getMonth(),1)),iso(new Date(d.getFullYear(),d.getMonth()+1,0)),cap(d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}))]}
+function vCaisse(){
+  const [a,b,label]=period();needRange(a,b);const T=today();
+  const R=allRdv().filter(r=>r.date>=a&&r.date<=b),done=R.filter(r=>r.status==='fait'),plan=R.filter(r=>r.status==='prevu'),abs=R.filter(r=>r.status==='absent');
+  const ca=sum(done,'price');
+  const per=`<div class="seg3" role="group" aria-label="Période">${[['jour','Jour'],['semaine','Semaine'],['mois','Mois']].map(([k,l])=>`<button type="button" data-per="${k}" aria-pressed="${st.cper===k}">${l}</button>`).join('')}</div>`;
+  let chart='';
+  if(st.cper!=='jour'){const days=[];for(let x=a;x<=b;x=add(x,1))days.push(x);
+    const v=days.map(x=>sum(done.filter(r=>r.date===x),'price')),mx=Math.max(1,...v),gc=`grid-template-columns:repeat(${days.length},minmax(0,1fr))`;
+    const bi=v.indexOf(Math.max(...v));
+    chart=`<div class="cols" style="${gc}" aria-hidden="true">${v.map((y,i)=>`<i class="${days[i]===T?'hl':''}" style="height:${y/mx*100}%"></i>`).join('')}</div><div class="cls" style="${gc}" aria-hidden="true">${days.map((x,i)=>{const dd=parse(x).getDate();return `<span>${st.cper==='semaine'?'LMMJVSD'[i]:(dd===1||dd%5===0)&&dd<31?dd:''}</span>`}).join('')}</div>${v[bi]>0?`<p class="sum" style="margin-top:10px">Meilleur jour : ${esc(dshort(days[bi]))}, ${eur(v[bi])}</p>`:''}`}
+  const nav=`<div class="nav"><button type="button" data-act="cprev" aria-label="Période précédente">‹</button><button type="button" data-act="cnext" aria-label="Période suivante">›</button></div>`;
+  let h=`<header class="band g"><div class="wrap"><div class="top">${per}${nav}</div><p class="sum" style="margin-top:14px">${esc(label)} · encaissé</p><p class="big">${eur(ca)}</p>${chart}</div></header>${noteHTML()}`;
+  const tiles=[['Prestations faites',done.length],['Panier moyen',done.length?eur(ca/done.length):'—'],['Prévu, à encaisser',eur(sum(plan,'price'))],['Absences',abs.length]];
+  let body=`<div class="tiles" style="margin-top:18px">${tiles.map(([l,v])=>`<div class="tile"><span>${l}</span><b>${v}</b></div>`).join('')}</div>`;
+  const pays=[...new Set(done.map(r=>r.pay||'autre'))].map(k=>[k,sum(done.filter(r=>(r.pay||'autre')===k),'price')]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  if(ca>0){body+=`<div class="sec"><h3>Moyens de paiement</h3><div class="stk">${pays.map(([k,v])=>`<span style="width:${v/ca*100}%;background:${payColor(k)}"></span>`).join('')}</div><div class="lg">${pays.map(([k,v])=>`<div><i style="background:${payColor(k)}"></i>${esc(payLabel(k))} <span class="small" style="margin:0">${Math.round(v/ca*100)} %</span><b>${eur(v)}</b></div>`).join('')}</div></div>`;
+    const bys={};done.forEach(r=>{const its=r.items&&r.items.length?r.items:[{n:'Autre',c:'soin',p:0}];const base=sum(its,'p');its.forEach(i=>{const v=base?(+i.p||0)/base*(+r.price||0):(+r.price||0)/its.length;const o=bys[i.n]||(bys[i.n]={n:i.n,c:i.c,v:0,k:0});o.v+=v;o.k++})});
+    const S=Object.values(bys).sort((x,y)=>y.v-x.v).slice(0,7),m2=S[0]?S[0].v:1;
+    body+=`<div class="sec"><h3>Par prestation</h3><div class="bars">${S.map(s=>`<span>${esc(s.n)} <span class="small" style="display:inline">×${s.k}</span></span><span class="bt" style="width:${Math.max(2,s.v/m2*100)}%;background:${col(s.c)}"></span><b>${eur(s.v)}</b>`).join('')}</div></div>`}
+  else body+=`<p class="empty">Rien d’encaissé sur cette période.</p>`;
+  if(st.cper==='jour'&&done.length)body+=`<div class="sec"><h3>Encaissements</h3><div class="hist">${done.sort(byDT).map(r=>`<div><span class="dt">${esc(r.time)}</span><span>${esc(r.clientName)} · ${esc(payLabel(r.pay))}</span><b>${eur(r.price)}</b></div>`).join('')}</div></div>`;
+  return h+`<section class="g"><div class="wrap list">${body}</div></section>`;
+}
+
+function vTarifs(){const sv=servList(),stored=Object.keys(st.services).length>0,demo=Object.values(st.clients).some(c=>c.demo)||allRdv().some(r=>r.demo);
+  const ps=sv.map(s=>+s.p);
+  let body=stored?'':`<p class="note" style="margin-top:14px">Tarifs de départ indicatifs : touchez une prestation pour l’adapter à votre salon.</p>`;
+  CK.forEach(k=>{const L=sv.filter(s=>s.c===k);if(!L.length)return;body+=`<h3 style="margin:20px 0 2px;font-size:17px">${CATS[k][0]}</h3>`+L.map(s=>`<button class="svr" type="button" data-sv="${esc(s.id)}">${tress([s],34)}<span><b style="font-weight:650">${esc(s.n)}</b><span class="sv">${dur(+s.d||0)}</span></span><span class="pr">${eur(s.p)}</span></button>`).join('')});
+  body+=`<div class="btns" style="margin-top:14px"><button class="btn p" type="button" data-act="newsv">+ Ajouter une prestation</button></div>`;
+  body+=`<div class="sec"><h2>Le salon</h2><p class="small" style="font-size:16px">${esc(st.set.name)} · ${esc((PAYS[st.set.pays]||PAYS.XX).nom)} · ${esc(devName(st.set.devise))} · ouvert de ${esc(st.set.open)} à ${esc(st.set.close)}</p><div class="btns" style="margin-top:12px"><button class="btn" type="button" data-act="settings">Modifier le pays, le nom et les horaires</button></div></div>`;
+  if(!st.native)body+=`<div class="sec"><h2>Sur votre téléphone</h2><div class="inst"><div><b>iPhone</b>Ouvrez ce carnet dans Safari, touchez Partager puis « Sur l’écran d’accueil ». Il s’ouvre ensuite comme une application.</div><div><b>Android</b>Dans Chrome, touchez le menu ⋮ puis « Ajouter à l’écran d’accueil ».</div></div>${st.mode==='db'?'<p class="small">Vos données sont enregistrées en ligne : le même carnet sur le téléphone, la tablette et l’ordinateur.</p>':''}</div>`;
+  /* backup files only outside Claude: the Claude viewer keeps data online and blocks downloads */
+  if(st.mode==='local'&&!window.claude)body+=`<div class="sec"><h2>Sauvegarde</h2><p class="small" style="font-size:16px">Le carnet est enregistré sur cet appareil uniquement. Une sauvegarde régulière évite de tout perdre et permet de passer le carnet sur un autre téléphone.</p><p class="small">${st.lastBackup?'Dernière sauvegarde : '+esc(new Date(st.lastBackup).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})):'Aucune sauvegarde pour l’instant.'}</p><div class="btns" style="margin-top:12px"><button class="btn p" type="button" data-act="export">Exporter une sauvegarde</button><label class="btn" for="imp" style="display:inline-flex;align-items:center">Restaurer une sauvegarde</label><input id="imp" type="file" accept=".json,application/json" hidden></div></div>`;
+  if(demo)body+=`<div class="sec"><h2>Exemples</h2><p class="small">Les clients et rendez-vous d’exemple peuvent être retirés sans toucher à vos vraies données.</p><div class="btns" style="margin-top:12px"><button class="btn dg" type="button" data-act="undemo">Retirer les exemples</button></div></div>`;
+  return head('Tarifs',`${sv.length} prestations · de ${eur(Math.min(...ps))} à ${eur(Math.max(...ps))}`)+noteHTML()+`<section class="g"><div class="wrap list">${body}</div></section>`}
+
+function render(){
+  const app=g('app');
+  if(st.mode==='locked'){app.innerHTML=head('Carnet privé','Ce carnet est réservé au salon. Demandez à la personne qui l’a créé un accès Éditeur.');g('fab').hidden=true;document.querySelector('.tabs').hidden=true;return}
+  const ae=document.activeElement,fid=ae&&ae.id&&app.contains(ae)?ae.id:null,pos=fid&&ae.selectionStart!=null?ae.selectionStart:null,sy=window.scrollY;
+  drawTabs();
+  const V={agenda:vAgenda,clients:vClients,caisse:vCaisse,tarifs:vTarifs,reseau:vReseau,boutique:vBoutique,catalogue:vCatalogue,compte:vCompte,salons:vSalons,achats:vAchats,demandes:vMesDemandes,admin:vAdmin,bienvenue:vBienvenue,
+    annuaire:()=>page(bandN('Annuaire','Les boutiques de mèches et de produits du réseau'),vAnnuaire('boutiques')),
+    ventes:vVentes,commandes:()=>page(bandN('Commandes','Vos achats de mèches et de produits'),vMesCommandes())};
+  app.innerHTML=(V[st.tab]||vAgenda)();
+  const fl=st.tab==='clients'?'+ Nouvelle fiche':st.tab==='agenda'?'+ Rendez-vous':st.tab==='catalogue'&&st.nd.maboutique&&!st.nd.maboutique.erreur?'+ Article':'';
+  g('fab').hidden=!fl;g('fab').textContent=fl;
+  if(fid){const e=g(fid);if(e){e.focus();try{if(pos!=null)e.setSelectionRange(pos,pos)}catch(_){}}}
+  if(Math.abs(window.scrollY-sy)>2)window.scrollTo(0,sy);
+  planNotifs();
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html,onclick){dlg.innerHTML=`<div class="sh">${html}</div>`;dlg.onclick=onclick||null;if(!dlg.open){try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}}dlg.scrollTop=0}
+function closeSheet(){try{dlg.close()}catch(e){dlg.removeAttribute('open')}}
+dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-close]'))closeSheet()});
+const shh=(t,sub='')=>`<header class="shh"><div><h2>${t}</h2>${sub?`<p class="meta">${sub}</p>`:''}</div><button class="x" type="button" data-close aria-label="Fermer" autofocus>×</button></header>`;
+const arm=b=>{if(b.dataset.armed)return true;b.dataset.armed='1';b.dataset.t=b.textContent;b.textContent='Confirmer';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=b.dataset.t}},4000);return false};
+let toastT;function toast(m){const t=g('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},2600)}
+
+function sheetRdv(r={},pre={}){
+  const isNew=!r.id,sv=servList(),sel=new Set((r.items||[]).map(i=>i.sid));
+  let mD=!isNew,mP=!isNew;const d0=r.date||pre.date||(st.day<today()?today():st.day);
+  const t0=r.time||pre.time||(gaps(d0)[0]?hm(gaps(d0)[0].s):st.set.open);const c0=r.clientId?st.clients[r.clientId]:null;
+  openSheet(shh(isNew?'Nouveau rendez-vous':'Modifier le rendez-vous')+`<form id="frv" autocomplete="off">
+  <div class="fl"><label for="f-cl">Client</label><input id="f-cl" list="dl-cl" required value="${esc(r.clientName||pre.name||'')}" placeholder="Nom et prénom"><datalist id="dl-cl">${clientList().map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist><small class="hint" id="f-clh"></small></div>
+  <div class="fl"><label for="f-tel">Téléphone</label><input id="f-tel" type="tel" inputmode="tel" value="${esc((c0&&c0.phone)||pre.phone||'')}" placeholder="06 …"></div>
+  <div class="two"><div class="fl"><label for="f-date">Date</label><input id="f-date" type="date" required value="${d0}"></div><div class="fl"><label for="f-time">Heure</label><input id="f-time" type="time" step="300" required value="${esc(t0)}"></div></div>
+  <fieldset class="fl"><legend>Prestations</legend><div class="chips">${sv.map(s=>`<button type="button" class="chip" data-sid="${esc(s.id)}" aria-pressed="${sel.has(s.id)}"><i style="background:${col(s.c)}"></i>${esc(s.n)} <small>${eur(s.p)}</small></button>`).join('')}</div></fieldset>
+  <div class="two"><div class="fl"><label for="f-dur">Durée (min)</label><input id="f-dur" type="number" min="5" step="5" inputmode="numeric" required value="${+r.dur||30}"></div><div class="fl"><label for="f-px">Prix (€)</label><input id="f-px" type="number" min="0" step="0.5" inputmode="decimal" value="${r.price!=null?+r.price:''}"></div></div>
+  <p class="warn" id="f-warn" hidden></p>
+  <div class="fl"><label for="f-note">Note</label><input id="f-note" value="${esc(r.note||'')}" placeholder="Ex. : apporte une photo, vient avec sa fille"></div>
+  <div class="fl"><button class="btn p wide" type="submit">${isNew?'Enregistrer le rendez-vous':'Enregistrer les modifications'}</button></div></form>`,e=>{
+    const c=e.target.closest('.chip');if(!c)return;const id=c.dataset.sid;sel.has(id)?sel.delete(id):sel.add(id);c.setAttribute('aria-pressed',sel.has(id));calc()});
+  const calc=()=>{const its=sv.filter(s=>sel.has(s.id));if(its.length){if(!mD)g('f-dur').value=sum(its,'d');if(!mP)g('f-px').value=sum(its,'p')}warn()};
+  const warn=()=>{const w=g('f-warn'),d=g('f-date').value,t=g('f-time').value,s=toMin(t),e=s+(+g('f-dur').value||0);
+    const o=d&&t?ofDay(d).find(x=>x.id!==r.id&&x.status!=='absent'&&toMin(x.time)<e&&toMin(x.time)+(+x.dur||0)>s):null;w.hidden=!o;if(o)w.textContent=`Chevauche le rendez-vous de ${o.time} (${o.clientName}).`};
+  const hint=()=>{const c=findClient(g('f-cl').value),h=g('f-clh');h.className='hint'+(allergy(c)?' al':'');
+    h.textContent=c?(allergy(c)?'Attention : allergie notée sur la fiche.':'Fiche existante')+(c.formula?' · Formule : '+c.formula:''):g('f-cl').value.trim()?'Nouvelle fiche créée à l’enregistrement':'';
+    if(c&&!g('f-tel').value)g('f-tel').value=c.phone||''};
+  g('f-dur').addEventListener('input',()=>{mD=true;warn()});g('f-px').addEventListener('input',()=>{mP=true});
+  g('f-date').addEventListener('change',warn);g('f-time').addEventListener('change',warn);g('f-cl').addEventListener('input',hint);
+  hint();warn();
+  g('frv').addEventListener('submit',async e=>{e.preventDefault();const name=g('f-cl').value.trim();if(!name)return;
+    const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
+    let c=findClient(name),cid=c?c.id:uid();const tel=g('f-tel').value.trim();
+    if(!c){if(!await put('clients',cid,{name,phone:tel,formula:'',notes:'',created:today()})){btn.disabled=false;return}}
+    else if(tel&&tel!==c.phone)await put('clients',cid,{...strip(c),phone:tel});
+    const its=sv.filter(s=>sel.has(s.id)).map(s=>({sid:s.id,n:s.n,c:s.c,p:+s.p,d:+s.d})),keep=(r.items||[]).filter(i=>!sv.some(s=>s.id===i.sid));
+    const data={date:g('f-date').value,time:g('f-time').value,dur:+g('f-dur').value||30,price:+g('f-px').value||0,clientId:cid,clientName:name,items:[...keep,...its],note:g('f-note').value.trim(),status:r.status||'prevu',pay:r.pay||null};
+    if(r.demo)data.demo=true;
+    if(await put('rdv',r.id||uid(),data)){closeSheet();st.day=data.date;st.tab='agenda';render();toast(isNew?'Rendez-vous enregistré':'Modifications enregistrées')}else btn.disabled=false});
+}
+
+function sheetRv(id){const r=allRdv().find(x=>x.id===id);if(!r)return;const c=st.clients[r.clientId],s=toMin(r.time),phone=(c&&c.phone)||'';
+  const first=String(r.clientName||'').split(' ')[0],T=today();
+  const rem=remText(r),wph=intl(phone);
+  let pay='';
+  if(r.status==='fait')pay=`<p class="okline">Payé · ${esc(payLabel(r.pay))} · ${eur(r.price)}</p><button class="btn" type="button" data-a="unpay">Annuler l’encaissement</button>`;
+  else if(r.status==='absent')pay=`<p class="okline" style="color:var(--mute)">Marqué absent</p><button class="btn" type="button" data-a="unpay">Remettre en prévu</button>`;
+  else pay=`<h3 style="margin:18px 0 0;font-size:17px">Encaisser ${eur(r.price)}</h3><div class="pays">${payCodes().map(k=>`<button class="btn" type="button" data-pay="${k}">${esc(payLabel(k))}</button>`).join('')}</div><div class="btns" style="margin-top:8px"><button class="btn" type="button" data-a="absent">Pas venu</button></div>`;
+  openSheet(shh(esc(r.clientName||'Rendez-vous'),`${esc(dlong(r.date))} · ${esc(r.time)} – ${hm(s+(+r.dur||0))}`)+
+   (allergy(c)?`<p class="alert">Allergie notée : ${esc(c.notes)}</p>`:'')+
+   `<div class="its">${(r.items||[]).map(i=>`<div>${tress([i],28)}<span>${esc(i.n)}</span><b>${eur(i.p)}</b></div>`).join('')}<div class="tot"><span>Total</span><b>${eur(r.price)}</b></div></div>`+
+   (c&&c.formula?`<p class="meta"><b>Formule :</b> ${esc(c.formula)}</p>`:'')+(r.note?`<p class="meta"><b>Note :</b> ${esc(r.note)}</p>`:'')+
+   (phone?`<p class="meta">${esc(phone)} · <a href="tel:${esc(phone.replace(/[^\d+]/g,''))}" style="color:var(--pink)">Appeler</a></p>`:'')+pay+
+   `<div class="rem" id="rem">${esc(rem)}</div>${r.rappel?'<p class="small">Rappel envoyé ✓</p>':''}<div class="acts">${wph&&r.status!=='fait'&&r.status!=='absent'?`<a class="btn wa" href="${esc(waLink(wph,rem))}" target="_blank" rel="noopener" data-a="wa">Rappel WhatsApp</a>`:''}<button class="btn" type="button" data-a="copy">Copier le rappel SMS</button><button class="btn" type="button" data-a="edit">Modifier</button><button class="btn" type="button" data-a="fiche">Fiche client</button><button class="btn dg" type="button" data-a="del">Supprimer</button></div>`,
+  async e=>{const b=e.target.closest('[data-a],[data-pay]');if(!b)return;const a=b.dataset.a,base=strip(r);
+    if(b.dataset.pay){if(await put('rdv',id,{...base,status:'fait',pay:b.dataset.pay})){closeSheet();toast(`Encaissé : ${eur(r.price)} · ${payLabel(b.dataset.pay)}`)}}
+    else if(a==='unpay'){if(await put('rdv',id,{...base,status:'prevu',pay:null}))sheetRv(id)}
+    else if(a==='absent'){if(await put('rdv',id,{...base,status:'absent',pay:null})){closeSheet();toast('Marqué absent')}}
+    else if(a==='wa')markRappel(id);
+    else if(a==='edit')sheetRdv(r);
+    else if(a==='fiche'&&r.clientId&&st.clients[r.clientId])sheetCl(r.clientId);
+    else if(a==='copy'){try{await navigator.clipboard.writeText(rem);toast('Rappel copié : collez-le dans un SMS')}catch(_){const rg=document.createRange();rg.selectNodeContents(g('rem'));const se=getSelection();se.removeAllRanges();se.addRange(rg);toast('Texte sélectionné : copiez-le')}}
+    else if(a==='del'&&arm(b)){if(await rm('rdv',id)){closeSheet();toast('Rendez-vous supprimé')}}});
+}
+
+function histHTML(id){const H=clientRdv(id).filter(r=>r.status!=='prevu'||r.date<today()).sort(byDT).reverse();
+  return H.length?H.map(r=>`<div><span class="dt">${esc(dshort(r.date))}</span><span>${esc((r.items||[]).map(i=>i.n).join(', ')||'Rendez-vous')}${r.status==='absent'?' · absent':''}</span><b>${r.status==='fait'?eur(r.price):'—'}</b></div>`).join(''):'<p class="small">Pas encore de visite.</p>'}
+function sheetCl(id){const c=id?st.clients[id]:null;if(id&&!c)return;const v=c||{name:'',phone:'',formula:'',notes:''};
+  let stats='',nxt='';
+  if(id){const H=clientRdv(id),done=H.filter(r=>r.status==='fait'),last=done.map(r=>r.date).sort().pop(),nx=H.filter(r=>r.status==='prevu'&&r.date>=today()).sort(byDT)[0];
+    stats=`<div class="tiles" style="margin-top:14px">${[['Visites',done.length],['Dépensé',eur(sum(done,'price'))],['Dernière visite',last?dshort(last):'—'],['Absences',H.filter(r=>r.status==='absent').length]].map(([l,x])=>`<div class="tile"><span>${l}</span><b style="font-size:20px">${esc(x)}</b></div>`).join('')}</div>`;
+    nxt=nx?`<p class="meta" style="margin-top:12px"><b>Prochain rendez-vous :</b> ${esc(dlong(nx.date))} à ${esc(nx.time)}</p>`:''}
+  openSheet(shh(id?esc(v.name):'Nouvelle fiche',id&&v.phone?`${esc(v.phone)} · <a href="tel:${esc(v.phone.replace(/[^\d+]/g,''))}" style="color:var(--pink)">Appeler</a>`:'')+stats+nxt+
+   `<form id="fcl" autocomplete="off"><div class="fl"><label for="c-n">Nom</label><input id="c-n" required value="${esc(v.name)}"></div>
+   <div class="fl"><label for="c-t">Téléphone</label><input id="c-t" type="tel" inputmode="tel" value="${esc(v.phone)}"></div>
+   <div class="fl"><label for="c-f">Fiche technique (couleur, formule, temps de pose)</label><textarea id="c-f" placeholder="Ex. : Majirel 7.3 + 8.34, oxydant 20 vol, pose 35 min">${esc(v.formula)}</textarea></div>
+   <div class="fl"><label for="c-o">Notes (allergies, préférences)</label><textarea id="c-o" placeholder="Ex. : allergie PPD, cuir chevelu sensible, aime le dégradé">${esc(v.notes)}</textarea></div>
+   <div class="fl"><button class="btn p wide" type="submit">Enregistrer la fiche</button></div></form>`+
+   (id?`<div class="acts"><button class="btn" type="button" data-a="rdv">Prendre rendez-vous</button><button class="btn dg" type="button" data-a="del">Supprimer la fiche</button></div><h3 style="margin:22px 0 4px;font-size:17px">Historique</h3><div class="hist" id="hist">${histHTML(id)}</div>`:''),
+  async e=>{const b=e.target.closest('[data-a]');if(!b)return;
+    if(b.dataset.a==='rdv')sheetRdv({},{name:v.name,phone:v.phone});
+    else if(b.dataset.a==='del'&&arm(b)){if(await rm('clients',id)){closeSheet();toast('Fiche supprimée')}}});
+  if(id)needClient(id).then(()=>{const h=g('hist');if(h&&dlg.open)h.innerHTML=histHTML(id)});
+  g('fcl').addEventListener('submit',async e=>{e.preventDefault();const name=g('c-n').value.trim();if(!name)return;const nid=id||uid();
+    const data={...(c||{created:today()}),name,phone:g('c-t').value.trim(),formula:g('c-f').value.trim(),notes:g('c-o').value.trim()};
+    if(await put('clients',nid,data)){
+      if(id&&c.name!==name)for(const r of clientRdv(id))await put('rdv',r.id,{...strip(r),clientName:name});
+      closeSheet();toast('Fiche enregistrée')}});
+}
+
+function sheetSv(id){const s=id?servList().find(x=>x.id===id):{n:'',c:'coupe',d:30,p:30};if(!s)return;
+  openSheet(shh(id?'Modifier la prestation':'Nouvelle prestation')+`<form id="fsv"><div class="fl"><label for="v-n">Nom</label><input id="v-n" required value="${esc(s.n)}"></div>
+  <div class="fl"><label for="v-c">Famille</label><select id="v-c">${CK.map(k=>`<option value="${k}"${k===s.c?' selected':''}>${CATS[k][0]}</option>`).join('')}</select></div>
+  <div class="two"><div class="fl"><label for="v-d">Durée (min)</label><input id="v-d" type="number" min="5" step="5" inputmode="numeric" required value="${+s.d}"></div><div class="fl"><label for="v-p">Prix (€)</label><input id="v-p" type="number" min="0" step="0.5" inputmode="decimal" required value="${+s.p}"></div></div>
+  <div class="fl"><button class="btn p wide" type="submit">Enregistrer</button></div></form>${id?'<div class="acts"><button class="btn dg" type="button" data-a="del">Supprimer la prestation</button></div>':''}`,
+  async e=>{const b=e.target.closest('[data-a=del]');if(b&&arm(b)){await ensureServ();if(await rm('services',id)){closeSheet();toast('Prestation supprimée')}}});
+  g('fsv').addEventListener('submit',async e=>{e.preventDefault();await ensureServ();
+    if(await put('services',id||uid(),{n:g('v-n').value.trim(),c:g('v-c').value,d:+g('v-d').value||30,p:+g('v-p').value||0})){closeSheet();toast('Tarif enregistré')}});
+}
+const devName=d=>{try{return cap(new Intl.DisplayNames(['fr'],{type:'currency'}).of(d))+' ('+d+')'}catch(e){return d}};
+function sheetSet(){const v=st.set,devs=[...new Set(PAYSDATA.pays.map(p=>p.devise))].sort();
+  openSheet(shh('Le salon')+`<form id="fst"><div class="fl"><label for="t-n">Nom du salon</label><input id="t-n" required value="${esc(v.name)}"></div>
+  <div class="two"><div class="fl"><label for="t-p">Pays</label><select id="t-p">${PAYSDATA.pays.map(p=>`<option value="${p.code}"${p.code===v.pays?' selected':''}>${esc(p.nom)}</option>`).join('')}</select></div>
+  <div class="fl"><label for="t-d">Monnaie</label><select id="t-d">${devs.map(d=>`<option value="${d}"${d===v.devise?' selected':''}>${esc(devName(d))}</option>`).join('')}</select></div></div>
+  <small class="hint" id="t-h"></small>
+  <div class="two"><div class="fl"><label for="t-o">Ouverture</label><input id="t-o" type="time" step="900" required value="${esc(v.open)}"></div><div class="fl"><label for="t-c">Fermeture</label><input id="t-c" type="time" step="900" required value="${esc(v.close)}"></div></div>
+  <div class="fl"><button class="btn p wide" type="submit">Enregistrer</button></div></form>`);
+  const hint=()=>{g('t-h').textContent='Encaissement : '+(PAYS[g('t-p').value]||PAYS.XX).paiements.map(payLabel).join(', ')};
+  g('t-p').addEventListener('change',()=>{g('t-d').value=PAYS[g('t-p').value].devise;hint()});hint();
+  g('fst').addEventListener('submit',async e=>{e.preventDefault();const o=g('t-o').value,c=g('t-c').value;if(toMin(c)<=toMin(o)){toast('La fermeture doit suivre l’ouverture');return}
+    if(await put('settings','main',{...strip(st.set),name:g('t-n').value.trim()||'Mon salon',open:o,close:c,pays:g('t-p').value,devise:g('t-d').value,paysOk:true})){closeSheet();toast('Salon mis à jour')}});
+}
+/* one-time check of the guessed country */
+const paysHTML=()=>st.loaded&&!st.set.paysOk?`<div class="g"><div class="note" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span>Pays du salon : <b>${esc((PAYS[st.set.pays]||PAYS.XX).nom)}</b> · montants en ${esc(devName(st.set.devise))}</span><span class="btns"><button class="btn p" type="button" data-act="paysok">C’est bon</button><button class="btn" type="button" data-act="settings">Changer</button></span></div></div>`:'';
+
+/* ---------- examples (written only when the viewer asks) ---------- */
+async function loadDemo(btn){btn.disabled=true;btn.textContent='Ajout des exemples…';
+  const T=today(),N=nowMin(),S={},af=!EUROPE.has(st.set.devise);(af?DEF_AF:DEF).concat(servList()).forEach(s=>{S[s.id]=s});
+  const C=af?[['Awa Koné','07 00 00 00 01','Mèches X-pression couleur 1B, 3 paquets','Cuir chevelu sensible : ne pas trop serrer.'],['Fatou Diop','07 00 00 00 02','Perruque lace frontale 18 pouces','Préfère venir le matin.'],['Aminata Traoré','07 00 00 00 03','','Allergie au défrisant : test 48 h avant.'],['Mariam Ouattara','07 00 00 00 04','Défrisage, pose 15 min','Revient toutes les 6 semaines.'],['Kouadio Yao','07 00 00 00 05','','Dégradé, tondeuse 1.'],['Junior Mensah','07 00 00 00 06','','7 ans, vient avec sa maman Grâce.'],['Grâce Mensah','07 00 00 00 07','Tissage brésilien 20 pouces, 2 paquets','']]
+   :[['Julie Martin','06 39 98 12 04','Majirel 7.3 + 8.34, oxydant 20 vol, pose 35 min','Aime garder la longueur, dégradé léger devant.'],['Sophie Lambert','06 39 98 27 51','Balayage Blond Studio, patine Dia Light 9.13 + 10.12, 20 min','Cheveux fins : brushing volume.'],['Inès Haddad','06 39 98 33 18','','Allergie PPD : test cutané 48 h avant toute couleur.'],['Camille Roux','06 39 98 45 62','Inoa 5.0 racines, pose 30 min','Revient toutes les 5 semaines.'],['Marc Dubois','06 39 98 50 09','','Tondeuse 3 sur les côtés.'],['Lucas Bernard','06 39 98 61 77','','8 ans, vient avec sa maman.'],['Léa Bernard','06 39 98 61 78','Majirel 4.15 complète, oxydant 20 vol','']];
+  const ids=C.map(()=>uid()),jobs=C.map((c,i)=>['clients',ids[i],{name:c[0],phone:c[1],formula:c[2],notes:c[3],created:add(T,-60),demo:true}]);
+  const A=af?[[0,'08:00',0,['a6']],[0,'14:30',4,['a13']],[0,'15:00',1,['a10']],[0,'16:00',5,['a14']],[0,'16:30',3,['a2','a12']],[1,'09:00',6,['a9']],[1,'13:00',2,['a4']],[2,'10:00',0,['a1']],[-1,'08:30',6,['a5']],[-1,'14:00',3,['a2']],[-2,'09:00',1,['a10']],[-2,'11:00',2,['a8']],[-3,'10:00',4,['a13']],[-3,'14:00',5,['a14']],[-5,'08:00',0,['a7']],[-6,'15:00',3,['a11']],[-8,'09:00',6,['a9']],[-9,'10:00',2,['a4']],[-12,'14:00',4,['a13']],[-15,'09:00',1,['a6']]]
+   :[[0,'09:00',0,['s5','s1']],[0,'11:00',4,['s2']],[0,'11:30',1,['s7','s4']],[0,'14:30',2,['s1']],[0,'15:30',3,['s4']],[0,'16:00',5,['s3']],[0,'17:00',6,['s6']],[1,'09:30',3,['s5','s4']],[1,'14:00',0,['s4']],[2,'10:00',2,['s1']],[-1,'09:00',6,['s1']],[-1,'10:00',1,['s4']],[-1,'14:00',3,['s6','s1']],[-2,'09:30',4,['s2']],[-2,'11:00',0,['s7']],[-3,'10:00',5,['s3']],[-3,'15:00',2,['s9','s1']],[-5,'09:00',3,['s5']],[-6,'14:00',1,['s1']],[-8,'10:30',6,['s4']],[-9,'09:00',0,['s8']],[-12,'11:00',4,['s2']],[-15,'14:00',1,['s11']]];
+  const pc=payCodes().filter(k=>k!=='autre'),pays=[pc[0],pc[1]||pc[0],pc[0],pc[2]||pc[0],pc[1]||pc[0],pc[0],pc[3]||pc[0]];let k=0;
+  A.forEach(([o,t,ci,sids])=>{const its=sids.map(x=>S[x]).filter(Boolean).map(s=>({sid:s.id,n:s.n,c:s.c,p:+s.p,d:+s.d})),d=sum(its,'d'),p=sum(its,'p'),past=o<0||(o===0&&toMin(t)+d<=N),ab=o===-2&&t==='11:00';
+    jobs.push(['rdv',uid(),{date:add(T,o),time:t,dur:d,price:p,clientId:ids[ci],clientName:C[ci][0],items:its,note:'',status:ab?'absent':past?'fait':'prevu',pay:past&&!ab?pays[k++%pays.length]:null,demo:true}])});
+  for(let i=0;i<jobs.length;i+=6)await Promise.all(jobs.slice(i,i+6).map(j=>put(...j)));
+  st.day=T;render();toast('Exemples ajoutés')}
+async function unDemo(){const L=[...Object.entries(st.clients).filter(([,c])=>c.demo).map(([id])=>['clients',id]),...allRdv().filter(r=>r.demo).map(r=>['rdv',r.id])];
+  for(let i=0;i<L.length;i+=6)await Promise.all(L.slice(i,i+6).map(j=>rm(...j)));toast('Exemples retirés')}
+
+/* ---------- events ---------- */
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;st.tab=b.dataset.tab;st.nd={};if(st.tab==='caisse')st.cday=today();render();window.scrollTo(0,0)});
+g('fab').addEventListener('click',()=>st.tab==='clients'?sheetCl(null):st.tab==='catalogue'?sheetArticle(null):sheetRdv());
+g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-day],[data-rv],[data-free],[data-cl],[data-sv],[data-act],[data-per]');if(!t)return;const D=t.dataset;
+  if(D.day){st.day=D.day;render()}
+  else if(D.rv)sheetRv(D.rv);
+  else if(D.free)sheetRdv({},{date:st.day,time:D.free});
+  else if(D.cl)sheetCl(D.cl);
+  else if(D.sv)sheetSv(D.sv);
+  else if(D.per){st.cper=D.per;render()}
+  else{const a=D.act,d=parse(st.cday);
+    if(a==='today')st.day=today();
+    else if(a==='prevw')st.day=add(st.day,-7);
+    else if(a==='nextw')st.day=add(st.day,7);
+    else if(a==='cprev'||a==='cnext'){const n=a==='cprev'?-1:1;st.cday=st.cper==='jour'?add(st.cday,n):st.cper==='semaine'?add(st.cday,7*n):iso(new Date(d.getFullYear(),d.getMonth()+n,1))}
+    else if(a==='new')return sheetRdv();
+    else if(a==='demo')return loadDemo(t);
+    else if(a==='rappels')return sheetRappels(add(today(),1));
+    else if(a==='newsv')return sheetSv(null);
+    else if(a==='settings')return sheetSet();
+    else if(a==='undemo'){if(arm(t))unDemo();return}
+    else if(a==='export')return exportData();
+    else if(a==='paysok'){put('settings','main',{...strip(st.set),paysOk:true});return}
+    render()}});
+g('app').addEventListener('input',e=>{if(e.target.id==='q'){st.q=e.target.value;g('clist').innerHTML=clientRows()}});
+g('app').addEventListener('change',e=>{if(e.target.id==='jump'&&e.target.value){st.day=e.target.value;render()}
+  else if(e.target.id==='imp'&&e.target.files&&e.target.files[0]){importData(e.target.files[0]);e.target.value=''}});
+/* Android back button in the native app: close the sheet, then go back to the agenda, then leave */
+if(st.native&&CAP&&CAP.App)CAP.App.addListener('backButton',()=>{if(dlg.open)closeSheet();else if(st.tab!=='agenda'){st.tab='agenda';render();window.scrollTo(0,0)}else CAP.App.exitApp()});
+g('app').addEventListener('click',e=>{if(e.target.id==='jump'){try{e.target.showPicker()}catch(_){}}});
+setInterval(()=>{if(st.tab==='agenda'&&st.day===today()&&!dlg.open)render()},60000);
+
+/* ---------- network: salons, hair-extension and product sellers, clients ---------- */
+/* Off inside Claude (the page keeps its own online data there); on in the web app and the phone apps.
+   The server address comes from the build (window.CARNET_API); ?api= only accepts a local test server. */
+const API=(()=>{if(window.claude)return '';let a=window.CARNET_API||'';try{const q=new URLSearchParams(location.search).get('api');if(q&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q))a=q}catch(e){}return a.replace(/\/$/,'')})();
+const NS='carnet-session',NA='carnet-admin',NP='carnet-profil';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+st.net=(()=>{try{return JSON.parse(lsGet(NS)||'null')||{}}catch(e){return {}}})();
+st.nd={};st.ld={};st.f={q:'',ville:'',type:'',cat:'',vue:''};st.sub='fournisseurs';
+const role=()=>API&&st.net.compte?st.net.compte.role:'salon';
+const saveNet=()=>lsSet(NS,st.net.jeton?JSON.stringify(st.net):null);
+const qs=o=>Object.entries(o).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
+const fmt=(n,d)=>{n=+n||0;try{return new Intl.NumberFormat('fr-FR',{style:'currency',currency:d||st.set.devise,minimumFractionDigits:0,maximumFractionDigits:n%1?2:0}).format(n)}catch(e){return n+' '+(d||'')}};
+const netPays=()=>(st.net.compte&&st.net.compte.pays)||st.set.pays;
+/* exchange rates (units per 1 euro): CFA franc parities are fixed and known offline; the rest comes from the server */
+const FIXES={EUR:1,XOF:655.957,XAF:655.957,KMF:491.96775,CVE:110.265},NT='carnet-taux';
+st.taux=(()=>{try{return JSON.parse(lsGet(NT)||'null')}catch(e){return null}})();
+function loadTaux(){if(!API||(st.taux&&Date.now()-st.taux.recu<6*3600e3))return;api('/api/devises',{auth:false}).then(t=>{st.taux={...t,recu:Date.now()};lsSet(NT,JSON.stringify(st.taux));render()}).catch(()=>{})}
+const conv=(n,de,vers)=>{if(de===vers)return +n;const t={...((st.taux&&st.taux.taux)||{}),...FIXES};return t[de]&&t[vers]?n/t[de]*t[vers]:null};
+const myDev=()=>role()==='salon'?st.set.devise:((PAYS[(st.net.compte||{}).pays]||{}).devise||st.set.devise);
+const approx=(n,de)=>{const to=myDev();if(!de||de===to)return '';const v=conv(+n,de,to);return v==null?'':'≈ '+fmt(v>=100?Math.round(v):Math.round(v*100)/100,to)};
+const paysNom=c=>(PAYS[c]||PAYS.XX).nom;
+/* in-app payment: open on the server or not, demo mode; the paying page comes back to the app with ?paiement= */
+st.pinfo=null;st.artIdx={};
+const payOK=()=>!!(st.pinfo&&st.pinfo.paiement_en_ligne),payDemo=()=>!!(st.pinfo&&st.pinfo.paiement_demo);
+const RETOUR=()=>!st.native&&/^https:$/.test(location.protocol)?location.origin+location.pathname:'';
+const NPAY='carnet-paiement';
+/* invite friends: share the download page (phone share sheet, else WhatsApp) */
+const SITE=API||'https://nexora-carnet-salon.onrender.com';
+async function inviter(){const txt='Je te conseille NEXORA Coiffure, l’application gratuite des salons de coiffure, des vendeurs de mèches et des clientes. Télécharge-la ici : '+SITE+'/telecharger/';
+  if(st.native&&CAP&&CAP.Share){try{await CAP.Share.share({title:'NEXORA Coiffure',text:txt,dialogTitle:'Inviter'});return}catch(e){return}}
+  if(navigator.share){try{await navigator.share({title:'NEXORA Coiffure',text:txt})}catch(e){}return}
+  window.open(waLink('',txt),'_blank')}
+const legalLinks=()=>`<a href="../legal/conditions.html">Conditions d’utilisation</a> · <a href="../legal/vente.html">Conditions de vente</a> · <a href="../legal/confidentialite.html">Confidentialité</a>`;
+function sheetSuppression(){openSheet(shh('Supprimer mon compte')+`<p>Votre compte sera fermé : nom et numéro effacés, boutique et catalogue retirés, vitrine retirée, sauvegarde en ligne du carnet effacée. Les ventes et paiements passés restent enregistrés sans vos coordonnées, comme l’exige la comptabilité.</p>
+  ${role()==='salon'?'<p class="small">Le carnet de ce téléphone (agenda, fiches, caisse) n’est pas touché.</p>':''}<p class="small">Impossible tant qu’une commande, une vente ou un acompte est en cours.</p>
+  <form id="fsu"><div class="fl"><label for="su-m">Votre mot de passe, pour confirmer</label><input id="su-m" type="password" required autocomplete="current-password"></div><p class="warn" id="su-e" hidden></p>
+  <div class="fl"><button class="btn dg wide" type="submit" id="su-b">Supprimer définitivement mon compte</button></div></form>`);
+  g('fsu').addEventListener('submit',async e=>{e.preventDefault();const b=g('su-b'),er=g('su-e');if(!arm(b))return;b.disabled=true;er.hidden=true;
+    try{await api('/api/comptes/moi/suppression',{method:'POST',body:{mot_de_passe:g('su-m').value}});st.net={};saveNet();lsSet(NP,null);st.nd={};closeSheet();st.tab='agenda';render();toast('Compte supprimé')}
+    catch(x){er.textContent=x.message;er.hidden=false;b.disabled=false;delete b.dataset.armed;b.textContent='Supprimer définitivement mon compte'}})}
+async function payer(chemin,body={}){try{const r=await api(chemin,{method:'POST',body:{...body,retour:RETOUR()}}),p=r.paiement||r;if(!p.url)throw new Error('Paiement indisponible');lsSet(NPAY,p.reference);location.href=p.url}catch(x){toast(x.message)}}
+async function suiviPaiement(){if(!API)return;let u=null;try{u=new URLSearchParams(location.search).get('paiement')}catch(e){}const ref=u||lsGet(NPAY);if(!ref)return;
+  try{const r=await api('/api/paiements/'+encodeURIComponent(ref),{auth:false});if(r.statut==='en_attente'){toast('Paiement en cours de confirmation…');return}
+    lsSet(NPAY,null);if(u)history.replaceState(null,'',location.pathname);
+    toast(r.statut==='payee'?(r.demo?'Paiement de démonstration enregistré':'Paiement reçu, merci !'):'Le paiement n’a pas abouti');
+    if(st.net.jeton)st.net.compte=await api('/api/comptes/moi');saveNet();st.nd={};render()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)suiviPaiement()});
+const demoBadge=()=>payDemo()?'<p class="demo">Mode démonstration : aucun argent réel n’est encaissé.</p>':'';
+const pl=(n,mot,fin='s')=>n+' '+mot+(n>1?fin:'');
+const CATN={meches:'Mèches',perruques:'Perruques',soins:'Soins',coloration:'Coloration',accessoires:'Accessoires',autres:'Autres'};
+const STN={nouvelle:'En attente',acceptee:'Acceptée',refusee:'Refusée',annulee:'Annulée'};
+const LOADING='<p class="load">Chargement… Au premier appel, le serveur peut mettre jusqu’à une minute à se réveiller.</p>';
+const errBox=v=>v&&v.erreur?`<p class="empty">${esc(v.erreur)}</p>`:'';
+const waLink=(num,msg)=>'https://wa.me/'+String(num||'').replace(/\D/g,'')+'?text='+encodeURIComponent(msg);
+const waBtn=(num,msg,label='WhatsApp')=>num?`<a class="btn wa" href="${esc(waLink(num,msg))}" target="_blank" rel="noopener">${label}</a>`:'';
+const telLine=num=>num?`<p class="meta">${esc(num)} · <a href="tel:${esc(String(num).replace(/[^\d+]/g,''))}" style="color:var(--pink)">Appeler</a></p>`:'';
+
+async function api(path,{method='GET',body,auth=true,admin=false}={}){
+  const h={Accept:'application/json'};if(body)h['Content-Type']='application/json';
+  if(admin)h.Authorization='Bearer '+(lsGet(NA)||'');else if(auth&&st.net.jeton)h.Authorization='Bearer '+st.net.jeton;
+  let r;try{r=await fetch(API+path,{method,headers:h,body:body?JSON.stringify(body):undefined})}
+  catch(e){throw new Error('Serveur injoignable. Vérifiez la connexion Internet, puis réessayez.')}
+  if(r.status===401&&!admin&&auth&&st.net.jeton){st.net={};saveNet();drawTabs()}
+  if(!r.ok){let m='Erreur '+r.status;try{const j=await r.json();m=typeof j.detail==='string'?j.detail:(j.detail&&j.detail[0]&&j.detail[0].msg)||m}catch(e){}throw new Error(m)}
+  return r.status===204?null:r.json()}
+/* each list is fetched once, then kept until a tab change or an action asks for a fresh copy */
+function need(k,fn){if(k in st.nd)return st.nd[k];if(!st.ld[k]){st.ld[k]=1;fn().then(v=>{st.nd[k]=v}).catch(e=>{st.nd[k]={erreur:e.message}}).finally(()=>{delete st.ld[k];render()})}return undefined}
+const refresh=(...ks)=>{ks.forEach(k=>{Object.keys(st.nd).forEach(x=>{if(x===k||x.startsWith(k+'?'))delete st.nd[x]})});render()};
+
+const ICON={agenda:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',euro:'<path d="M17.5 6.5a7 7 0 1 0 0 11M4 10h9.5M4 14h9.5"/>',scissors:'<circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.6 8.6 20 18M8.6 15.4 20 6"/>',net:'<circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.2 10.8 16.8 6.2M7.2 13.2l9.6 4.6"/>',shop:'<path d="M4 9h16l-1.2-5H5.2L4 9zM5 9v11h14V9M9.5 20v-6h5v6"/>',tag:'<path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.5"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'};
+function tabsFor(){const r=role();
+  if(r==='vendeur')return [['boutique','Boutique','shop'],['catalogue','Catalogue','tag'],['ventes','Ventes','list'],['annuaire','Annuaire','net'],['compte','Compte','person']];
+  if(r==='cliente')return [['salons','Salons','scissors'],['achats','Mèches','tag'],['commandes','Commandes','list'],['demandes','RDV','agenda'],['compte','Compte','person']];
+  const t=[['agenda','Agenda','agenda'],['clients','Clientèle','person'],['caisse','Caisse','euro'],['tarifs','Tarifs','scissors']];if(API)t.splice(3,0,['reseau','Réseau','net']);return t}
+function drawTabs(){const T=tabsFor(),nav=document.querySelector('.tabs'),sig=T.map(t=>t[0]).join();
+  if(nav.dataset.sig!==sig){nav.dataset.sig=sig;nav.style.setProperty('--n',T.length);nav.innerHTML=T.map(([k,l,i])=>`<button data-tab="${k}" type="button"><svg viewBox="0 0 24 24">${ICON[i]}</svg>${l}</button>`).join('')}
+  if(!['admin','bienvenue'].includes(st.tab)&&!T.some(t=>t[0]===st.tab))st.tab=T[0][0];
+  nav.hidden=st.tab==='bienvenue'||ADMIN_APP;nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===st.tab?'page':'false'))}
+const bandN=(title,sub,below='',extra='')=>`<header class="band g"><div class="wrap"><div class="top"><p class="sal">${esc(ADMIN_APP?'NEXORA Admin':role()==='salon'?st.set.name:(st.net.compte?st.net.compte.nom:'NEXORA Coiffure'))}</p>${extra}</div><h1 class="d">${title}</h1>${sub?`<p class="sum">${sub}</p>`:''}${below}</div></header>`;
+const page=(band,body)=>band+noteHTML()+`<section class="g"><div class="wrap list">${body}</div></section>`;
+const segBand=(cur,opts,attr)=>`<div class="seg3${opts.length>3?' n4':''}" role="group" style="margin-top:14px">${opts.map(([k,l])=>`<button type="button" data-n="${attr}" data-v="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div>`;
+
+/* ---- first launch: who is using the app ---- */
+function vBienvenue(){
+  const c=(k,t,d,cat)=>`<button type="button" data-n="profil" data-v="${k}">${tress([{c:cat}],44)}<span><b>${t}</b><span class="sv">${d}</span></span></button>`;
+  return `<header class="band g"><div class="wrap"><h1 class="d" style="margin-top:28px">Bienvenue</h1><p class="sum">NEXORA Coiffure : le carnet des salons de coiffure, relié aux vendeurs de mèches et de produits, et aux clientes.</p></div></header>
+  <section class="g"><div class="wrap list"><h2 style="font:400 28px/1.1 'Instrument Serif',Georgia,serif;margin:18px 0 0">Vous êtes…</h2><div class="choix">
+  ${c('salon','Un salon ou une coiffeuse','Agenda, fiches clients, caisse, fournisseurs et demandes de rendez-vous.','coupe')}
+  ${c('vendeur','Un vendeur de mèches ou de produits','Votre boutique et votre catalogue visibles par les salons et les clientes.','meches')}
+  ${c('cliente','Une cliente','Trouver un salon, demander un rendez-vous, savoir où acheter ses mèches.','tresses')}
+  </div><p class="small" style="margin-top:16px">Déjà un compte ? <button type="button" class="lnk" data-n="login">Se connecter</button></p><p class="small">${legalLinks()}</p></div></section>`}
+
+/* ---- sign up / log in ---- */
+function sheetAuth(mode='signup',r='salon'){
+  const paysOpt=sel=>PAYSDATA.pays.map(p=>`<option value="${p.code}"${p.code===sel?' selected':''}>${esc(p.nom)}${p.indicatif?' (+'+p.indicatif+')':''}</option>`).join('');
+  const RL={salon:'Salon / coiffeuse',vendeur:'Vendeur de mèches ou de produits',cliente:'Cliente'};
+  openSheet(shh(mode==='signup'?'Créer un compte':'Se connecter')+`<div class="seg2" role="group">${[['signup','Créer un compte'],['login','Se connecter']].map(([k,l])=>`<button type="button" data-m="${k}" aria-pressed="${mode===k}">${l}</button>`).join('')}</div>
+  <form id="fau" autocomplete="on">${mode==='signup'?`<fieldset class="fl"><legend>Je suis</legend><div class="chips">${Object.entries(RL).map(([k,l])=>`<label class="chip"><input type="radio" name="au-r" value="${k}"${k===r?' checked':''}> ${l}</label>`).join('')}</div></fieldset>
+  <div class="fl"><label for="au-n">Nom (du salon, de la boutique ou le vôtre)</label><input id="au-n" required autocomplete="name"></div>`:''}
+  <div class="two"><div class="fl"><label for="au-p">Pays</label><select id="au-p">${paysOpt(netPays())}</select></div><div class="fl"><label for="au-t">Téléphone</label><input id="au-t" type="tel" inputmode="tel" required autocomplete="tel" placeholder="07 00 00 00 00"></div></div>
+  ${mode==='signup'?`<div class="two"><div class="fl"><label for="au-v">Ville</label><input id="au-v" required></div><div class="fl"><label for="au-q">Quartier</label><input id="au-q"></div></div>`:''}
+  <div class="fl"><label for="au-m">Mot de passe${mode==='signup'?' (6 caractères minimum)':''}</label><input id="au-m" type="password" required minlength="${mode==='signup'?6:1}" autocomplete="${mode==='signup'?'new-password':'current-password'}"></div>
+  <p class="warn" id="au-e" hidden></p>${mode==='signup'?`<p class="small">En créant un compte, vous acceptez les ${legalLinks()}.</p>`:''}<div class="fl"><button class="btn p wide" type="submit">${mode==='signup'?'Créer mon compte':'Me connecter'}</button></div></form>`,
+  e=>{const b=e.target.closest('[data-m]');if(b)sheetAuth(b.dataset.m,(document.querySelector('[name=au-r]:checked')||{}).value||r)});
+  g('fau').addEventListener('submit',async e=>{e.preventDefault();const btn=e.target.querySelector('[type=submit]'),err=g('au-e');btn.disabled=true;err.hidden=true;
+    const body=mode==='signup'?{role:document.querySelector('[name=au-r]:checked').value,nom:g('au-n').value,telephone:g('au-t').value,mot_de_passe:g('au-m').value,pays:g('au-p').value,ville:g('au-v').value,quartier:g('au-q').value}
+      :{telephone:g('au-t').value,pays:g('au-p').value,mot_de_passe:g('au-m').value};
+    try{const r=await api('/api/comptes/'+(mode==='signup'?'inscription':'connexion'),{method:'POST',body,auth:false});
+      st.net={jeton:r.jeton,compte:r.compte};saveNet();lsSet(NP,r.compte.role);st.nd={};
+      /* a salon's account also names the salon and sets its country, unless the salon already chose them */
+      if(r.compte.role==='salon'&&st.mode==='local'&&(!st.set.paysOk||st.set.name==='Mon salon'))put('settings','main',{...strip(st.set),name:st.set.name==='Mon salon'?r.compte.nom:st.set.name,...(st.set.paysOk?{}:{pays:r.compte.pays,devise:PAYS[r.compte.pays].devise,paysOk:true})});
+      closeSheet();st.tab=r.compte.role==='salon'?'reseau':r.compte.role==='vendeur'?'boutique':'salons';render();window.scrollTo(0,0);
+      toast(mode==='signup'?'Compte créé':'Connecté : '+r.compte.nom)}
+    catch(x){err.textContent=x.message;err.hidden=false;btn.disabled=false}});
+}
+function logout(){api('/api/comptes/deconnexion',{method:'POST'}).catch(()=>{});st.net={};saveNet();lsSet(NP,null);st.nd={};st.tab='agenda';render();toast('Déconnecté')}
+
+/* ---- directory of sellers and their items (salons, clients and sellers all use it) ---- */
+function artCard(a,b){b=b||a.boutique||{};st.artIdx[a.id]={a,b};const msg=`Bonjour ${b.nom||''}, je vous contacte depuis NEXORA Coiffure. Avez-vous : ${a.nom}${a.couleur?', couleur '+a.couleur:''}${a.longueur?', '+a.longueur:''} à ${fmt(a.prix,a.devise)} ?`,ap=approx(a.prix,a.devise);
+  const ou=[b.quartier,b.ville].filter(Boolean).join(', ')+(st.f.monde&&b.pays?' · '+paysNom(b.pays):'');
+  const moi=st.net.compte&&st.net.compte.role==='vendeur'&&st.nd.maboutique&&st.nd.maboutique.id===b.id;
+  const action=!a.disponible?'':payOK()&&b.paiement_en_ligne!==false?(moi?'':`<button class="btn p sm" type="button" data-n="commander" data-id="${+a.id}">Commander</button>`):waBtn(b.whatsapp,msg);
+  return `<div class="art">${a.photo?`<img src="${esc(API)}/api/articles/${+a.id}/photo" alt="" loading="lazy">`:`<span class="noimg">${tress([{c:a.categorie==='meches'||a.categorie==='perruques'?'meches':'soin'}],34)}</span>`}
+  <div><b>${esc(a.nom)}</b><span class="sv">${esc([CATN[a.categorie],a.marque,a.couleur&&'couleur '+a.couleur,a.longueur].filter(Boolean).join(' · '))}</span>${a.boutique?`<button type="button" class="lnk" data-n="shop" data-id="${+b.id}">${b.une?'<span class="une">À la une</span> ':''}${esc(b.nom)}${ou?' · '+esc(ou):''}</button>`:''}${b.international?'<span class="sv">Envoi à l’international</span>':''}</div>
+  <div class="pr">${fmt(a.prix,a.devise)}${ap?`<em>${esc(ap)}</em>`:''}${a.disponible?'':'<em>Épuisé</em>'}${action}</div></div>`}
+function sheetCommande(id){const x=st.artIdx[id];if(!x)return;const {a,b}=x;
+  if(!st.net.compte){sheetAuth('signup','cliente');toast('Créez un compte gratuit pour commander');return}
+  const livre=b.livraison||b.international;
+  openSheet(shh('Commander',esc(b.nom))+`<div class="art" style="margin-top:4px">${a.photo?`<img src="${esc(API)}/api/articles/${+a.id}/photo" alt="">`:`<span class="noimg">${tress([{c:'meches'}],34)}</span>`}<div><b>${esc(a.nom)}</b><span class="sv">${esc([a.couleur&&'couleur '+a.couleur,a.longueur].filter(Boolean).join(' · '))}</span></div><div class="pr">${fmt(a.prix,a.devise)}</div></div>
+   <form id="fco"><div class="two"><div class="fl"><label for="co-q">Quantité</label><input id="co-q" type="number" min="1" max="100" step="1" inputmode="numeric" value="1" required></div>
+   <div class="fl"><label for="co-m">Réception</label><select id="co-m"><option value="retrait">Retrait à la boutique</option>${livre?'<option value="livraison">Livraison</option>':''}</select></div></div>
+   <div class="fl" id="co-af" hidden><label for="co-a">Adresse de livraison</label><input id="co-a" placeholder="Quartier, rue, repère"></div>
+   <div class="fl"><label for="co-n">Note pour le vendeur</label><input id="co-n" placeholder="Ex. : couleur exacte, heure de passage"></div>
+   <p class="tot" id="co-t"></p><p class="small">Votre argent est protégé : le vendeur n’est payé qu’après votre confirmation de réception. Son numéro s’affiche après le paiement. <a href="../legal/vente.html">Conditions de vente</a></p>${demoBadge()}
+   <div class="fl"><button class="btn p wide" type="submit" id="co-b">Payer</button></div></form>`);
+  const maj=()=>{const q=Math.max(1,+g('co-q').value||1),t=q*a.prix;g('co-t').textContent='Total : '+fmt(t,a.devise)+(approx(t,a.devise)?' ('+approx(t,a.devise)+')':'');g('co-b').textContent='Payer '+fmt(t,a.devise);g('co-af').hidden=g('co-m').value!=='livraison'};
+  g('co-q').addEventListener('input',maj);g('co-m').addEventListener('change',maj);maj();
+  g('fco').addEventListener('submit',e=>{e.preventDefault();e.target.querySelector('[type=submit]').disabled=true;
+    payer('/api/commandes',{boutique_id:b.id,lignes:[{article_id:a.id,qte:Math.max(1,+g('co-q').value||1)}],mode:g('co-m').value,adresse:g('co-a').value,note:g('co-n').value}).finally(()=>{const x=document.querySelector('#fco [type=submit]');if(x)x.disabled=false})})}
+const CST={a_payer:['À payer','st-nouvelle'],payee:['Payée, en préparation','st-acceptee'],expediee:['Expédiée','st-acceptee'],recue:['Reçue','st-acceptee'],versee:['Terminée','st-refusee'],litige:['Problème signalé','st-nouvelle'],annulee:['Annulée','st-refusee']};
+const lignesTxt=c=>c.lignes.map(l=>`${l.qte} × ${l.nom}${l.couleur?' ('+l.couleur+')':''}`).join(', ');
+function vMesCommandes(){const v=need('mescmd',()=>api('/api/mes-commandes'));if(v===undefined)return LOADING;if(v.erreur)return errBox(v);
+  if(!v.length)return '<p class="empty">Pas encore de commande. Trouvez vos mèches et produits dans l’annuaire et payez dans l’application : votre argent est protégé jusqu’à la réception.</p>';
+  return v.map(c=>{const[t,k]=CST[c.statut]||[c.statut,''];const b=c.boutique||{};
+   return `<div class="dem"><div class="dh"><b>${esc(b.nom||'')}</b><span class="stn ${k}">${t}</span></div>${c.demo?'<p class="demo">Démonstration : rien n’a été payé.</p>':''}
+    <p class="meta">${esc(lignesTxt(c))} · <b>${fmt(c.total,c.devise)}</b></p><p class="small">N° ${esc(c.reference)} · ${esc(dshort(c.cree_le.slice(0,10)))} · ${c.mode==='livraison'?'livraison : '+esc(c.adresse):'retrait à la boutique'}</p>${c.probleme?`<p class="meta">Problème : « ${esc(c.probleme)} »</p>`:''}
+    ${b.whatsapp?telLine(b.whatsapp):''}<div class="btns">${c.statut==='a_payer'?`<button class="btn p" type="button" data-n="repayer" data-id="${+c.id}">Payer ${fmt(c.total,c.devise)}</button>`:''}
+    ${c.statut==='payee'||c.statut==='expediee'?`<button class="btn p" type="button" data-n="recue" data-id="${+c.id}">J’ai reçu ma commande</button><button class="btn" type="button" data-n="probleme" data-id="${+c.id}">Signaler un problème</button>`:''}
+    ${b.whatsapp?waBtn(b.whatsapp,`Bonjour ${b.nom}, au sujet de ma commande ${c.reference} (NEXORA Coiffure).`):''}</div></div>`}).join('')}
+function vVentes(){const v=need('ventes',()=>api('/api/ma-boutique/commandes'));let body;
+  if(v===undefined)body=LOADING;else if(v.erreur)body=errBox(v);
+  else if(!v.length)body='<p class="empty">Pas encore de vente. Les commandes payées dans l’application apparaissent ici, avec le numéro de l’acheteur.</p>';
+  else{const dus=v.filter(c=>c.statut==='recue'&&!c.demo).reduce((s,c)=>s+c.net_vendeur,0),dev=v[0].devise;
+    body=(dus?`<div class="stat ok"><b>${fmt(dus,dev)} à recevoir</b><p class="small">Commandes reçues par les acheteurs : le réseau vous verse ce montant (commission déduite).</p></div>`:'')+
+    v.map(c=>{const[t,k]=c.statut==='payee'?['À préparer','st-nouvelle']:c.statut==='recue'?['Reçue, versement à venir','st-acceptee']:c.statut==='versee'?['Versée','st-refusee']:(CST[c.statut]||[c.statut,'']);const ach=c.acheteur||{};
+     return `<div class="dem"><div class="dh"><b>${esc(ach.nom||'')}</b><span class="stn ${k}">${t}</span></div>${c.demo?'<p class="demo">Démonstration : rien n’a été payé, ne livrez pas.</p>':''}
+      <p class="meta">${esc(lignesTxt(c))}</p><p class="meta">Total ${fmt(c.total,c.devise)} · commission ${fmt(c.commission,c.devise)} · <b>vous recevez ${fmt(c.net_vendeur,c.devise)}</b></p>
+      <p class="small">N° ${esc(c.reference)} · ${c.mode==='livraison'?'livraison : '+esc(c.adresse):'retrait à la boutique'}${c.note?' · « '+esc(c.note)+' »':''}</p>${c.probleme?`<p class="meta">Problème signalé : « ${esc(c.probleme)} »</p>`:''}${telLine(ach.telephone)}
+      <div class="btns">${c.statut==='payee'?`<button class="btn p" type="button" data-n="expedier" data-id="${+c.id}">${c.mode==='livraison'?'Marquer expédiée':'Marquer prête / remise'}</button>`:''}${waBtn(ach.telephone,`Bonjour ${ach.nom}, ici ${(st.nd.maboutique||{}).nom||'la boutique'} au sujet de votre commande ${c.reference}.`)}</div></div>`}).join('')}
+  return page(bandN('Ventes','Commandes payées dans l’application'),body)}
+function shopCard(b){const t=b.types.map(x=>x==='meches'?'Mèches':'Produits').join(' et ');
+  return `<button class="cl${b.une?' une-c':''}" type="button" data-n="shop" data-id="${+b.id}"><span class="av" style="background:${col(b.types.includes('meches')?'meches':'soin')}">${esc(initials(b.nom))}</span><span><b>${b.une?'<span class="une">À la une</span> ':''}${esc(b.nom)}</b><span class="sv">${esc([t,[b.quartier,b.ville].filter(Boolean).join(', ')+(st.f.monde?' · '+paysNom(b.pays):''),b.livraison?'livraison':'',b.international?'envoi international':''].filter(Boolean).join(' · '))}</span><span class="sv">${b.nb_articles} article${b.nb_articles>1?'s':''}</span></span><span class="chev">›</span></button>`}
+function vAnnuaire(defVue){const f=st.f,vue=f.vue||defVue,pays=f.monde?'':netPays();
+  const seg=`<div class="seg2" role="group">${[['boutiques','Boutiques'],['articles','Articles']].map(([k,l])=>`<button type="button" data-n="vue" data-v="${k}" aria-pressed="${vue===k}">${l}</button>`).join('')}</div>`;
+  const third=vue==='articles'?`<select id="nc" aria-label="Catégorie"><option value="">Toutes catégories</option>${Object.entries(CATN).map(([k,l])=>`<option value="${k}"${f.cat===k?' selected':''}>${l}</option>`).join('')}</select>`
+    :`<select id="nt" aria-label="Type"><option value="">Mèches et produits</option><option value="meches"${f.type==='meches'?' selected':''}>Mèches</option><option value="produits"${f.type==='produits'?' selected':''}>Produits</option></select>`;
+  const filt=`<div class="filt"><input id="nq" type="search" placeholder="${vue==='articles'?'Mèches 1B, perruque, défrisant…':'Nom de boutique ou quartier'}" value="${esc(f.q)}" aria-label="Rechercher"><input id="nv" placeholder="Ville" value="${esc(f.ville)}" aria-label="Ville">${third}${scopeSel()}</div>`;
+  let list;
+  if(vue==='articles'){const p=qs({pays,ville:f.ville,categorie:f.cat,q:f.q}),v=need('art?'+p,()=>api('/api/articles?'+p,{auth:false}));
+    list=v===undefined?LOADING:errBox(v)||(v.length?v.map(a=>artCard(a)).join(''):'<p class="empty">Aucun article trouvé. Essayez une autre recherche, une autre ville ou « Tous les pays ».</p>')}
+  else{const p=qs({pays,ville:f.ville,type:f.type,q:f.q}),v=need('shops?'+p,()=>api('/api/boutiques?'+p,{auth:false}));
+    list=v===undefined?LOADING:errBox(v)||(v.length?v.map(shopCard).join(''):'<p class="empty">Aucune boutique inscrite ici pour l’instant.</p>')}
+  return seg+filt+(myDev()!=='XOF'&&myDev()!=='XAF'||f.monde?`<p class="small">Prix dans la monnaie du vendeur ; « ≈ » : conversion en ${esc(devName(myDev()))}.</p>`:'')+`<div id="nlist">${list}</div>`}
+const scopeSel=()=>`<select id="ns" aria-label="Pays"><option value="">${esc(paysNom(netPays()))}</option><option value="monde"${st.f.monde?' selected':''}>Tous les pays</option></select>`;
+function sheetProbleme(id){openSheet(shh('Signaler un problème')+`<form id="fpb"><div class="fl"><label for="pb-t">Que se passe-t-il ?</label><textarea id="pb-t" required minlength="5" placeholder="Ex. : pas reçu, couleur différente, quantité manquante"></textarea></div><p class="small">Le versement au vendeur est bloqué le temps que l’administration examine le problème.</p><div class="fl"><button class="btn p wide" type="submit">Envoyer</button></div></form>`);
+  g('fpb').addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/mes-commandes/'+id+'/probleme',{method:'POST',body:{texte:g('pb-t').value}});closeSheet();refresh('mescmd');toast('Problème signalé')}catch(x){toast(x.message)}})}
+async function sheetShop(id){let b;try{b=await api('/api/boutiques/'+id,{auth:false})}catch(e){toast(e.message);return}
+  const msg=`Bonjour ${b.nom}, je vous contacte depuis NEXORA Coiffure.`;
+  openSheet(shh(esc(b.nom),esc([b.types.map(x=>x==='meches'?'Mèches':'Produits').join(' et '),[b.quartier,b.ville].filter(Boolean).join(', '),paysNom(b.pays)].join(' · ')))+
+   (b.une?'<p><span class="une">À la une</span></p>':'')+(b.description?`<p>${esc(b.description)}</p>`:'')+(b.adresse?`<p class="meta"><b>Adresse :</b> ${esc(b.adresse)}</p>`:'')+
+   `<p class="meta">${[b.livraison?'Livraison possible':'Retrait en boutique',b.international?'envoi à l’international':''].filter(Boolean).join(' · ')} · prix en ${esc(devName(b.devise))}</p>`+telLine(b.whatsapp)+
+   `<div class="btns" style="margin-top:12px">${waBtn(b.whatsapp,msg,'Écrire sur WhatsApp')}</div><h3 style="margin:20px 0 4px;font-size:17px">Catalogue (${b.articles.length})</h3>`+
+   (payOK()&&b.paiement_en_ligne?'<p class="small">Commandez et payez dans l’application : votre argent est protégé jusqu’à la réception.</p>':'')+
+   (b.articles.length?b.articles.map(a=>artCard(a,b)).join(''):'<p class="small">Pas encore d’article.</p>'))}
+/* ---- salon: Réseau tab ---- */
+function vReseau(){const sub=st.sub,c=st.net.compte;let body='';
+  if(!c)body+=`<div class="onb"><h2>Rejoignez le réseau</h2><p>Gratuit. Trouvez vos fournisseurs de mèches et de produits, publiez la vitrine de votre salon et recevez des réservations avec acompte : fini les rendez-vous non honorés.</p><div class="btns"><button class="btn p" type="button" data-n="signup" data-role="salon">Créer le compte du salon</button><button class="btn" type="button" data-n="login">J’ai déjà un compte</button></div></div>`;
+  if(sub==='fournisseurs')body+=vAnnuaire('boutiques');
+  else if(!c)body+=`<p class="empty">Connectez-vous pour ${sub==='demandes'?'recevoir les demandes de rendez-vous':sub==='achats'?'suivre vos commandes':'publier la vitrine de votre salon'}.</p>`;
+  else body+=sub==='demandes'?vDemandesSalon():sub==='achats'?vMesCommandes():vVitrine();
+  if(c)body+=`<p class="small" style="margin-top:22px">Connecté : ${esc(c.nom)} · ${esc(c.telephone)}${c.pro?' · Salon Pro':''} · <button type="button" class="lnk" data-n="logout">Se déconnecter</button></p>`;
+  body+=`<div class="btns" style="margin-top:22px"><button class="btn" type="button" data-n="inviter">Inviter mes clientes et des amis</button></div>`;
+  body+=`<p class="small" style="margin-top:${c?6:22}px">${legalLinks()} · <button type="button" class="lnk" data-n="admin">Administration du réseau</button>${c?' · <button type="button" class="lnk" data-n="supprimer">Supprimer mon compte</button>':''}</p>`;
+  return page(bandN('Réseau','Fournisseurs, réservations des clientes, Salon Pro',segBand(sub,[['fournisseurs','Fournisseurs'],['achats','Achats'],['demandes','Demandes'],['vitrine','Vitrine & Pro']],'sub')),body)}
+function vDemandesSalon(){const v=need('dem',()=>api('/api/mon-salon/demandes'));if(v===undefined)return LOADING;if(v.erreur)return errBox(v);
+  if(!v.length)return `<p class="empty">Aucune demande pour l’instant. Publiez la vitrine du salon pour que les clientes vous trouvent.</p>`;
+  const dans=new Set(allRdv().map(r=>r.demande).filter(Boolean));
+  return v.map(d=>`<div class="dem"><div class="dh"><b>${esc(d.cliente.nom)}</b><span class="stn st-${esc(d.statut)}">${STN[d.statut]||esc(d.statut)}</span></div>
+   <p class="meta">${esc(dlong(d.date))} à ${esc(d.heure)} · ${esc(d.prestation)}${d.prix!=null?' · '+fmt(d.prix,d.devise):''}</p>${d.note?`<p class="meta">« ${esc(d.note)} »</p>`:''}
+   ${d.acompte?`<p class="meta"><b>${d.acompte_paye?'Acompte payé : ':'Acompte demandé : '}${fmt(d.acompte,d.devise)}</b>${d.acompte_paye?'':' (la cliente doit le payer pour confirmer)'}</p>`:''}${telLine(d.cliente.telephone)}
+   <div class="btns">${d.statut==='nouvelle'?`<button class="btn p" type="button" data-n="accepter" data-id="${+d.id}">Accepter</button><button class="btn" type="button" data-n="refuser" data-id="${+d.id}">Refuser</button>`:''}
+   ${d.statut==='acceptee'?(dans.has(d.id)?'<span class="small">Dans le carnet</span>':`<button class="btn" type="button" data-n="carnet" data-id="${+d.id}">Ajouter au carnet</button>`):''}
+   ${d.statut==='acceptee'&&d.acompte_paye&&d.date>=today()?`<button class="btn dg" type="button" data-n="refuser" data-id="${+d.id}">Annuler (rembourse l’acompte)</button>`:''}
+   ${waBtn(d.cliente.telephone,`Bonjour ${d.cliente.nom}, ici ${st.set.name}, au sujet de votre demande du ${dlong(d.date)} à ${d.heure}.`)}</div></div>`).join('')}
+async function addToCarnet(d){if(allRdv().some(r=>r.demande===d.id))return;
+  let c=findClient(d.cliente.nom),cid=c?c.id:uid();if(!c&&!await put('clients',cid,{name:d.cliente.nom,phone:d.cliente.telephone,formula:'',notes:'',created:today()}))return;
+  const s=servList().find(x=>norm(x.n)===norm(d.prestation));
+  await put('rdv',uid(),{date:d.date,time:d.heure,dur:s?+s.d:60,price:s?+s.p:0,clientId:cid,clientName:d.cliente.nom,items:s?[{sid:s.id,n:s.n,c:s.c,p:+s.p,d:+s.d}]:[],note:[d.prestation&&!s?d.prestation:'',d.note].filter(Boolean).join(' · '),status:'prevu',pay:null,demande:d.id});
+  toast('Ajouté au carnet le '+dshort(d.date))}
+function vVitrine(){const v=need('vitrine',()=>api('/api/mon-salon'));if(v===undefined)return LOADING;if(v&&v.erreur)return errBox(v);
+  if(!v)return `<div class="stat wait"><b>Votre vitrine n’est pas encore publiée</b><p class="small">Elle montre aux clientes votre salon, votre quartier et vos tarifs (repris de l’onglet Tarifs), et leur permet de réserver, avec acompte si vous le souhaitez.</p><div class="btns" style="margin-top:10px"><button class="btn p" type="button" data-n="vitrine">Publier ma vitrine</button></div></div>`+proHTML(null);
+  return `<div class="stat ${v.visible?'ok':'ko'}"><b>${v.visible?'Vitrine en ligne':'Vitrine masquée'}</b><p class="small">${esc(v.nom)} · ${esc([v.quartier,v.ville].filter(Boolean).join(', '))} · ${pl(v.prestations.length,'prestation')} · ${v.acompte_pct?'acompte '+v.acompte_pct+' %':'sans acompte'}</p><div class="btns" style="margin-top:10px"><button class="btn p" type="button" data-n="vitrine">Mettre à jour (tarifs compris)</button></div></div>`+galerieHTML(v)+chiffresHTML('salon',{sansPhoto:!(v.photos||[]).length})+proHTML(v)+
+  `<h3 style="margin:20px 0 4px;font-size:17px">Ce que voient les clientes</h3>${v.prestations.slice(0,8).map(p=>`<div class="its"><div>${tress([{c:p.c}],24)}<span>${esc(p.n)}</span><b>${fmt(p.p,v.devise)}</b></div></div>`).join('')}`}
+/* presence on the network: visits and sales for a shop, visits and bookings for a salon */
+const PJ=[[7,'7 jours'],[30,'30 jours'],[90,'3 mois']];
+function barsHTML(s){if(!s||!s.some(x=>x.visites||x.apparitions))return '';const mx=Math.max(1,...s.map(x=>x.visites)),tot=s.reduce((a,x)=>a+x.visites,0),thin=s.length>40,def=tot?`Visites par jour · le plus haut : ${mx}`:'Visites par jour · aucune pour l’instant';
+  const jours=s.filter(x=>x.visites||x.apparitions).reverse();
+  return `<div class="vis"><p class="small bcap" data-def="${esc(def)}">${esc(def)}</p><div class="bgrid" style="gap:${thin?1:2}px" role="img" aria-label="${esc(pl(tot,'visite')+' sur la période')}">${s.map(x=>`<span class="bc" data-t="${esc(dshort(x.jour)+' : '+pl(x.visites,'visite')+(x.apparitions?' · vue '+x.apparitions+' fois dans les recherches':''))}"><i style="height:${x.visites?Math.max(4,Math.round(x.visites/mx*100)):0}%;border-radius:${thin?1:4}px ${thin?1:4}px 0 0"></i></span>`).join('')}</div>
+   <div class="bax"><span>${esc(dshort(s[0].jour))}</span><span>${esc(dshort(s[s.length-1].jour))}</span></div>
+   ${jours.length?`<details><summary>Jour par jour</summary><div class="its">${jours.map(x=>`<div><span>${esc(dlong(x.jour))}</span><b>${pl(x.visites,'visite')} · ${x.apparitions} dans les recherches</b></div>`).join('')}</div></details>`:''}</div>`}
+function chiffresHTML(kind,extra){const j=st.statJ||30,shop=kind==='boutique',k=(shop?'stb':'sts')+'?'+j,
+  v=need(k,()=>api((shop?'/api/ma-boutique/stats':'/api/mon-salon/stats')+'?jours='+j));
+  if(v===undefined)return `<div class="sec"><h2>Vos chiffres</h2>${LOADING}</div>`;if(v.erreur)return '';
+  const n=x=>(+x||0).toLocaleString('fr-FR'),tiles=shop?[['Visites de la boutique',n(v.visites)],['Vue dans les recherches',n(v.apparitions)],['Commandes payées',n(v.commandes)],['Vous recevez',fmt(v.net,v.devise),1]]
+    :[['Visites de la vitrine',n(v.visites)],['Vue dans les recherches',n(v.apparitions)],['Demandes de rendez-vous',n(v.demandes)],['Acomptes pour vous',fmt(v.acomptes_net,v.devise),1]];
+  const tips=[];
+  if(!v.visites&&!v.apparitions)tips.push(shop?'Personne n’a encore vu votre boutique sur cette période : partagez le lien de l’application dans vos groupes WhatsApp et à vos clientes.':'Personne n’a encore vu votre vitrine sur cette période : partagez le lien de l’application à vos clientes dans votre statut WhatsApp.');
+  if(extra&&extra.sansPhoto)tips.push(shop?`${pl(extra.sansPhoto,'article')} sans photo : ajoutez-en une, c’est ce que les acheteurs regardent en premier.`:'Ajoutez des photos de vos coiffures : c’est ce que les clientes regardent en premier.');
+  if(!v.une&&v.apparitions)tips.push(`Vue ${n(v.apparitions)} fois dans les recherches : avec l’option « À la une » (plus bas), ${shop?'votre boutique passe':'votre salon passe'} en tête de liste.`);
+  return `<div class="sec"><h2>Vos chiffres</h2><div class="seg2" role="group" aria-label="Période" style="margin-top:4px">${PJ.map(([d,l])=>`<button type="button" data-n="statj" data-v="${d}" aria-pressed="${j===d}">${l}</button>`).join('')}</div>
+   <div class="tiles" style="margin-top:12px">${tiles.map(([l,x,m])=>`<div class="tile"><span>${l}</span><b${m?' class="m"':''}>${esc(x)}</b></div>`).join('')}</div>${barsHTML(v.serie)}
+   ${shop&&v.meilleurs.length?`<h3>Meilleures ventes</h3><div class="its">${v.meilleurs.map(m=>`<div><span>${esc(m.nom)} <span class="small" style="display:inline">× ${m.qte}</span></span><b>${fmt(m.montant,v.devise)}</b></div>`).join('')}</div>`:''}
+   ${shop&&(v.en_cours||v.a_recevoir)?`<p class="small">Ventes en cours : ${fmt(v.en_cours,v.devise)} · reçues, à vous verser : ${fmt(v.a_recevoir,v.devise)}</p>`:''}
+   ${!shop&&v.acomptes?`<p class="small">${pl(v.acomptes,'acompte')} payé${v.acomptes>1?'s':''} : ${fmt(v.acomptes_montant,v.devise)}, commission du réseau déduite : ${fmt(v.acomptes_net,v.devise)}.</p>`:''}
+   ${tips.map(t=>`<p class="tip">${esc(t)}</p>`).join('')}</div>`}
+const photoURL=(sid,pid)=>`${API}/api/salons/${+sid}/photos/${+pid}`;
+function galerieHTML(v){const ph=v.photos||[],mx=v.photos_max||3,pro=v.photos_pro||12;
+  return `<div class="sec"><h2>Photos de vos coiffures</h2><p class="small" style="font-size:16px">Les clientes choisissent leur salon sur photos. ${pl(ph.length,'photo')} sur ${mx}${mx<pro?` · Salon Pro : jusqu’à ${pro}`:''}.</p>
+   ${ph.length?`<div class="gal g3">${ph.map((p,i)=>`<figure><img src="${esc(photoURL(v.id,p.id))}" alt="${esc(p.legende||'Coiffure du salon')}" loading="lazy">${i>=mx?'<span class="hid">Masquée</span>':''}<figcaption>${esc(p.legende||' ')}</figcaption><button type="button" class="lnk" data-n="gal-del" data-id="${+p.id}">Retirer</button></figure>`).join('')}</div>`:''}
+   ${ph.length<mx?`<label class="btn p addph">Ajouter une photo<input type="file" id="gal-f" accept="image/*" hidden></label>`:`<p class="small">${mx<pro?`Limite de la version gratuite atteinte : passez Salon Pro pour montrer jusqu’à ${pro} photos.`:'Limite atteinte : retirez une photo pour en ajouter une autre.'}</p>`}
+   ${ph.length>mx?`<p class="small">Les photos « Masquée » réapparaissent avec Salon Pro.</p>`:''}</div>`}
+async function sheetPhoto(f){if(!f)return;let img;try{img=await resizePhoto(f)}catch(x){toast(x.message);return}
+  openSheet(shh('Nouvelle photo','Visible sur la vitrine de votre salon')+`<img class="prev" src="${img}" alt=""><form id="fph"><div class="fl"><label for="ph-l">Légende (facultatif)</label><input id="ph-l" maxlength="80" placeholder="Ex. : knotless braids, 6 h"></div><p class="small">Ne montrez que des clientes d’accord pour être photographiées.</p><div class="fl"><button class="btn p wide" type="submit">Publier la photo</button></div></form>`);
+  g('fph').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
+    try{await api('/api/mon-salon/photos',{method:'POST',body:{image:img,legende:g('ph-l').value}});closeSheet();refresh('vitrine');toast('Photo publiée')}catch(x){toast(x.message);b.disabled=false}})}
+function lightbox(src,leg){const d=document.createElement('div');d.className='lbx';d.innerHTML=`<img src="${esc(src)}" alt="${esc(leg||'Coiffure du salon')}">${leg?`<p>${esc(leg)}</p>`:''}`;d.addEventListener('click',ev=>{ev.stopPropagation();d.remove()});(dlg.open?dlg:document.body).appendChild(d)}
+/* Salon Pro and "à la une", paid in the app */
+function proHTML(v){const c=st.net.compte||{},pays=c.pays||st.set.pays,o=need('offres?'+pays,()=>api('/api/offres?pays='+pays,{auth:false}));if(o===undefined)return LOADING;if(o.erreur)return errBox(o);
+  const fin=c.pro_fin?dlong(c.pro_fin):'',btn=(objet,code,prix,nom)=>o.paiement_en_ligne?`<button class="btn p sm" type="button" data-n="option" data-v="${objet}" data-id="${esc(code)}">Payer</button>`:o.whatsapp?waBtn(o.whatsapp,`Bonjour, je souhaite ${nom} pour le salon « ${c.nom} » : ${fmt(prix,o.devise)}.`,'Payer'):'';
+  const base=o.pro[0]&&o.pro[0].prix/o.pro[0].mois;
+  return `<div class="sec"><h2>Salon Pro</h2><div class="stat ${c.pro?'ok':'wait'}"><b>${c.pro?'Salon Pro jusqu’au '+esc(fin):'Version gratuite'}</b><p class="small">Carnet sauvegardé en ligne et retrouvé sur un autre téléphone · vitrine affichée en premier avec le badge Pro · commission sur les acomptes réduite à ${o.commission_pro_pct} % au lieu de ${o.commission_pct} % · jusqu’à ${(v&&v.photos_pro)||12} photos de coiffures au lieu de ${(v&&v.photos_gratuit)||3}.</p>
+   ${c.pro?`<div class="btns" style="margin-top:10px"><button class="btn" type="button" data-n="cloud-save">Sauvegarder maintenant</button><button class="btn" type="button" data-n="cloud-get">Récupérer mon carnet ici</button></div><p class="small">${st.lastCloud?'Dernière sauvegarde en ligne : '+esc(new Date(st.lastCloud).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})):'Sauvegarde automatique après chaque modification.'}</p>`:''}</div>
+   ${o.pro.map(x=>{const pm=x.prix/x.mois,eco=base&&x.mois>1?Math.round((1-pm/base)*100):0;return `<div class="offre"><div><b>${c.pro?'Prolonger':'Passer Pro'} : ${esc(x.nom)}</b><span class="sv">${x.mois>1?'soit '+esc(fmt(Math.round(pm*100)/100,o.devise))+' par mois'+(eco>0?' · '+eco+' % d’économie':''):'Sans engagement'}</span></div><div class="pr">${fmt(x.prix,o.devise)}${btn('pro',x.code,x.prix,'Salon Pro '+x.nom)}</div></div>`}).join('')}
+   ${v?`<h3 style="margin:18px 0 4px;font-size:17px">Être vu en premier</h3><div class="offre"><div><b>${esc(o.une_salon.nom)}</b><span class="sv">${v.une_fin&&v.une_fin>=today()?'À la une jusqu’au '+esc(dlong(v.une_fin))+' · ':''}Votre salon en tête quand une cliente cherche dans votre ville</span></div><div class="pr">${fmt(o.une_salon.prix,o.devise)}${btn('une_salon','',o.une_salon.prix,'mettre le salon à la une')}</div></div>`:''}${o.paiement_demo?demoBadge():''}</div>`}
+function sheetVitrine(){const v=(st.nd.vitrine&&!st.nd.vitrine.erreur&&st.nd.vitrine)||{},c=st.net.compte;
+  openSheet(shh('Ma vitrine','Visible par les clientes du réseau')+`<form id="fvi"><div class="fl"><label for="vi-n">Nom du salon</label><input id="vi-n" required value="${esc(v.nom||(st.set.name!=='Mon salon'?st.set.name:c.nom))}"></div>
+  <div class="fl"><label for="vi-d">Présentation</label><textarea id="vi-d" placeholder="Spécialités, ambiance, langues parlées…">${esc(v.description||'')}</textarea></div>
+  <div class="two"><div class="fl"><label for="vi-v">Ville</label><input id="vi-v" required value="${esc(v.ville||c.ville)}"></div><div class="fl"><label for="vi-q">Quartier</label><input id="vi-q" value="${esc(v.quartier||c.quartier||'')}"></div></div>
+  <div class="fl"><label for="vi-a">Adresse ou repère</label><input id="vi-a" value="${esc(v.adresse||'')}" placeholder="Ex. : en face de la pharmacie"></div>
+  <div class="two"><div class="fl"><label for="vi-w">WhatsApp</label><input id="vi-w" type="tel" value="${esc(v.whatsapp||c.telephone)}"></div><div class="fl"><label for="vi-h">Horaires</label><input id="vi-h" value="${esc(v.horaires||st.set.open+' – '+st.set.close)}"></div></div>
+  <div class="two"><div class="fl"><label for="vi-ac">Acompte pour réserver</label><select id="vi-ac">${[0,20,30,50].map(x=>`<option value="${x}"${(v.acompte_pct===undefined?30:v.acompte_pct)===x?' selected':''}>${x?x+' % du prix':'Pas d’acompte'}</option>`).join('')}</select></div>
+  <div class="fl"><label for="vi-pn">Recevoir les acomptes sur</label><input id="vi-pn" type="tel" value="${esc(v.paiement_numero||v.whatsapp||c.telephone)}"></div></div>
+  <div class="fl"><label for="vi-pm">Par</label><select id="vi-pm">${(PAYS[st.set.pays||c.pays]||PAYS.XX).paiements.filter(k=>k!=='especes').map(k=>`<option value="${k}"${v.paiement_moyen===k?' selected':''}>${esc(payLabel(k))}</option>`).join('')}</select><small class="hint">L’acompte s’applique aux prestations longues (à partir du seuil du réseau). Si la cliente ne vient pas, il vous reste acquis.</small></div>
+  <label class="chip" style="margin-top:14px"><input type="checkbox" id="vi-x"${v.visible===false?'':' checked'}> Visible par les clientes</label>
+  <p class="small">${servList().length} prestations et leurs prix seront repris de l’onglet Tarifs.</p>
+  <div class="fl"><button class="btn p wide" type="submit">Publier</button></div></form>`);
+  g('fvi').addEventListener('submit',async e=>{e.preventDefault();e.target.querySelector('[type=submit]').disabled=true;
+    try{st.nd.vitrine=await api('/api/mon-salon',{method:'PUT',body:{nom:g('vi-n').value,description:g('vi-d').value,ville:g('vi-v').value,quartier:g('vi-q').value,adresse:g('vi-a').value,whatsapp:g('vi-w').value,horaires:g('vi-h').value,visible:g('vi-x').checked,acompte_pct:+g('vi-ac').value,paiement_numero:g('vi-pn').value,paiement_moyen:g('vi-pm').value,pays:st.set.pays||c.pays,prestations:servList().map(s=>({n:s.n,p:+s.p||0,d:Math.max(5,+s.d||30),c:s.c||''}))}});
+      closeSheet();render();toast('Vitrine publiée')}catch(x){toast(x.message);e.target.querySelector('[type=submit]').disabled=false}})}
+
+/* ---- seller: shop, catalogue ---- */
+function shopStatus(b){if(b.statut==='suspendue')return ['ko','Boutique suspendue','L’administration a suspendu votre boutique. Contactez-la pour en savoir plus.'];
+  if(b.visible)return ['ok','Visible dans l’annuaire','Les salons et les clientes peuvent commander chez vous.'];
+  return ['wait','En attente de validation','Inscription gratuite : votre boutique apparaîtra dès sa validation par l’administration.']}
+function vBoutique(){const b=need('maboutique',()=>api('/api/ma-boutique'));let body;
+  if(b===undefined)body=LOADING;else if(b&&b.erreur)body=errBox(b);
+  else if(!b)body=`<div class="onb"><h2>Créez votre boutique</h2><p>Nom, quartier, WhatsApp, ce que vous vendez : les salons et les clientes vous trouveront dans l’annuaire.</p><div class="btns"><button class="btn p" type="button" data-n="fiche">Créer la fiche de la boutique</button></div></div>`;
+  else{const [k,t,d]=shopStatus(b);body=`<div class="stat ${k}"><b>${t}</b><p class="small">${esc(d)}</p>${b.une_fin&&b.une_fin>=today()?`<p class="small"><span class="une">À la une</span> jusqu’au ${esc(dlong(b.une_fin))}</p>`:''}</div>`+(b.visible?chiffresHTML('boutique',{sansPhoto:b.articles.filter(a=>!a.photo).length}):'')+offresHTML(b)+
+    `<div class="sec"><h2>${esc(b.nom)}</h2><p class="small" style="font-size:16px">${esc([b.types.map(x=>x==='meches'?'Mèches':'Produits').join(' et '),[b.quartier,b.ville].filter(Boolean).join(', '),b.livraison?'livraison':'retrait en boutique',b.international?'envoi international':''].filter(Boolean).join(' · '))}</p>${b.description?`<p>${esc(b.description)}</p>`:''}<p class="small">WhatsApp : ${esc(b.whatsapp||'non renseigné')} · ${b.articles.length} article${b.articles.length>1?'s':''} au catalogue</p>
+    <div class="btns" style="margin-top:12px"><button class="btn" type="button" data-n="fiche">Modifier la fiche</button><button class="btn p" type="button" data-n="tab" data-v="catalogue">Voir le catalogue</button></div></div>`}
+  return page(bandN('Ma boutique','Votre vitrine auprès des salons et des clientes'),body)}
+/* subscription offers, in the seller's currency, each with a ready-made WhatsApp message to the network */
+function offresHTML(b){const o=need('offres?'+b.pays,()=>api('/api/offres?pays='+b.pays,{auth:false}));if(o===undefined)return LOADING;if(o.erreur)return errBox(o);
+  const une=o.une,msg=`Bonjour, je souhaite mettre à la une la boutique « ${b.nom} » (${[b.ville,paysNom(b.pays)].join(', ')}) : ${fmt(une.prix,o.devise)}.`;
+  return `<div class="sec"><h2>Vendre sur le réseau</h2><p class="small" style="font-size:16px">Inscription gratuite. Sur chaque vente payée dans l’application, le réseau retient une commission de <b>${o.commission_pct} %</b> ; le reste vous est versé dès que l’acheteur confirme la réception.</p>
+   ${b.paiement_numero?`<p class="small">Versements sur : ${esc(b.paiement_numero)}${b.paiement_moyen?' ('+esc(payLabel(b.paiement_moyen))+')':''}</p>`:'<p class="warn">Indiquez dans la fiche le numéro Mobile Money où recevoir l’argent de vos ventes.</p>'}
+   <h3 style="margin:18px 0 4px;font-size:17px">Être vu en premier</h3><div class="offre"><div><b>${esc(une.nom)}</b><span class="sv">${b.une_fin&&b.une_fin>=today()?'Actuellement à la une jusqu’au '+esc(dlong(b.une_fin))+' · ':''}Votre boutique en tête de l’annuaire et des recherches</span></div><div class="pr">${fmt(une.prix,o.devise)}${o.paiement_en_ligne?`<button class="btn p sm" type="button" data-n="option" data-v="une">Payer</button>`:o.whatsapp?waBtn(o.whatsapp,msg,'Payer'):''}</div></div>
+   ${o.paiement_demo?demoBadge():''}<p class="small" style="white-space:pre-line;margin-top:10px">${esc(o.texte)}</p></div>`}
+function sheetFiche(){const b=(st.nd.maboutique&&!st.nd.maboutique.erreur&&st.nd.maboutique)||{},c=st.net.compte,T=b.types||['meches'];
+  openSheet(shh(b.id?'Fiche de la boutique':'Nouvelle boutique')+`<form id="ffi"><div class="fl"><label for="fi-n">Nom de la boutique</label><input id="fi-n" required value="${esc(b.nom||c.nom)}"></div>
+  <fieldset class="fl"><legend>Vous vendez</legend><div class="chips"><label class="chip"><input type="checkbox" id="fi-m"${T.includes('meches')?' checked':''}> Mèches et perruques</label><label class="chip"><input type="checkbox" id="fi-p"${T.includes('produits')?' checked':''}> Produits (soins, coloration…)</label></div></fieldset>
+  <div class="fl"><label for="fi-d">Présentation</label><textarea id="fi-d" placeholder="Marques, spécialités, prix de gros…">${esc(b.description||'')}</textarea></div>
+  <div class="two"><div class="fl"><label for="fi-v">Ville</label><input id="fi-v" required value="${esc(b.ville||c.ville)}"></div><div class="fl"><label for="fi-q">Quartier</label><input id="fi-q" value="${esc(b.quartier||c.quartier||'')}"></div></div>
+  <div class="fl"><label for="fi-a">Adresse ou repère</label><input id="fi-a" value="${esc(b.adresse||'')}" placeholder="Ex. : marché, allée 3"></div>
+  <div class="two"><div class="fl"><label for="fi-w">WhatsApp</label><input id="fi-w" type="tel" value="${esc(b.whatsapp||c.telephone)}"></div><div class="fl" style="align-self:end"><label class="chip"><input type="checkbox" id="fi-l"${b.livraison?' checked':''}> Livraison possible</label></div></div>
+  <div class="two"><div class="fl"><label for="fi-pn">Numéro où recevoir l’argent des ventes</label><input id="fi-pn" type="tel" value="${esc(b.paiement_numero||b.whatsapp||c.telephone)}"></div><div class="fl"><label for="fi-pm">Par</label><select id="fi-pm">${(PAYS[b.pays||c.pays]||PAYS.XX).paiements.filter(k=>k!=='especes').map(k=>`<option value="${k}"${b.paiement_moyen===k?' selected':''}>${esc(payLabel(k))}</option>`).join('')}</select></div></div>
+  <label class="chip" style="margin-top:12px"><input type="checkbox" id="fi-i"${b.international?' checked':''}> J’envoie aussi dans d’autres pays</label>
+  <div class="fl"><button class="btn p wide" type="submit">Enregistrer</button></div></form>`);
+  g('ffi').addEventListener('submit',async e=>{e.preventDefault();const types=[g('fi-m').checked&&'meches',g('fi-p').checked&&'produits'].filter(Boolean);if(!types.length){toast('Cochez ce que vous vendez');return}
+    try{await api('/api/ma-boutique',{method:'PUT',body:{nom:g('fi-n').value,types,description:g('fi-d').value,ville:g('fi-v').value,quartier:g('fi-q').value,adresse:g('fi-a').value,whatsapp:g('fi-w').value,livraison:g('fi-l').checked,international:g('fi-i').checked,paiement_numero:g('fi-pn').value,paiement_moyen:g('fi-pm').value,pays:b.pays||c.pays}});
+      closeSheet();refresh('maboutique');toast('Fiche enregistrée')}catch(x){toast(x.message)}})}
+function vCatalogue(){const b=need('maboutique',()=>api('/api/ma-boutique'));let body;
+  if(b===undefined)body=LOADING;else if(b&&b.erreur)body=errBox(b);
+  else if(!b)body=`<p class="empty">Créez d’abord la fiche de votre boutique.</p><div class="btns"><button class="btn p" type="button" data-n="fiche">Créer la fiche</button></div>`;
+  else body=(b.articles.length?b.articles.map(a=>`<button class="art" type="button" data-n="article" data-id="${+a.id}" style="width:100%;text-align:left">${a.photo?`<img src="${esc(API)}/api/articles/${+a.id}/photo?v=${encodeURIComponent(a.maj_le||'')}" alt="" loading="lazy">`:`<span class="noimg">${tress([{c:'meches'}],34)}</span>`}<span><b>${esc(a.nom)}</b><span class="sv">${esc([CATN[a.categorie],a.marque,a.couleur&&'couleur '+a.couleur,a.longueur].filter(Boolean).join(' · '))}</span></span><span class="pr">${fmt(a.prix,a.devise)}<em>${a.disponible?'En stock':'Épuisé'}</em></span></button>`).join('')
+    :'<p class="empty">Ajoutez vos mèches et produits : nom, couleur, longueur, prix et une photo.</p>');
+  return page(bandN('Catalogue',b&&b.articles?`${b.articles.length} article${b.articles.length>1?'s':''}`:''),body)}
+function resizePhoto(file){return new Promise((ok,ko)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const m=900,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);let q=.8,d=c.toDataURL('image/jpeg',q);while(d.length>380000&&q>.3){q-=.15;d=c.toDataURL('image/jpeg',q)}ok(d)};img.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('Image illisible'))};img.src=u})}
+function sheetArticle(id){const b=st.nd.maboutique;if(!b||b.erreur){toast('Créez d’abord la fiche de votre boutique');return}
+  const a=id?b.articles.find(x=>x.id===id):{nom:'',categorie:'meches',marque:'',couleur:'',longueur:'',prix:'',disponible:true,photo:false};if(!a)return;let photo=null,retirer=false;
+  openSheet(shh(id?'Modifier l’article':'Nouvel article')+`<form id="far"><div class="fl"><label for="ar-n">Nom</label><input id="ar-n" required value="${esc(a.nom)}" placeholder="Ex. : X-pression 3X pré-étirée"></div>
+  <div class="two"><div class="fl"><label for="ar-c">Catégorie</label><select id="ar-c">${Object.entries(CATN).map(([k,l])=>`<option value="${k}"${a.categorie===k?' selected':''}>${l}</option>`).join('')}</select></div><div class="fl"><label for="ar-m">Marque</label><input id="ar-m" value="${esc(a.marque)}"></div></div>
+  <div class="two"><div class="fl"><label for="ar-co">Couleur</label><input id="ar-co" value="${esc(a.couleur)}" placeholder="1B, 27, 613…"></div><div class="fl"><label for="ar-l">Longueur / taille</label><input id="ar-l" value="${esc(a.longueur)}" placeholder="24 pouces, 250 ml…"></div></div>
+  <div class="two"><div class="fl"><label for="ar-p">Prix (${esc(devName(b.devise))})</label><input id="ar-p" type="number" min="0" step="any" inputmode="decimal" required value="${a.prix===''?'':+a.prix}"></div><div class="fl" style="align-self:end"><label class="chip"><input type="checkbox" id="ar-d"${a.disponible?' checked':''}> En stock</label></div></div>
+  <div class="fl"><label for="ar-f">Photo</label><input id="ar-f" type="file" accept="image/*"><small class="hint" id="ar-fh">${a.photo?'Une photo est déjà enregistrée.':''}</small>${a.photo?'<button type="button" class="lnk" data-a="nophoto">Retirer la photo</button>':''}</div>
+  <div class="fl"><button class="btn p wide" type="submit">Enregistrer</button></div></form>${id?'<div class="acts"><button class="btn dg" type="button" data-a="del">Supprimer l’article</button></div>':''}`,
+  async e=>{const t=e.target.closest('[data-a]');if(!t)return;if(t.dataset.a==='nophoto'){retirer=true;photo=null;g('ar-fh').textContent='La photo sera retirée.'}
+    else if(t.dataset.a==='del'&&arm(t)){try{await api('/api/ma-boutique/articles/'+id,{method:'DELETE'});closeSheet();refresh('maboutique');toast('Article supprimé')}catch(x){toast(x.message)}}});
+  g('ar-f').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;g('ar-fh').textContent='Préparation de la photo…';try{photo=await resizePhoto(f);retirer=false;g('ar-fh').textContent='Photo prête ('+Math.round(photo.length*3/4/1024)+' Ko).'}catch(x){g('ar-fh').textContent=x.message}});
+  g('far').addEventListener('submit',async e=>{e.preventDefault();const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
+    const body={nom:g('ar-n').value,categorie:g('ar-c').value,marque:g('ar-m').value,couleur:g('ar-co').value,longueur:g('ar-l').value,prix:+g('ar-p').value||0,disponible:g('ar-d').checked,photo};
+    try{if(id)await api('/api/ma-boutique/articles/'+id+(photo||retirer?'':'?garder_photo=true'),{method:'PUT',body});else await api('/api/ma-boutique/articles',{method:'POST',body});
+      closeSheet();refresh('maboutique');toast('Article enregistré')}catch(x){toast(x.message);btn.disabled=false}})}
+
+/* ---- client: salons, buying hair, requests ---- */
+function vSalons(){const f=st.f,pays=f.monde?'':netPays(),p=qs({pays,ville:f.ville,q:f.q}),v=need('salons?'+p,()=>api('/api/salons?'+p,{auth:false}));
+  const list=v===undefined?LOADING:errBox(v)||(v.length?v.map(s=>`<button class="cl" type="button" data-n="salon" data-id="${+s.id}">${s.photos&&s.photos[0]?`<img class="av" src="${esc(photoURL(s.id,s.photos[0].id))}" alt="" loading="lazy">`:`<span class="av" style="background:${col((s.prestations[0]||{}).c||'coupe')}">${esc(initials(s.nom))}</span>`}<span><b>${esc(s.nom)}</b><span class="sv">${esc([[s.quartier,s.ville].filter(Boolean).join(', ')+(st.f.monde?' · '+paysNom(s.pays):''),s.horaires].filter(Boolean).join(' · '))}</span><span class="sv">${esc(s.prestations.slice(0,3).map(x=>x.n).join(', '))}</span></span><span class="chev">›</span></button>`).join(''):'<p class="empty">Aucun salon trouvé. Essayez une autre ville ou une autre recherche.</p>');
+  return page(bandN('Salons','Trouvez un salon et demandez un rendez-vous'),`<div class="filt"><input id="nq" type="search" placeholder="Salon, quartier ou coiffure (knotless, tissage…)" value="${esc(f.q)}" aria-label="Rechercher"><input id="nv" placeholder="Ville" value="${esc(f.ville)}" aria-label="Ville">${scopeSel()}</div>${list}`)}
+async function sheetSalon(id){let s;try{s=await api('/api/salons/'+id,{auth:false})}catch(e){toast(e.message);return}
+  const c=st.net.compte,demain=add(today(),1);
+  openSheet(shh(esc(s.nom),esc([[s.quartier,s.ville].filter(Boolean).join(', '),s.horaires].filter(Boolean).join(' · ')))+
+   ((s.photos||[]).length?`<div class="gal strip">${s.photos.map(p=>`<button type="button" data-a="ph" data-src="${esc(photoURL(s.id,p.id))}" data-l="${esc(p.legende||'')}"><img src="${esc(photoURL(s.id,p.id))}" alt="${esc(p.legende||'Coiffure du salon')}" loading="lazy"></button>`).join('')}</div>`:'')+(s.description?`<p>${esc(s.description)}</p>`:'')+(s.adresse?`<p class="meta"><b>Adresse :</b> ${esc(s.adresse)}</p>`:'')+telLine(s.whatsapp)+
+   `<div class="btns" style="margin-top:10px">${waBtn(s.whatsapp,`Bonjour ${s.nom}, je vous contacte depuis NEXORA Coiffure.`,'Écrire sur WhatsApp')}</div>
+   ${s.pro?'<p><span class="une" style="background:#e3d4f5;color:#3d1460">Salon Pro</span></p>':''}<h3 style="margin:20px 0 4px;font-size:17px">Prestations et prix</h3><div class="its">${s.prestations.map(p=>`<div>${tress([{c:p.c}],24)}<span>${esc(p.n)} <span class="small" style="display:inline">${dur(+p.d||0)}</span></span><b>${fmt(p.p,s.devise)}${approx(p.p,s.devise)?`<span class="small" style="display:block;font-weight:500">${esc(approx(p.p,s.devise))}</span>`:''}</b></div>`).join('')||'<p class="small">Tarifs non publiés.</p>'}</div>
+   <h3 style="margin:20px 0 4px;font-size:17px">Demander un rendez-vous</h3>${s.acompte_pct&&s.paiement_en_ligne?`<p class="small">Ce salon demande un acompte de ${s.acompte_pct} % pour les prestations longues, à payer dans l’application une fois la demande acceptée.</p>`:''}`+(c&&c.role==='cliente'?`<form id="fde"><div class="fl"><label for="de-p">Prestation</label><select id="de-p">${s.prestations.map(p=>`<option>${esc(p.n)}</option>`).join('')}<option>Autre (préciser en note)</option></select></div>
+   <div class="two"><div class="fl"><label for="de-d">Date</label><input id="de-d" type="date" min="${today()}" required value="${demain}"></div><div class="fl"><label for="de-h">Heure</label><input id="de-h" type="time" step="900" required value="10:00"></div></div>
+   <div class="fl"><label for="de-n">Note</label><input id="de-n" placeholder="Ex. : j’apporte mes mèches, couleur 1B"></div><div class="fl"><button class="btn p wide" type="submit">Envoyer la demande</button></div></form>`
+   :`<p class="small">${c?'Les demandes de rendez-vous se font avec un compte cliente.':'Créez un compte cliente (gratuit) pour envoyer une demande.'}</p>${c?'':'<div class="btns"><button class="btn p" type="button" data-a="signup">Créer un compte cliente</button></div>'}`),
+   e=>{if(e.target.closest('[data-a=signup]'))sheetAuth('signup','cliente');const ph=e.target.closest('[data-a=ph]');if(ph)lightbox(ph.dataset.src,ph.dataset.l)});
+  const fde=g('fde');if(fde)fde.addEventListener('submit',async e=>{e.preventDefault();const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
+    try{await api('/api/salons/'+id+'/demandes',{method:'POST',body:{date:g('de-d').value,heure:g('de-h').value,prestation:g('de-p').value,note:g('de-n').value}});
+      closeSheet();refresh('mesdem');toast('Demande envoyée au salon')}catch(x){toast(x.message);btn.disabled=false}})}
+function vAchats(){return page(bandN('Mèches & produits','Où acheter, à quel prix, près de chez vous'),vAnnuaire('articles'))}
+function vMesDemandes(){const v=need('mesdem',()=>api('/api/mes-demandes'));let body;
+  if(v===undefined)body=LOADING;else if(v.erreur)body=errBox(v);
+  else body=v.length?v.map(d=>{const doit=d.statut==='acceptee'&&d.acompte&&!d.acompte_paye;
+   return `<div class="dem"><div class="dh"><b>${esc(d.salon.nom)}</b><span class="stn ${doit?'st-nouvelle':'st-'+esc(d.statut)}">${doit?'À confirmer':STN[d.statut]||esc(d.statut)}</span></div><p class="meta">${esc(dlong(d.date))} à ${esc(d.heure)} · ${esc(d.prestation)}</p>${d.reponse?`<p class="meta">Réponse du salon : « ${esc(d.reponse)} »</p>`:''}
+   ${doit?`<p class="meta"><b>Le salon demande un acompte de ${fmt(d.acompte,d.devise)}</b> pour confirmer votre rendez-vous.</p><p class="small">Déduit du prix le jour du rendez-vous. Non remboursable si vous ne venez pas ; remboursé si le salon annule. <a href="../legal/vente.html">Conditions</a></p>`:''}
+   ${d.acompte_paye?`<p class="meta">Acompte payé : ${fmt(d.acompte,d.devise)}. Rendez-vous confirmé.</p>`:''}
+   <div class="btns">${doit?`<button class="btn p" type="button" data-n="acompte" data-id="${+d.id}">Payer l’acompte</button>`:''}${d.salon.whatsapp?waBtn(d.salon.whatsapp,`Bonjour ${d.salon.nom}, au sujet de mon rendez-vous du ${dlong(d.date)} à ${d.heure}.`):''}${(d.statut==='nouvelle'||d.statut==='acceptee')&&d.date>=today()?`<button class="btn" type="button" data-n="annuler" data-id="${+d.id}">Annuler</button>`:''}</div></div>`}).join('')
+   :'<p class="empty">Pas encore de demande. Choisissez un salon dans l’onglet Salons.</p>';
+  return page(bandN('Rendez-vous','Vos demandes et les réponses des salons'),demoBadge()+(Array.isArray(v)?prochainHTML(v):'')+body)}
+function prochainHTML(v){const nx=v.filter(d=>d.statut==='acceptee'&&d.date>=today()&&!(d.acompte&&!d.acompte_paye)).sort((a,b)=>a.date+a.heure<b.date+b.heure?-1:1)[0];if(!nx)return '';
+  const quand=nx.date===today()?'Aujourd’hui':nx.date===add(today(),1)?'Demain':cap(dlong(nx.date)),on=lsGet(NN)==='1';
+  const btn=LN()?(on?'<p class="small">Le téléphone vous le rappellera la veille à 18 h et 2 h avant.</p>':`<div class="btns" style="margin-top:8px"><button class="btn p" type="button" data-n="notif">Me le rappeler</button></div>`)
+    :`<div class="btns" style="margin-top:8px"><a class="btn" href="${esc(icsURL(nx))}" download="rendez-vous.ics">Ajouter à mon agenda</a></div>`;
+  return `<div class="stat ok"><b>${esc(quand)} à ${esc(nx.heure.replace(':','h'))}</b><p class="small">Prochain rendez-vous : ${esc(nx.prestation)} chez ${esc(nx.salon.nom)}${nx.salon.quartier?' ('+esc(nx.salon.quartier)+')':''}.</p>${btn}</div>`}
+/* calendar file with an alarm 2 hours before, for browsers (the phone apps use their own alerts) */
+function icsURL(d){const t=x=>String(x||'').replace(/([,;\\])/g,'\\$1').replace(/\n/g,' '),z=d.date.replace(/-/g,'')+'T'+d.heure.replace(':','')+'00',now=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//NEXORA Coiffure//FR','BEGIN:VEVENT',`UID:demande-${+d.id}@nexora-coiffure`,`DTSTAMP:${now}`,`DTSTART:${z}`,'DURATION:PT1H',`SUMMARY:${t(d.prestation+' – '+d.salon.nom)}`,`LOCATION:${t([d.salon.quartier,d.salon.ville].filter(Boolean).join(', '))}`,
+    'BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY',`DESCRIPTION:${t('Rendez-vous chez '+d.salon.nom)}`,'END:VALARM','END:VEVENT','END:VCALENDAR'];
+  return 'data:text/calendar;charset=utf-8,'+encodeURIComponent(L.join('\r\n'))}
+/* ---- account (sellers and clients), administration ---- */
+function vCompte(){const c=st.net.compte;if(!c)return page(bandN('Compte',''),`<div class="btns"><button class="btn p" type="button" data-n="login">Se connecter</button></div><p class="small" style="margin-top:28px">${legalLinks()} · <button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`);
+  return page(bandN('Compte',esc(c.nom)),`<div class="tile" style="margin-top:16px"><span>Téléphone</span><b style="font-size:18px">${esc(c.telephone)}</b></div><div class="tile" style="margin-top:10px"><span>Ville</span><b style="font-size:18px">${esc([c.quartier,c.ville].filter(Boolean).join(', '))} · ${esc((PAYS[c.pays]||PAYS.XX).nom)}</b></div>
+   <div class="btns" style="margin-top:16px"><button class="btn p" type="button" data-n="inviter">Inviter des amis</button><button class="btn" type="button" data-n="logout">Se déconnecter</button></div><p class="small" style="margin-top:28px">${legalLinks()}</p><p class="small"><button type="button" class="lnk" data-n="supprimer">Supprimer mon compte</button> · <button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`)}
+const fin=(base,mois)=>{const d=parse(base&&base>today()?base:today());d.setMonth(d.getMonth()+mois);return iso(d)};
+function vAdmin(){if(!lsGet(NA))return page(bandN('Administration','Réservé à la gestion du réseau'),`<form id="fad"><div class="fl"><label for="ad-t">Jeton d’administration</label><input id="ad-t" type="password" required autocomplete="off"><small class="hint">C’est la valeur NEXORA_ADMIN_TOKEN du service Render.</small></div><div class="fl"><button class="btn p" type="submit">Entrer</button></div></form>${ADMIN_APP?'':'<p class="small"><button type="button" class="lnk" data-n="quitadmin">Retour</button></p>'}`);
+  const mois=st.admMois||today().slice(0,7);
+  const k=need('adm-ch',()=>api('/api/admin/chiffres',{admin:true})),L=need('adm-b',()=>api('/api/admin/boutiques',{admin:true})),R=need('adm-rev?'+mois,()=>api('/api/admin/revenus?mois='+mois,{admin:true})),
+    Vs=need('adm-v',()=>api('/api/admin/versements',{admin:true})),O=need('adm-offre',()=>api('/api/admin/offre',{admin:true})),T=need('adm-taux',()=>api('/api/devises',{auth:false}));need('params',()=>api('/api/parametres',{auth:false}));
+  if([k,L,R,Vs,O,T].includes(undefined))return page(bandN('Administration',''),LOADING);
+  const bad=[k,L,R,Vs,O].find(x=>x&&x.erreur);if(bad)return page(bandN('Administration',''),errBox(bad)+`<div class="btns"><button class="btn" type="button" data-n="admout">Changer de jeton</button>${ADMIN_APP?'':'<button class="btn" type="button" data-n="quitadmin">Retour</button>'}</div>`);
+  const XOF=n=>fmt(n,'XOF'),moisNom=cap(parse(mois+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}));
+  const row=b=>{const[cl,t]=shopStatus(b);return `<div class="dem"><div class="dh"><b>${b.une?'<span class="une">À la une</span> ':''}${esc(b.nom)}</b><span class="stn ${cl==='ok'?'st-acceptee':cl==='wait'?'st-nouvelle':'st-refusee'}">${t}</span></div><p class="meta">${esc([b.compte.nom,b.compte.telephone,[b.quartier,b.ville].filter(Boolean).join(', '),paysNom(b.pays)].join(' · '))} · ${pl(b.nb_articles,'article')}</p>
+   <div class="btns">${b.statut!=='active'?`<button class="btn p" type="button" data-n="valider" data-id="${+b.id}">Valider</button>`:`<button class="btn" type="button" data-n="paye" data-id="${+b.id}">À la une payée hors appli</button>`}${b.statut!=='suspendue'?`<button class="btn dg" type="button" data-n="suspendre" data-id="${+b.id}">Suspendre</button>`:''}${waBtn(b.compte.telephone,`Bonjour ${b.compte.nom}, ici l’administration du réseau NEXORA Coiffure.`)}</div></div>`};
+  const att=L.filter(b=>b.statut==='en_attente'),act=L.filter(b=>b.statut==='active'),sus=L.filter(b=>b.statut==='suspendue');
+  const devs=[...new Set(PAYSDATA.pays.map(p=>p.devise))].filter(d=>!FIXES[d]).sort();
+  const TYPEV={boutique:'Vendeur',salon:'Salon (acomptes)',remboursement:'Remboursement'};
+  return page(bandN('Administration',`${pl(k.boutiques.visibles,'boutique')} visible${k.boutiques.visibles>1?'s':''} · ${pl(k.comptes.salon,'salon')} · ${pl(k.comptes.cliente,'cliente')}`,
+     `<div class="top" style="margin-top:14px"><p class="sum">${esc(moisNom)} · gagné par le réseau</p><div class="nav"><button type="button" data-n="mois" data-v="-1" aria-label="Mois précédent">‹</button><button type="button" data-n="mois" data-v="1" aria-label="Mois suivant">›</button></div></div><p class="big">${XOF(R.total_xof)}</p>
+      <p class="sum">Commissions ventes ${XOF(R.commissions_ventes_xof)} · acomptes ${XOF(R.commissions_acomptes_xof)} · à la une ${XOF(R.une_xof)} · Salon Pro ${XOF(R.pro_xof)}</p><p class="sum">Volume vendu : ${XOF(R.volume_ventes_xof)} en ${pl(R.nb_ventes,'vente')} · ${pl(R.nb_acomptes,'acompte')}</p>`),
+   `${!payOK()?'<p class="warn">Paiement en ligne fermé : ajoutez CINETPAY_APIKEY et CINETPAY_SITE_ID dans Render pour encaisser dans l’application.</p>':payDemo()?demoBadge():''}
+   <div class="tiles" style="margin-top:16px">${[['À valider',k.boutiques.en_attente],['À la une',k.boutiques.a_la_une],['Litiges',Vs.litiges.length],['Demandes de RDV (30 j)',k.demandes_30_jours]].map(([l,v])=>`<div class="tile"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+   <div class="sec"><h2>À verser (${Vs.a_verser.length})</h2>${Vs.a_verser.map(x=>`<div class="dem"><div class="dh"><b>${esc(x.nom)}</b><span class="stn st-nouvelle">${fmt(x.montant,x.devise)}</span></div><p class="meta">${TYPEV[x.beneficiaire]} · ${esc(paysNom(x.pays))} · ${pl(x.nb,'élément')} · à envoyer sur ${esc(x.numero||'numéro non renseigné')}${x.moyen?' ('+esc(payLabel(x.moyen))+')':''}</p><div class="btns"><button class="btn p" type="button" data-n="verse" data-v="${esc(x.beneficiaire)}" data-id="${+x.id}">Versement fait</button></div></div>`).join('')||'<p class="small">Rien à verser.</p>'}</div>
+   ${Vs.litiges.length?`<div class="sec"><h2>Litiges (${Vs.litiges.length})</h2>${Vs.litiges.map(c=>`<div class="dem"><div class="dh"><b>${esc(c.boutique?c.boutique.nom:'')}</b><span class="stn st-nouvelle">${fmt(c.total,c.devise)}</span></div><p class="meta">Acheteur : ${esc(c.acheteur.nom)} · ${esc(c.acheteur.telephone)} · N° ${esc(c.reference)}</p><p class="meta">« ${esc(c.probleme)} »</p><div class="btns"><button class="btn" type="button" data-n="decider" data-v="recue" data-id="${+c.id}">Payer le vendeur</button><button class="btn dg" type="button" data-n="decider" data-v="annulee" data-id="${+c.id}">Annuler (rembourser l’acheteur)</button></div></div>`).join('')}</div>`:''}
+   <div class="sec"><h2>À valider (${att.length})</h2>${att.map(row).join('')||'<p class="small">Aucune boutique en attente.</p>'}</div>
+   <div class="sec"><h2>Boutiques actives (${act.length})</h2>${act.map(row).join('')||'<p class="small">Aucune.</p>'}</div>
+   ${sus.length?`<div class="sec"><h2>Suspendues (${sus.length})</h2>${sus.map(row).join('')}</div>`:''}
+   <div class="sec"><h2>Commissions et prix</h2><p class="small">Prix en F CFA : chaque pays les voit convertis dans sa monnaie, arrondis au-dessus.</p><form id="fof">
+    <div class="two"><div class="fl"><label for="of-c">Commission ventes et acomptes (%)</label><input id="of-c" type="number" min="0" max="50" step="0.5" value="${+O.commission_pct}" required></div><div class="fl"><label for="of-cp">Commission acomptes Salon Pro (%)</label><input id="of-cp" type="number" min="0" max="50" step="0.5" value="${+O.commission_pro_pct}" required></div></div>
+    <div class="two"><div class="fl"><label for="of-ap">Acompte proposé aux salons (%)</label><input id="of-ap" type="number" min="0" max="100" step="5" value="${+O.acompte_pct}" required></div><div class="fl"><label for="of-as">Acompte à partir de (F CFA)</label><input id="of-as" type="number" min="0" step="500" value="${+O.acompte_seuil_xof}" required></div></div>
+    <div class="two"><div class="fl"><label for="of-u">À la une boutique, ${O.une.mois} mois (F CFA)</label><input id="of-u" type="number" min="0" step="500" value="${+O.une.prix_xof}" required></div><div class="fl"><label for="of-us">À la une salon, ${O.une_salon.mois} mois (F CFA)</label><input id="of-us" type="number" min="0" step="500" value="${+O.une_salon.prix_xof}" required></div></div>
+    ${O.pro.map((x,i)=>`<div class="two"><div class="fl"><label for="of-n${i}">Salon Pro</label><input id="of-n${i}" value="${esc(x.nom)}" required></div><div class="fl"><label for="of-p${i}">Prix (F CFA) · ${x.mois} mois</label><input id="of-p${i}" type="number" min="0" step="500" value="${+x.prix_xof}" required></div></div>`).join('')}
+    <div class="fl"><label for="of-w">WhatsApp de l’administration (avec l’indicatif)</label><input id="of-w" type="tel" value="${esc(O.whatsapp||'')}" placeholder="+225 07 00 00 00 00"><small class="hint">Utilisé quand le paiement en ligne n’est pas ouvert.</small></div>
+    <div class="fl"><button class="btn p" type="submit">Enregistrer</button></div></form>
+    <h3 style="margin:18px 0 4px;font-size:17px">Texte montré aux vendeurs</h3><form id="fab"><textarea id="ab-t" style="min-height:110px">${esc(st.nd.params&&!st.nd.params.erreur?st.nd.params.abonnement:'')}</textarea><div class="fl"><button class="btn" type="submit">Enregistrer le texte</button></div></form></div>
+   <div class="sec"><h2>Taux de change</h2><p class="small">Pour 1 000 F CFA · source : ${esc(T.source)}${T.maj_le?' · '+esc(dshort(T.maj_le.slice(0,10))):''}. Franc CFA : 1 € = 655,957 F CFA, parité fixe.</p>
+    <div class="bars" style="grid-template-columns:minmax(0,1fr) auto auto">${['EUR',...devs].map(d=>`<span>${esc(devName(d))}</span><span class="small" style="margin:0">${T.manuels&&T.manuels[d]?'corrigé':''}</span><b>${fmt(Math.round(conv(1000,'XOF',d)*100)/100,d)}</b>`).join('')}</div>
+    <form id="fta" class="two" style="margin-top:12px;align-items:end"><div class="fl"><label for="ta-d">Corriger un taux</label><select id="ta-d">${devs.map(d=>`<option value="${d}">${esc(devName(d))}</option>`).join('')}</select></div><div class="fl"><label for="ta-v">Unités pour 1 € (vide : automatique)</label><input id="ta-v" type="number" min="0" step="any" inputmode="decimal"></div><div class="fl"><button class="btn" type="submit">Appliquer</button></div></form></div>
+   <p class="small" style="margin-top:22px"><button type="button" class="lnk" data-n="admout">Quitter l’administration sur cet appareil</button>${ADMIN_APP?'':' · <button type="button" class="lnk" data-n="quitadmin">Retour</button>'}</p>`)}
+async function sheetPaiement(id){const b=(st.nd['adm-b']||[]).find(x=>x.id===id);if(!b)return;let o;try{o=await api('/api/offres?pays='+b.pays,{auth:false})}catch(e){toast(e.message);return}
+  openSheet(shh('À la une payée hors appli',esc(b.nom)+' · '+esc(paysNom(b.pays)))+`<form id="fpa"><div class="two"><div class="fl"><label for="pa-mo">Durée (mois)</label><input id="pa-mo" type="number" min="1" max="24" value="1" required></div><div class="fl"><label for="pa-m">Montant reçu (${esc(devName(o.devise))})</label><input id="pa-m" type="number" min="0" step="any" inputmode="decimal" required value="${o.une.prix}"></div></div>
+   <div class="two"><div class="fl"><label for="pa-y">Moyen</label><select id="pa-y">${[...(PAYS[b.pays]||PAYS.XX).paiements,'autre'].map(m=>`<option value="${m}">${esc(payLabel(m))}</option>`).join('')}</select></div><div class="fl"><label for="pa-r">Référence</label><input id="pa-r" placeholder="N° de transaction"></div></div>
+   <div class="fl"><button class="btn p wide" type="submit">Enregistrer et prolonger</button></div></form>`);
+  g('fpa').addEventListener('submit',async e=>{e.preventDefault();try{const r=await api('/api/admin/paiements-manuels',{method:'POST',admin:true,body:{cible:'boutique',id,objet:'une',mois:+g('pa-mo').value||1,montant:+g('pa-m').value||0,devise:o.devise,moyen:g('pa-y').value,reference:g('pa-r').value}});
+    closeSheet();refresh('adm-ch','adm-b','adm-rev');toast('À la une jusqu’au '+dshort(r.fin))}catch(x){toast(x.message)}})}
+function sheetVerse(type,id){const x=((st.nd['adm-v']||{}).a_verser||[]).find(v=>v.beneficiaire===type&&v.id===id);if(!x)return;
+  openSheet(shh('Versement fait',esc(x.nom))+`<p class="meta">Montant : <b>${fmt(x.montant,x.devise)}</b> · vers ${esc(x.numero||'')}</p><form id="fve"><div class="two"><div class="fl"><label for="ve-y">Moyen</label><select id="ve-y">${[...(PAYS[x.pays]||PAYS.XX).paiements,'autre'].map(m=>`<option value="${m}"${m===x.moyen?' selected':''}>${esc(payLabel(m))}</option>`).join('')}</select></div><div class="fl"><label for="ve-r">Référence</label><input id="ve-r" placeholder="N° de transaction"></div></div>
+   <p class="small">Enregistrez seulement après avoir réellement envoyé l’argent : les éléments correspondants seront soldés.</p><div class="fl"><button class="btn p wide" type="submit">Confirmer le versement</button></div></form>`);
+  g('fve').addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/admin/versements',{method:'POST',admin:true,body:{beneficiaire:type,id,moyen:g('ve-y').value,reference:g('ve-r').value}});closeSheet();refresh('adm-v','adm-rev');toast('Versement enregistré')}catch(x){toast(x.message)}})}
+/* ---- clicks, typing, forms of the network screens ---- */
+let typeT;
+g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-n]');if(!t)return;const n=t.dataset.n,id=+t.dataset.id,v=t.dataset.v;
+  if(n==='profil'){lsSet(NP,v);if(v==='salon'){st.tab='agenda';render()}else sheetAuth('signup',v)}
+  else if(n==='signup')sheetAuth('signup',t.dataset.role||'salon');
+  else if(n==='login')sheetAuth('login');
+  else if(n==='logout')logout();
+  else if(n==='supprimer')sheetSuppression();
+  else if(n==='sub'){st.sub=v;render()}
+  else if(n==='vue'){st.f.vue=v;render()}
+  else if(n==='tab'){st.tab=v;render();window.scrollTo(0,0)}
+  else if(n==='shop')sheetShop(id);
+  else if(n==='salon')sheetSalon(id);
+  else if(n==='vitrine')sheetVitrine();
+  else if(n==='fiche')sheetFiche();
+  else if(n==='article')sheetArticle(id);
+  else if(n==='accepter'||n==='refuser'){t.disabled=true;try{const d=await api('/api/mon-salon/demandes/'+id,{method:'POST',body:{statut:n==='accepter'?'acceptee':'refusee',reponse:n==='accepter'?'C’est noté, à bientôt !':'Désolé, ce créneau n’est pas possible.'}});if(n==='accepter')await addToCarnet(d);refresh('dem')}catch(x){toast(x.message);t.disabled=false}}
+  else if(n==='carnet'){const d=(st.nd.dem||[]).find(x=>x.id===id);if(d){await addToCarnet(d);render()}}
+  else if(n==='annuler'){if(!arm(t))return;try{await api('/api/mes-demandes/'+id+'/annuler',{method:'POST'});refresh('mesdem');toast('Demande annulée')}catch(x){toast(x.message)}}
+  else if(n==='admin'){st.back=st.tab;st.tab='admin';render();window.scrollTo(0,0)}
+  else if(n==='quitadmin'){st.tab=st.back||tabsFor()[0][0];render()}
+  else if(n==='admout'){lsSet(NA,null);st.nd={};render()}
+  else if(n==='paye')sheetPaiement(id);
+  else if(n==='valider'){t.disabled=true;try{await api('/api/admin/boutiques/'+id,{method:'POST',admin:true,body:{statut:'active'}});refresh('adm-ch','adm-b');toast('Boutique validée')}catch(x){toast(x.message);t.disabled=false}}
+  else if(n==='verse')sheetVerse(v,id);
+  else if(n==='decider'){if(!arm(t))return;try{await api('/api/admin/commandes/'+id,{method:'POST',admin:true,body:{statut:v}});refresh('adm-v');toast(v==='recue'?'Le vendeur sera payé':'Vente annulée : remboursez l’acheteur')}catch(x){toast(x.message)}}
+  else if(n==='commander')sheetCommande(id);
+  else if(n==='repayer'){t.disabled=true;await payer('/api/commandes/'+id+'/payer');t.disabled=false}
+  else if(n==='recue'){t.disabled=true;try{await api('/api/mes-commandes/'+id+'/recue',{method:'POST'});refresh('mescmd');toast('Merci ! Le vendeur va être payé.')}catch(x){toast(x.message);t.disabled=false}}
+  else if(n==='probleme')sheetProbleme(id);
+  else if(n==='expedier'){t.disabled=true;try{await api('/api/ma-boutique/commandes/'+id+'/expediee',{method:'POST'});refresh('ventes');toast('Commande marquée expédiée')}catch(x){toast(x.message);t.disabled=false}}
+  else if(n==='acompte'){t.disabled=true;await payer('/api/mes-demandes/'+id+'/acompte');t.disabled=false}
+  else if(n==='option'){t.disabled=true;await payer('/api/options',{objet:v,code:t.dataset.id||''});t.disabled=false}
+  else if(n==='statj'){st.statJ=+v;render()}
+  else if(n==='inviter')inviter();
+  else if(n==='notif'){t.disabled=true;await askNotif();render()}
+  else if(n==='gal-del'){if(!arm(t))return;try{await api('/api/mon-salon/photos/'+id,{method:'DELETE'});refresh('vitrine','sts');toast('Photo retirée')}catch(x){toast(x.message)}}
+  else if(n==='cloud-save'){cloudSave(true)}
+  else if(n==='cloud-get'){cloudGet()}
+  else if(n==='suspendre'){if(!arm(t))return;try{await api('/api/admin/boutiques/'+id,{method:'POST',admin:true,body:{statut:'suspendue'}});refresh('adm-ch','adm-b');toast('Boutique suspendue')}catch(x){toast(x.message)}}
+  else if(n==='mois'){const d=parse((st.admMois||today().slice(0,7))+'-01');d.setMonth(d.getMonth()+(+v));st.admMois=iso(d).slice(0,7);render()}
+});
+g('app').addEventListener('input',e=>{const id=e.target.id;if(!['nq','nv'].includes(id))return;clearTimeout(typeT);typeT=setTimeout(()=>{st.f[id==='nq'?'q':'ville']=e.target.value.trim();render()},450)});
+g('app').addEventListener('pointerover',e=>{const b=e.target.closest('.bc');if(!b)return;const c=b.closest('.vis').querySelector('.bcap');c.textContent=b.dataset.t;b.parentNode.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));b.classList.add('on')});
+g('app').addEventListener('pointerout',e=>{const gr=e.target.closest('.bgrid');if(!gr||gr.contains(e.relatedTarget))return;const c=gr.closest('.vis').querySelector('.bcap');c.textContent=c.dataset.def;gr.querySelectorAll('.on').forEach(x=>x.classList.remove('on'))});
+g('app').addEventListener('change',e=>{if(e.target.id==='gal-f'){sheetPhoto(e.target.files&&e.target.files[0]);e.target.value='';return}if(e.target.id==='nt'){st.f.type=e.target.value;render()}else if(e.target.id==='nc'){st.f.cat=e.target.value;render()}else if(e.target.id==='ns'){st.f.monde=e.target.value==='monde';render()}});
+g('app').addEventListener('submit',async e=>{const f=e.target;
+  if(f.id==='fad'){e.preventDefault();lsSet(NA,g('ad-t').value.trim());st.nd={};render()}
+  else if(f.id==='fof'){e.preventDefault();const O=st.nd['adm-offre'];
+    try{st.nd['adm-offre']=await api('/api/admin/offre',{method:'PUT',admin:true,body:{commission_pct:+g('of-c').value,commission_pro_pct:+g('of-cp').value,acompte_pct:+g('of-ap').value,acompte_seuil_xof:+g('of-as').value,
+      une:{...O.une,prix_xof:+g('of-u').value||0},une_salon:{...O.une_salon,prix_xof:+g('of-us').value||0},pro:O.pro.map((x,i)=>({...x,nom:g('of-n'+i).value,prix_xof:+g('of-p'+i).value||0})),whatsapp:g('of-w').value}});refresh('offres');toast('Réglages enregistrés')}catch(x){toast(x.message)}}
+  else if(f.id==='fta'){e.preventDefault();const val=g('ta-v').value;
+    try{await api('/api/admin/taux',{method:'PUT',admin:true,body:{devise:g('ta-d').value,pour_un_euro:val?+val:null}});st.taux=null;lsSet(NT,null);loadTaux();refresh('adm-taux');toast(val?'Taux corrigé':'Taux automatique rétabli')}catch(x){toast(x.message)}}
+  else if(f.id==='fab'){e.preventDefault();try{await api('/api/admin/parametres',{method:'PUT',admin:true,body:{abonnement:g('ab-t').value}});refresh('params');toast('Texte enregistré')}catch(x){toast(x.message)}}});
+
+/* ---- start: role screens, first-launch choice, session check ---- */
+/* Salon Pro: the salon book is copied online after each change (and on request), and can be restored on another phone */
+let cloudT;
+function cloudSave(now){const c=st.net.compte;if(!API||!c||c.role!=='salon'||!c.pro||st.mode!=='local')return;clearTimeout(cloudT);
+  cloudT=setTimeout(()=>{api('/api/mon-carnet',{method:'PUT',body:pack()}).then(()=>{st.lastCloud=Date.now();lsSet('carnet-cloud',String(st.lastCloud));if(now){toast('Carnet sauvegardé en ligne');render()}}).catch(x=>{if(now)toast(x.message)})},now?0:20000)}
+async function cloudGet(){try{const r=await api('/api/mon-carnet');if(!r){toast('Aucune sauvegarde en ligne pour l’instant');return}
+  const o=r.carnet,n=x=>Object.keys(x||{}).length;openSheet(shh('Récupérer mon carnet',`Sauvegarde du ${esc(new Date(r.maj_le).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}`)+`<p>Elle contient <b>${n(o.clients)} fiches</b> et <b>${n(o.rdv)} rendez-vous</b>, et remplacera le carnet de ce téléphone (${n(st.clients)} fiches, ${n(st.rdv)} rendez-vous).</p><div class="acts"><button class="btn" type="button" data-close>Annuler</button><button class="btn p" type="button" data-a="ok">Remplacer</button></div>`,
+   e=>{if(!e.target.closest('[data-a=ok]'))return;unpack(o);saveLocal();closeSheet();render();toast('Carnet récupéré')})}catch(x){toast(x.message)}}
+st.lastCloud=+(lsGet('carnet-cloud')||0)||0;
+function notifBoot(){const L=LN();if(!L)return;try{L.addListener('localNotificationActionPerformed',a=>{const x=(a&&a.notification&&a.notification.extra)||{};if(!x.tab)return;st.tab=x.tab;st.nd={};render();if(x.rappels)sheetRappels(x.rappels)})}catch(e){}}
+notifBoot();
+function netBoot(){if(!API)return;loadTaux();api('/api/parametres',{auth:false}).then(p=>{st.pinfo=p;render()}).catch(()=>{});suiviPaiement();
+  if(st.net.compte){if(role()!=='salon')st.tab=tabsFor()[0][0];api('/api/comptes/moi').then(c=>{st.net.compte=c;saveNet();render()}).catch(()=>{})}
+  else if(!lsGet(NP)&&!Object.keys(st.clients).length&&!Object.keys(st.rdv).length)st.tab='bienvenue';
+  /* direct address to the administration: …/?admin */
+  try{if(ADMIN_APP)st.tab='admin';else if(new URLSearchParams(location.search).has('admin')){st.back=st.tab;st.tab='admin'}}catch(e){}
+  render()}
+
+/* ---------- boot ---------- */
+render();
+(async()=>{const C=window.claude;let d=null;
+  try{d=C&&C.use?await C.use('db'):null}catch(e){d=null}
+  if(!d){st.mode='local';await loadLocal();st.loaded=true;netBoot();render();return}
+  try{const u=await C.use('user');if(u&&(await u.canEdit())===false){st.mode='locked';render();return}}catch(e){}
+  db=d;st.mode='db';sub();render()})();
+}
+</script>
+</body>
+</html>

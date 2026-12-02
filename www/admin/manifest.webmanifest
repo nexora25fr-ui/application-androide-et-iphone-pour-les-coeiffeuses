@@ -1,0 +1,19 @@
+{
+  "id": "/admin/",
+  "name": "NEXORA Admin",
+  "short_name": "NEXORA Admin",
+  "description": "Administration du réseau NEXORA Coiffure : boutiques, revenus, versements, litiges.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1d1118",
+  "theme_color": "#1d1118",
+  "categories": ["business"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

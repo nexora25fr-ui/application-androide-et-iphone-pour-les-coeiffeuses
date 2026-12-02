@@ -32,31 +32,43 @@ if (api && !/^https:\/\/[a-z0-9.-]+$/i.test(api) && !/^http:\/\/(localhost|127\.
 
 const version = createHash('sha1').update(page + api).digest('hex').slice(0, 10);
 
-const tete = `<!doctype html>
+// En-tête commun. L'application « NEXORA Admin » (www/admin/) est la même page, ouverte
+// uniquement sur l'administration, avec son propre nom, ses icônes et son manifeste.
+const entete = ({ titre, description, couleur, base, admin }) => `<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Agenda, fiches clients, caisse et tarifs pour coiffeuses.">
-<meta name="theme-color" content="#5a1846">
+<meta name="description" content="${description}">
+<meta name="theme-color" content="${couleur}">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Carnet">
+<meta name="apple-mobile-web-app-title" content="${titre}">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0}[hidden]{display:none!important}</style>
-<script>window.CARNET_API = ${JSON.stringify(api)};</script>
+<script>window.CARNET_API = ${JSON.stringify(api)};${admin ? 'window.NEXORA_ADMIN = true;' : ''}</script>
 <script>
 /* Hors ligne : service worker, seulement sur un site web (pas dans l'appli native ni en fichier local). */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=${version}').catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register('${base}sw.js?v=${version}', { scope: '${base || './'}' }).catch(() => {}));
 }
 </script>
 </head>
 <body>
 `;
 
-writeFileSync(join(racine, 'www/index.html'), tete + page.trim() + '\n</body>\n</html>\n');
+writeFileSync(join(racine, 'www/index.html'), entete({ titre: 'NEXORA Coiffure', couleur: '#5a1846', base: '', admin: false,
+  description: 'Salons de coiffure, vendeurs de mèches et clientes : rendez-vous, carnet, caisse, mèches et produits.' })
+  + page.trim() + '\n</body>\n</html>\n');
 console.log(`www/index.html construit (version ${version}).`);
+
+const pageAdmin = page.replace('<title>NEXORA Coiffure</title>', '<title>NEXORA Admin</title>')
+  .replace('href="fonts/fonts.css"', 'href="../fonts/fonts.css"').replace(/href="legal\//g, 'href="../legal/');
+if (!pageAdmin.includes('<title>NEXORA Admin</title>') || !pageAdmin.includes('href="../fonts/fonts.css"')) throw new Error('Page admin : titre ou polices introuvables');
+writeFileSync(join(racine, 'www/admin/index.html'), entete({ titre: 'NEXORA Admin', couleur: '#1d1118', base: '../', admin: true,
+  description: 'Administration du réseau NEXORA Coiffure : boutiques, revenus, versements, litiges.' })
+  + pageAdmin.trim() + '\n</body>\n</html>\n');
+console.log('www/admin/index.html construit (NEXORA Admin).');
