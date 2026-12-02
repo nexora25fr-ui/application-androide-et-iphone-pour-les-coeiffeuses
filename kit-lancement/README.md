@@ -22,8 +22,7 @@ des exemples fictifs.
    commandes repassent au contact WhatsApp, et les affiches promettent un paiement
    dans l'application. C'est aussi ce qui déclenche vos commissions.
 2. **Pages légales** : l'identité de NEXORA (entreprise individuelle, siège à Tokan,
-   Abomey-Calavi, contact WhatsApp) y figure. Ajouter le RCCM et l'IFU dès leur
-   attribution, puis les faire relire par un juriste.
+   Abomey-Calavi, RCCM, IFU, contact WhatsApp) y figure. Les faire relire par un juriste.
 3. **Faire un essai complet vous-même** : une commande de 100 F CFA payée par Mobile Money,
    puis un versement au vendeur.
 

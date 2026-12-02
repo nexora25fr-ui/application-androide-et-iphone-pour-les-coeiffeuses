@@ -2,11 +2,11 @@
 import html
 MAJ="2 décembre 2026"
 CONTACT='<a href="https://nexora-store-djl2.onrender.com/#contact">page Contact de la boutique NEXORA</a>'
-# Identité de l'éditeur (NEXORA). RCCM et IFU : à ajouter ici dès leur attribution, puis relancer ce script.
+# Identité de l'éditeur (NEXORA). Après une modification, relancer ce script depuis la racine du dépôt.
 EDITEUR="NEXORA, entreprise individuelle de Christophe G. Kanontin"
 SIEGE="Tokan, Abomey-Calavi, Bénin"
 WHATSAPP='<a href="https://wa.me/2290196394414">+229 01 96 39 44 14</a>'
-IMMATRICULATION=""  # ex. "RCCM RB/ABC/26 A 12345 · IFU 0202612345678"
+IMMATRICULATION="RCCM RB/ABC/25 A 129410 · IFU 0202214085796"
 IDENTITE=f"""<h2>Éditeur</h2>
 <p><b>{EDITEUR}</b><br>Siège : {SIEGE}<br>{IMMATRICULATION + "<br>" if IMMATRICULATION else ""}Directeur de la publication : Christophe G. Kanontin<br>
 Contact : WhatsApp {WHATSAPP} ou via la {CONTACT}<br>Hébergement : Render Services, Inc., San Francisco, États-Unis</p>
