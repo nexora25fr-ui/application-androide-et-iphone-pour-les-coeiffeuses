@@ -1027,7 +1027,7 @@ function icsURL(d){const t=x=>String(x||'').replace(/([,;\\])/g,'\\$1').replace(
     'BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY',`DESCRIPTION:${t('Rendez-vous chez '+d.salon.nom)}`,'END:VALARM','END:VEVENT','END:VCALENDAR'];
   return 'data:text/calendar;charset=utf-8,'+encodeURIComponent(L.join('\r\n'))}
 /* ---- account (sellers and clients), administration ---- */
-function vCompte(){const c=st.net.compte;if(!c)return page(bandN('Compte',''),`<div class="btns"><button class="btn p" type="button" data-n="login">Se connecter</button></div>`);
+function vCompte(){const c=st.net.compte;if(!c)return page(bandN('Compte',''),`<div class="btns"><button class="btn p" type="button" data-n="login">Se connecter</button></div><p class="small" style="margin-top:28px">${legalLinks()} · <button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`);
   return page(bandN('Compte',esc(c.nom)),`<div class="tile" style="margin-top:16px"><span>Téléphone</span><b style="font-size:18px">${esc(c.telephone)}</b></div><div class="tile" style="margin-top:10px"><span>Ville</span><b style="font-size:18px">${esc([c.quartier,c.ville].filter(Boolean).join(', '))} · ${esc((PAYS[c.pays]||PAYS.XX).nom)}</b></div>
    <div class="btns" style="margin-top:16px"><button class="btn p" type="button" data-n="inviter">Inviter des amis</button><button class="btn" type="button" data-n="logout">Se déconnecter</button></div><p class="small" style="margin-top:28px">${legalLinks()}</p><p class="small"><button type="button" class="lnk" data-n="supprimer">Supprimer mon compte</button> · <button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`)}
 const fin=(base,mois)=>{const d=parse(base&&base>today()?base:today());d.setMonth(d.getMonth()+mois);return iso(d)};
@@ -1144,6 +1144,8 @@ notifBoot();
 function netBoot(){if(!API)return;loadTaux();api('/api/parametres',{auth:false}).then(p=>{st.pinfo=p;render()}).catch(()=>{});suiviPaiement();
   if(st.net.compte){if(role()!=='salon')st.tab=tabsFor()[0][0];api('/api/comptes/moi').then(c=>{st.net.compte=c;saveNet();render()}).catch(()=>{})}
   else if(!lsGet(NP)&&!Object.keys(st.clients).length&&!Object.keys(st.rdv).length)st.tab='bienvenue';
+  /* direct address to the administration: …/?admin */
+  try{if(new URLSearchParams(location.search).has('admin')){st.back=st.tab;st.tab='admin'}}catch(e){}
   render()}
 
 /* ---------- boot ---------- */
