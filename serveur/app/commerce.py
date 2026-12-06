@@ -45,7 +45,8 @@ class Paiement(Base):
     moyen: Mapped[str] = mapped_column(String(20), default="")
     reference: Mapped[str] = mapped_column(String(60), default="")
     en_ligne: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
-    statut: Mapped[str] = mapped_column(String(12), default="payee")  # a_payer (en ligne, en attente) | payee
+    # a_payer (en ligne, en attente) | demandee (paiement hors appli attendu) | payee | annulee
+    statut: Mapped[str] = mapped_column(String(12), default="payee")
     fin: Mapped[date | None] = mapped_column(Date, nullable=True)
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_maintenant, index=True)
 
@@ -167,9 +168,8 @@ def offres(pays: str = "CI", db: Session = Depends(session)):
             "paiement_en_ligne": paiements.actif(), "paiement_demo": paiements.fournisseur() == "demo"}
 
 
-@router.post("/options", status_code=201)
-def acheter_option(data: AchatIn, request: Request, compte: Compte = Depends(compte_courant), db: Session = Depends(session)):
-    """Payer une option dans l'application : « à la une » (vendeur ou salon) ou Salon Pro."""
+def _option_voulue(db: Session, compte: Compte, data: AchatIn) -> tuple[str, int, str, dict, str]:
+    """(cible, cible_id, objet, formule, pays) de l'option demandée par ce compte."""
     o = offre(db)
     if data.objet == "une":
         if compte.role != "vendeur":
@@ -191,6 +191,13 @@ def acheter_option(data: AchatIn, request: Request, compte: Compte = Depends(com
                 raise HTTPException(422, "Formule inconnue.")
             cible, cible_id, objet = "salon", compte.id, "pro"
         pays = compte.pays
+    return cible, cible_id, objet, plan, pays
+
+
+@router.post("/options", status_code=201)
+def acheter_option(data: AchatIn, request: Request, compte: Compte = Depends(compte_courant), db: Session = Depends(session)):
+    """Payer une option dans l'application : « à la une » (vendeur ou salon) ou Salon Pro."""
+    cible, cible_id, objet, plan, pays = _option_voulue(db, compte, data)
     dev = devise(pays)
     prix = _prix(plan, dev, devises.taux_actuels(db)["taux"])["prix"]
     p = Paiement(cible=cible, cible_id=cible_id, objet=objet, mois=plan["mois"], montant=Decimal(str(prix)), devise=dev,
@@ -201,7 +208,74 @@ def acheter_option(data: AchatIn, request: Request, compte: Compte = Depends(com
     return paiements.creer_paiement(db, request, compte, "option", p.id, prix, dev, f"NEXORA Coiffure : {nom}", data.retour)
 
 
+@router.post("/options/demande", status_code=201)
+def demander_option(data: AchatIn, compte: Compte = Depends(compte_courant), db: Session = Depends(session)):
+    """Tant que le paiement en ligne n'est pas ouvert : la demande est enregistrée, l'administration
+    la voit et l'active quand elle a reçu l'argent (Mobile Money, espèces…)."""
+    cible, cible_id, objet, plan, pays = _option_voulue(db, compte, data)
+    dev = devise(pays)
+    prix = _prix(plan, dev, devises.taux_actuels(db)["taux"])["prix"]
+    p = db.scalar(select(Paiement).where(Paiement.statut == "demandee", Paiement.cible == cible, Paiement.cible_id == cible_id,
+                                         Paiement.objet == objet, Paiement.mois == plan["mois"]))
+    if p is None:  # une seule demande en attente par option
+        p = Paiement(cible=cible, cible_id=cible_id, objet=objet, mois=plan["mois"], montant=Decimal(str(prix)), devise=dev,
+                     montant_xof=Decimal(str(plan["prix_xof"])), statut="demandee")
+        db.add(p)
+        db.commit()
+    nom = ("Salon Pro " + plan["nom"]) if objet == "pro" else plan["nom"]
+    return {"demande": option_json(p), "nom": nom, "prix": float(p.montant), "devise": p.devise, "whatsapp": offre(db).get("whatsapp", "")}
+
+
 # ------------------------------------------------------------- administration
+def _nom_cible(db: Session, p: Paiement) -> tuple[str, str, str]:
+    """(nom affiché, téléphone, pays) de la boutique ou du salon concerné."""
+    if p.cible == "boutique":
+        b = db.get(Boutique, p.cible_id)
+        c = db.get(Compte, b.compte_id) if b else None
+        return (b.nom if b else "Boutique supprimée"), (c.telephone if c else ""), (b.pays if b else "")
+    c = db.get(Compte, p.cible_id)
+    s = db.scalar(select(Salon).where(Salon.compte_id == p.cible_id)) if c else None
+    return (s.nom if s else c.nom if c else "Salon supprimé"), (c.telephone if c else ""), (c.pays if c else "")
+
+
+@router.get("/admin/demandes-options", dependencies=[Depends(admin)])
+def demandes_options(db: Session = Depends(session)):
+    r = []
+    for p in db.scalars(select(Paiement).where(Paiement.statut == "demandee").order_by(Paiement.cree_le)):
+        nom, tel, pays = _nom_cible(db, p)
+        r.append({**option_json(p, nom), "telephone": tel, "pays": pays})
+    return r
+
+
+class DecisionOptionIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    action: str = Field(pattern="^(activer|refuser)$")
+    montant: Decimal | None = Field(default=None, ge=0, le=Decimal("999999999"))
+    moyen: str = Field(default="", max_length=20)
+    reference: str = Field(default="", max_length=60)
+
+
+@router.post("/admin/demandes-options/{demande_id}", dependencies=[Depends(admin)])
+def decider_option(demande_id: int, data: DecisionOptionIn, db: Session = Depends(session)):
+    """Activer une option payée hors de l'application (elle compte alors dans les revenus du mois), ou la refuser."""
+    p = db.get(Paiement, demande_id)
+    if not p or p.statut != "demandee":
+        raise HTTPException(404, "Demande introuvable ou déjà traitée.")
+    if data.action == "refuser":
+        p.statut = "annulee"
+        db.commit()
+        return option_json(p, _nom_cible(db, p)[0])
+    if data.montant is not None and data.montant != p.montant:
+        en_xof = devises.convertir(float(data.montant), p.devise, "XOF", devises.taux_actuels(db)["taux"])
+        if en_xof is None:
+            raise HTTPException(422, f"Monnaie sans taux de change : {p.devise}.")
+        p.montant, p.montant_xof = data.montant, Decimal(str(round(en_xof, 2)))
+    p.statut, p.moyen, p.reference, p.cree_le = "payee", data.moyen, data.reference, _maintenant()
+    appliquer(db, p)
+    db.commit()
+    return option_json(p, _nom_cible(db, p)[0])
+
+
 @router.get("/admin/offre", dependencies=[Depends(admin)])
 def lire_offre(db: Session = Depends(session)):
     return offre(db)

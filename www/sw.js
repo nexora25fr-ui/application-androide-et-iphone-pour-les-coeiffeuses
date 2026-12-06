@@ -30,7 +30,10 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => caches.match(appli ? './index.html' : req).then((m) => m || caches.match('./index.html'))));
     return;
   }
-  // Polices, icônes : cache d'abord.
+  // Polices, icônes, manifeste : cache d'abord. Tout le reste (données du serveur /api/…,
+  // pages de paiement, photos) passe toujours par le réseau : jamais de chiffres figés.
+  const chemin = new URL(req.url).pathname;
+  if (!/\/(fonts|icons)\/|\.webmanifest$/.test(chemin)) return;
   e.respondWith(caches.match(req).then((m) => m || fetch(req).then((res) => {
     if (res.ok) { const copie = res.clone(); caches.open(VERSION).then((c) => c.put(req, copie)); }
     return res;

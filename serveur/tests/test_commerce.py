@@ -117,3 +117,42 @@ def test_migration_ajoute_les_colonnes_manquantes(client):
     with db.engine.connect() as cx:
         assert cx.execute(text("SELECT international FROM carnet_boutiques WHERE id = 1")).scalar() in (0, False)
     assert db.migrer() == []
+
+
+def test_demande_d_option_sans_paiement_en_ligne_puis_activee_par_l_admin(client, monkeypatch):
+    for v in ("CINETPAY_APIKEY", "CINETPAY_SITE_ID", "PAIEMENT_DEMO"):
+        monkeypatch.delenv(v, raising=False)
+    h, b, _ = creer_boutique(client)
+    client.put("/api/admin/offre", headers=ADMIN, json={**client.get("/api/admin/offre", headers=ADMIN).json(), "whatsapp": "+22990000000"})
+    r = client.post("/api/options/demande", headers=h, json={"objet": "une"})
+    assert r.status_code == 201, r.text
+    d = r.json()
+    assert d["prix"] == 10000 and d["devise"] == "XOF" and d["whatsapp"] == "+22990000000"
+    again = client.post("/api/options/demande", headers=h, json={"objet": "une"}).json()
+    assert again["demande"]["id"] == d["demande"]["id"], "une seule demande en attente"
+    liste = client.get("/api/admin/demandes-options", headers=ADMIN).json()
+    assert [(x["nom"], x["objet"], x["montant"]) for x in liste] == [("Mèches de Treichville", "une", 10000)]
+    assert liste[0]["telephone"] == "+2250102030405"
+    assert client.get("/api/admin/demandes-options").status_code == 401
+    assert client.get("/api/admin/revenus", headers=ADMIN).json()["une_xof"] == 0, "pas de revenu avant paiement"
+    act = client.post(f"/api/admin/demandes-options/{d['demande']['id']}", headers=ADMIN,
+                      json={"action": "activer", "moyen": "mtn", "reference": "MP-1"})
+    assert act.status_code == 200 and act.json()["fin"]
+    assert client.get("/api/ma-boutique", headers=h).json()["une_fin"] == act.json()["fin"]
+    assert client.get("/api/admin/revenus", headers=ADMIN).json()["une_xof"] == 10000
+    assert client.get("/api/admin/demandes-options", headers=ADMIN).json() == []
+    assert client.post(f"/api/admin/demandes-options/{d['demande']['id']}", headers=ADMIN, json={"action": "activer"}).status_code == 404
+
+
+def test_demande_salon_pro_refusee(client):
+    salon = inscrire(client, "salon", "0707123456", nom="Nexora Haïr")
+    plans = client.get("/api/offres?pays=CI").json()["pro"]
+    d = client.post("/api/options/demande", headers=salon, json={"objet": "pro", "code": plans[1]["code"]}).json()
+    assert d["nom"] == "Salon Pro " + plans[1]["nom"] and d["prix"] == plans[1]["prix"]
+    assert client.get("/api/admin/demandes-options", headers=ADMIN).json()[0]["nom"] == "Nexora Haïr"
+    fin_avant = client.get("/api/comptes/moi", headers=salon).json()["pro_fin"]
+    assert client.post(f"/api/admin/demandes-options/{d['demande']['id']}", headers=ADMIN, json={"action": "refuser"}).json()["fin"] is None
+    assert client.get("/api/comptes/moi", headers=salon).json()["pro_fin"] == fin_avant
+    assert client.get("/api/admin/demandes-options", headers=ADMIN).json() == []
+    cliente = inscrire(client, "cliente", "0505050505")
+    assert client.post("/api/options/demande", headers=cliente, json={"objet": "pro", "code": plans[0]["code"]}).status_code == 403

@@ -17,7 +17,7 @@
 <script>
 /* Hors ligne : service worker, seulement sur un site web (pas dans l'appli native ni en fichier local). */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=043814f3e4', { scope: './' }).catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=06106f0e4d', { scope: './' }).catch(() => {}));
 }
 </script>
 </head>
@@ -99,7 +99,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn:disabled{opacity:.6}
 .fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--act);color:#fff;border:0;border-radius:999px;height:52px;padding:0 22px;font-weight:700;font-size:16px;box-shadow:0 6px 18px rgba(60,10,45,.28)}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
-.tabs button{background:none;border:0;color:var(--mute);font-size:13px;font-weight:600;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:60px}
+.tabs button{background:none;border:0;color:var(--mute);font-size:13px;font-weight:600;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:60px;min-width:0}
+.tabs .tl{display:block;max-width:100%;padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(10.5px,3.2vw,13px)}
 .tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-current=page]{color:var(--pink)}
 .search{width:100%;margin-top:16px}
@@ -174,8 +175,9 @@ dialog::backdrop{background:rgba(25,8,20,.5)}
 .btn.sm{min-height:40px;padding:0 14px;font-size:14px}
 .demo{background:#fff3d6;color:#6b4300;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600;margin:10px 0 0}
 .tot{font-size:19px;font-weight:700;margin:14px 0 4px}
-.seg3.n4{grid-template-columns:repeat(4,auto)}
-.seg3.n4 button{padding:7px 9px;font-size:13px}
+.seg3.n4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+.seg3.n4 button{padding:7px 4px;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:440px){.seg3.n4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .une{display:inline-block;background:var(--cul);color:#4a1a00;font-size:13px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:4px;vertical-align:1px}
 .cl.une-c{border-color:var(--cul)}
 .offre{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px}
@@ -273,7 +275,8 @@ const toMin=t=>{const p=String(t||'0:0').split(':').map(Number);return (p[0]||0)
 const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 /* amounts follow the salon's currency (F CFA, euro…) */
-const eur=n=>{n=Math.round((+n||0)*100)/100;const d=st.set.devise||'EUR';try{return new Intl.NumberFormat('fr-FR',{style:'currency',currency:d,minimumFractionDigits:0,maximumFractionDigits:n%1?2:0}).format(n)}catch(e){return n.toLocaleString('fr-FR')+'\u00a0'+d}};
+const enCFA=d=>d==='XOF'||d==='XAF',cfa=n=>Math.round(+n||0).toLocaleString('fr-FR')+'\u00a0F\u00a0CFA';
+const eur=n=>{n=Math.round((+n||0)*100)/100;const d=st.set.devise||'EUR';if(enCFA(d))return cfa(n);try{return new Intl.NumberFormat('fr-FR',{style:'currency',currency:d,minimumFractionDigits:0,maximumFractionDigits:n%1?2:0}).format(n)}catch(e){return n.toLocaleString('fr-FR')+'\u00a0'+d}};
 const dlong=s=>cap(parse(s).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
 const dshort=s=>parse(s).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
 const dur=m=>m>=60?Math.floor(m/60)+' h'+(m%60?' '+pad(m%60):''):m+' min';
@@ -698,7 +701,7 @@ st.nd={};st.ld={};st.f={q:'',ville:'',type:'',cat:'',vue:''};st.sub='fournisseur
 const role=()=>API&&st.net.compte?st.net.compte.role:'salon';
 const saveNet=()=>lsSet(NS,st.net.jeton?JSON.stringify(st.net):null);
 const qs=o=>Object.entries(o).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
-const fmt=(n,d)=>{n=+n||0;try{return new Intl.NumberFormat('fr-FR',{style:'currency',currency:d||st.set.devise,minimumFractionDigits:0,maximumFractionDigits:n%1?2:0}).format(n)}catch(e){return n+' '+(d||'')}};
+const fmt=(n,d)=>{n=+n||0;if(enCFA(d||st.set.devise))return cfa(n);try{return new Intl.NumberFormat('fr-FR',{style:'currency',currency:d||st.set.devise,minimumFractionDigits:0,maximumFractionDigits:n%1?2:0}).format(n)}catch(e){return n+' '+(d||'')}};
 const netPays=()=>(st.net.compte&&st.net.compte.pays)||st.set.pays;
 /* exchange rates (units per 1 euro): CFA franc parities are fixed and known offline; the rest comes from the server */
 const FIXES={EUR:1,XOF:655.957,XAF:655.957,KMF:491.96775,CVE:110.265},NT='carnet-taux';
@@ -762,7 +765,7 @@ function tabsFor(){const r=role();
   if(r==='cliente')return [['salons','Salons','scissors'],['achats','Mèches','tag'],['commandes','Commandes','list'],['demandes','RDV','agenda'],['compte','Compte','person']];
   const t=[['agenda','Agenda','agenda'],['clients','Clientèle','person'],['caisse','Caisse','euro'],['tarifs','Tarifs','scissors']];if(API)t.splice(3,0,['reseau','Réseau','net']);return t}
 function drawTabs(){const T=tabsFor(),nav=document.querySelector('.tabs'),sig=T.map(t=>t[0]).join();
-  if(nav.dataset.sig!==sig){nav.dataset.sig=sig;nav.style.setProperty('--n',T.length);nav.innerHTML=T.map(([k,l,i])=>`<button data-tab="${k}" type="button"><svg viewBox="0 0 24 24">${ICON[i]}</svg>${l}</button>`).join('')}
+  if(nav.dataset.sig!==sig){nav.dataset.sig=sig;nav.style.setProperty('--n',T.length);nav.innerHTML=T.map(([k,l,i])=>`<button data-tab="${k}" type="button" aria-label="${l}"><svg viewBox="0 0 24 24">${ICON[i]}</svg><span class="tl">${l}</span></button>`).join('')}
   if(!['admin','bienvenue'].includes(st.tab)&&!T.some(t=>t[0]===st.tab))st.tab=T[0][0];
   nav.hidden=st.tab==='bienvenue'||ADMIN_APP;nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===st.tab?'page':'false'))}
 const bandN=(title,sub,below='',extra='')=>`<header class="band g"><div class="wrap"><div class="top"><p class="sal">${esc(ADMIN_APP?'NEXORA Admin':role()==='salon'?st.set.name:(st.net.compte?st.net.compte.nom:'NEXORA Coiffure'))}</p>${extra}</div><h1 class="d">${title}</h1>${sub?`<p class="sum">${sub}</p>`:''}${below}</div></header>`;
@@ -935,7 +938,7 @@ async function sheetPhoto(f){if(!f)return;let img;try{img=await resizePhoto(f)}c
 function lightbox(src,leg){const d=document.createElement('div');d.className='lbx';d.innerHTML=`<img src="${esc(src)}" alt="${esc(leg||'Coiffure du salon')}">${leg?`<p>${esc(leg)}</p>`:''}`;d.addEventListener('click',ev=>{ev.stopPropagation();d.remove()});(dlg.open?dlg:document.body).appendChild(d)}
 /* Salon Pro and "à la une", paid in the app */
 function proHTML(v){const c=st.net.compte||{},pays=c.pays||st.set.pays,o=need('offres?'+pays,()=>api('/api/offres?pays='+pays,{auth:false}));if(o===undefined)return LOADING;if(o.erreur)return errBox(o);
-  const fin=c.pro_fin?dlong(c.pro_fin):'',btn=(objet,code,prix,nom)=>o.paiement_en_ligne?`<button class="btn p sm" type="button" data-n="option" data-v="${objet}" data-id="${esc(code)}">Payer</button>`:o.whatsapp?waBtn(o.whatsapp,`Bonjour, je souhaite ${nom} pour le salon « ${c.nom} » : ${fmt(prix,o.devise)}.`,'Payer'):'';
+  const fin=c.pro_fin?dlong(c.pro_fin):'',btn=(objet,code,prix,nom)=>o.paiement_en_ligne?`<button class="btn p sm" type="button" data-n="option" data-v="${objet}" data-id="${esc(code)}">Payer</button>`:`<button class="btn p sm" type="button" data-n="demopt" data-v="${objet}" data-id="${esc(code)}">Demander</button>`;
   const base=o.pro[0]&&o.pro[0].prix/o.pro[0].mois;
   return `<div class="sec"><h2>Salon Pro</h2><div class="stat ${c.pro?'ok':'wait'}"><b>${c.pro?'Salon Pro jusqu’au '+esc(fin):'Version gratuite'}</b><p class="small">Carnet sauvegardé en ligne et retrouvé sur un autre téléphone · vitrine affichée en premier avec le badge Pro · commission sur les acomptes réduite à ${o.commission_pro_pct} % au lieu de ${o.commission_pct} % · jusqu’à ${(v&&v.photos_pro)||12} photos de coiffures au lieu de ${(v&&v.photos_gratuit)||3}.</p>
    ${c.pro?`<div class="btns" style="margin-top:10px"><button class="btn" type="button" data-n="cloud-save">Sauvegarder maintenant</button><button class="btn" type="button" data-n="cloud-get">Récupérer mon carnet ici</button></div><p class="small">${st.lastCloud?'Dernière sauvegarde en ligne : '+esc(new Date(st.lastCloud).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})):'Sauvegarde automatique après chaque modification.'}</p>`:''}</div>
@@ -973,7 +976,7 @@ function offresHTML(b){const o=need('offres?'+b.pays,()=>api('/api/offres?pays='
   const une=o.une,msg=`Bonjour, je souhaite mettre à la une la boutique « ${b.nom} » (${[b.ville,paysNom(b.pays)].join(', ')}) : ${fmt(une.prix,o.devise)}.`;
   return `<div class="sec"><h2>Vendre sur le réseau</h2><p class="small" style="font-size:16px">Inscription gratuite. Sur chaque vente payée dans l’application, le réseau retient une commission de <b>${o.commission_pct} %</b> ; le reste vous est versé dès que l’acheteur confirme la réception.</p>
    ${b.paiement_numero?`<p class="small">Versements sur : ${esc(b.paiement_numero)}${b.paiement_moyen?' ('+esc(payLabel(b.paiement_moyen))+')':''}</p>`:'<p class="warn">Indiquez dans la fiche le numéro Mobile Money où recevoir l’argent de vos ventes.</p>'}
-   <h3 style="margin:18px 0 4px;font-size:17px">Être vu en premier</h3><div class="offre"><div><b>${esc(une.nom)}</b><span class="sv">${b.une_fin&&b.une_fin>=today()?'Actuellement à la une jusqu’au '+esc(dlong(b.une_fin))+' · ':''}Votre boutique en tête de l’annuaire et des recherches</span></div><div class="pr">${fmt(une.prix,o.devise)}${o.paiement_en_ligne?`<button class="btn p sm" type="button" data-n="option" data-v="une">Payer</button>`:o.whatsapp?waBtn(o.whatsapp,msg,'Payer'):''}</div></div>
+   <h3 style="margin:18px 0 4px;font-size:17px">Être vu en premier</h3><div class="offre"><div><b>${esc(une.nom)}</b><span class="sv">${b.une_fin&&b.une_fin>=today()?'Actuellement à la une jusqu’au '+esc(dlong(b.une_fin))+' · ':''}Votre boutique en tête de l’annuaire et des recherches</span></div><div class="pr">${fmt(une.prix,o.devise)}${o.paiement_en_ligne?`<button class="btn p sm" type="button" data-n="option" data-v="une">Payer</button>`:`<button class="btn p sm" type="button" data-n="demopt" data-v="une">Demander</button>`}</div></div>
    ${o.paiement_demo?demoBadge():''}<p class="small" style="white-space:pre-line;margin-top:10px">${esc(o.texte)}</p></div>`}
 function sheetFiche(){const b=(st.nd.maboutique&&!st.nd.maboutique.erreur&&st.nd.maboutique)||{},c=st.net.compte,T=b.types||['meches'];
   openSheet(shh(b.id?'Fiche de la boutique':'Nouvelle boutique')+`<form id="ffi"><div class="fl"><label for="fi-n">Nom de la boutique</label><input id="fi-n" required value="${esc(b.nom||c.nom)}"></div>
@@ -1057,20 +1060,22 @@ const fin=(base,mois)=>{const d=parse(base&&base>today()?base:today());d.setMont
 function vAdmin(){if(!lsGet(NA))return page(bandN('Administration','Réservé à la gestion du réseau'),`<form id="fad"><div class="fl"><label for="ad-t">Jeton d’administration</label><input id="ad-t" type="password" required autocomplete="off"><small class="hint">C’est la valeur NEXORA_ADMIN_TOKEN du service Render.</small></div><div class="fl"><button class="btn p" type="submit">Entrer</button></div></form>${ADMIN_APP?'':'<p class="small"><button type="button" class="lnk" data-n="quitadmin">Retour</button></p>'}`);
   const mois=st.admMois||today().slice(0,7);
   const k=need('adm-ch',()=>api('/api/admin/chiffres',{admin:true})),L=need('adm-b',()=>api('/api/admin/boutiques',{admin:true})),R=need('adm-rev?'+mois,()=>api('/api/admin/revenus?mois='+mois,{admin:true})),
-    Vs=need('adm-v',()=>api('/api/admin/versements',{admin:true})),O=need('adm-offre',()=>api('/api/admin/offre',{admin:true})),T=need('adm-taux',()=>api('/api/devises',{auth:false}));need('params',()=>api('/api/parametres',{auth:false}));
-  if([k,L,R,Vs,O,T].includes(undefined))return page(bandN('Administration',''),LOADING);
-  const bad=[k,L,R,Vs,O].find(x=>x&&x.erreur);if(bad)return page(bandN('Administration',''),errBox(bad)+`<div class="btns"><button class="btn" type="button" data-n="admout">Changer de jeton</button>${ADMIN_APP?'':'<button class="btn" type="button" data-n="quitadmin">Retour</button>'}</div>`);
+    Vs=need('adm-v',()=>api('/api/admin/versements',{admin:true})),D=need('adm-do',()=>api('/api/admin/demandes-options',{admin:true})),O=need('adm-offre',()=>api('/api/admin/offre',{admin:true})),T=need('adm-taux',()=>api('/api/devises',{auth:false}));need('params',()=>api('/api/parametres',{auth:false}));
+  if([k,L,R,Vs,D,O,T].includes(undefined))return page(bandN('Administration',''),LOADING);
+  const bad=[k,L,R,Vs,D,O].find(x=>x&&x.erreur);if(bad)return page(bandN('Administration',''),errBox(bad)+`<div class="btns"><button class="btn" type="button" data-n="admout">Changer de jeton</button>${ADMIN_APP?'':'<button class="btn" type="button" data-n="quitadmin">Retour</button>'}</div>`);
   const XOF=n=>fmt(n,'XOF'),moisNom=cap(parse(mois+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}));
   const row=b=>{const[cl,t]=shopStatus(b);return `<div class="dem"><div class="dh"><b>${b.une?'<span class="une">À la une</span> ':''}${esc(b.nom)}</b><span class="stn ${cl==='ok'?'st-acceptee':cl==='wait'?'st-nouvelle':'st-refusee'}">${t}</span></div><p class="meta">${esc([b.compte.nom,b.compte.telephone,[b.quartier,b.ville].filter(Boolean).join(', '),paysNom(b.pays)].join(' · '))} · ${pl(b.nb_articles,'article')}</p>
    <div class="btns">${b.statut!=='active'?`<button class="btn p" type="button" data-n="valider" data-id="${+b.id}">Valider</button>`:`<button class="btn" type="button" data-n="paye" data-id="${+b.id}">À la une payée hors appli</button>`}${b.statut!=='suspendue'?`<button class="btn dg" type="button" data-n="suspendre" data-id="${+b.id}">Suspendre</button>`:''}${waBtn(b.compte.telephone,`Bonjour ${b.compte.nom}, ici l’administration du réseau NEXORA Coiffure.`)}</div></div>`};
   const att=L.filter(b=>b.statut==='en_attente'),act=L.filter(b=>b.statut==='active'),sus=L.filter(b=>b.statut==='suspendue');
   const devs=[...new Set(PAYSDATA.pays.map(p=>p.devise))].filter(d=>!FIXES[d]).sort();
   const TYPEV={boutique:'Vendeur',salon:'Salon (acomptes)',remboursement:'Remboursement'};
-  return page(bandN('Administration',`${pl(k.boutiques.visibles,'boutique')} visible${k.boutiques.visibles>1?'s':''} · ${pl(k.comptes.salon,'salon')} · ${pl(k.comptes.cliente,'cliente')}`,
+  return page(bandN('Administration',`${pl(k.boutiques.visibles,'boutique')} visible${k.boutiques.visibles>1?'s':''} · ${pl(k.comptes.vendeur||0,'vendeur')} · ${pl(k.comptes.salon,'salon')} · ${pl(k.comptes.cliente,'cliente')}`,
      `<div class="top" style="margin-top:14px"><p class="sum">${esc(moisNom)} · gagné par le réseau</p><div class="nav"><button type="button" data-n="mois" data-v="-1" aria-label="Mois précédent">‹</button><button type="button" data-n="mois" data-v="1" aria-label="Mois suivant">›</button></div></div><p class="big">${XOF(R.total_xof)}</p>
-      <p class="sum">Commissions ventes ${XOF(R.commissions_ventes_xof)} · acomptes ${XOF(R.commissions_acomptes_xof)} · à la une ${XOF(R.une_xof)} · Salon Pro ${XOF(R.pro_xof)}</p><p class="sum">Volume vendu : ${XOF(R.volume_ventes_xof)} en ${pl(R.nb_ventes,'vente')} · ${pl(R.nb_acomptes,'acompte')}</p>`),
+      <p class="sum">Commissions ventes ${XOF(R.commissions_ventes_xof)} · acomptes ${XOF(R.commissions_acomptes_xof)} · à la une ${XOF(R.une_xof)} · Salon Pro ${XOF(R.pro_xof)}</p><p class="sum">Volume vendu : ${XOF(R.volume_ventes_xof)} en ${pl(R.nb_ventes,'vente')} · ${pl(R.nb_acomptes,'acompte')}</p>`,`<div class="nav"><button type="button" data-n="admref">Actualiser</button></div>`),
    `${!payOK()?'<p class="warn">Paiement en ligne fermé : ajoutez CINETPAY_APIKEY et CINETPAY_SITE_ID dans Render pour encaisser dans l’application.</p>':payDemo()?demoBadge():''}
-   <div class="tiles" style="margin-top:16px">${[['À valider',k.boutiques.en_attente],['À la une',k.boutiques.a_la_une],['Litiges',Vs.litiges.length],['Demandes de RDV (30 j)',k.demandes_30_jours]].map(([l,v])=>`<div class="tile"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+   <div class="tiles" style="margin-top:16px">${[['Options demandées',D.length],['À valider',k.boutiques.en_attente],['À la une',k.boutiques.a_la_une],['Litiges',Vs.litiges.length],['Demandes de RDV (30 j)',k.demandes_30_jours]].map(([l,v])=>`<div class="tile"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+   ${D.length?`<div class="sec"><h2>Options demandées (${D.length})</h2><p class="small">Activez quand vous avez reçu le paiement (Mobile Money, espèces) : l’option démarre et compte dans les revenus du mois.</p>${D.map(x=>`<div class="dem"><div class="dh"><b>${esc(x.nom)}</b><span class="stn st-nouvelle">${fmt(x.montant,x.devise)}</span></div><p class="meta">${x.objet==='pro'?'Salon Pro':'À la une'} · ${pl(x.mois,'mois','')} · ${x.cible==='boutique'?'boutique':'salon'}${x.pays?' · '+esc(paysNom(x.pays)):''} · demande n° ${+x.id} du ${esc(dshort(x.cree_le.slice(0,10)))}</p>${telLine(x.telephone)}
+     <div class="btns"><button class="btn p" type="button" data-n="optok" data-id="${+x.id}">Payé : activer</button><button class="btn dg" type="button" data-n="optno" data-id="${+x.id}">Refuser</button>${waBtn(x.telephone,`Bonjour, ici NEXORA au sujet de votre demande ${x.objet==='pro'?'Salon Pro':'« À la une »'} n° ${x.id} : ${fmt(x.montant,x.devise)}.`)}</div></div>`).join('')}</div>`:''}
    <div class="sec"><h2>À verser (${Vs.a_verser.length})</h2>${Vs.a_verser.map(x=>`<div class="dem"><div class="dh"><b>${esc(x.nom)}</b><span class="stn st-nouvelle">${fmt(x.montant,x.devise)}</span></div><p class="meta">${TYPEV[x.beneficiaire]} · ${esc(paysNom(x.pays))} · ${pl(x.nb,'élément')} · à envoyer sur ${esc(x.numero||'numéro non renseigné')}${x.moyen?' ('+esc(payLabel(x.moyen))+')':''}</p><div class="btns"><button class="btn p" type="button" data-n="verse" data-v="${esc(x.beneficiaire)}" data-id="${+x.id}">Versement fait</button></div></div>`).join('')||'<p class="small">Rien à verser.</p>'}</div>
    ${Vs.litiges.length?`<div class="sec"><h2>Litiges (${Vs.litiges.length})</h2>${Vs.litiges.map(c=>`<div class="dem"><div class="dh"><b>${esc(c.boutique?c.boutique.nom:'')}</b><span class="stn st-nouvelle">${fmt(c.total,c.devise)}</span></div><p class="meta">Acheteur : ${esc(c.acheteur.nom)} · ${esc(c.acheteur.telephone)} · N° ${esc(c.reference)}</p><p class="meta">« ${esc(c.probleme)} »</p><div class="btns"><button class="btn" type="button" data-n="decider" data-v="recue" data-id="${+c.id}">Payer le vendeur</button><button class="btn dg" type="button" data-n="decider" data-v="annulee" data-id="${+c.id}">Annuler (rembourser l’acheteur)</button></div></div>`).join('')}</div>`:''}
    <div class="sec"><h2>À valider (${att.length})</h2>${att.map(row).join('')||'<p class="small">Aucune boutique en attente.</p>'}</div>
@@ -1088,6 +1093,16 @@ function vAdmin(){if(!lsGet(NA))return page(bandN('Administration','Réservé à
     <div class="bars" style="grid-template-columns:minmax(0,1fr) auto auto">${['EUR',...devs].map(d=>`<span>${esc(devName(d))}</span><span class="small" style="margin:0">${T.manuels&&T.manuels[d]?'corrigé':''}</span><b>${fmt(Math.round(conv(1000,'XOF',d)*100)/100,d)}</b>`).join('')}</div>
     <form id="fta" class="two" style="margin-top:12px;align-items:end"><div class="fl"><label for="ta-d">Corriger un taux</label><select id="ta-d">${devs.map(d=>`<option value="${d}">${esc(devName(d))}</option>`).join('')}</select></div><div class="fl"><label for="ta-v">Unités pour 1 € (vide : automatique)</label><input id="ta-v" type="number" min="0" step="any" inputmode="decimal"></div><div class="fl"><button class="btn" type="submit">Appliquer</button></div></form></div>
    <p class="small" style="margin-top:22px"><button type="button" class="lnk" data-n="admout">Quitter l’administration sur cet appareil</button>${ADMIN_APP?'':' · <button type="button" class="lnk" data-n="quitadmin">Retour</button>'}</p>`)}
+function sheetDemande(r){const c=st.net.compte||{},num=+r.demande.id,msg=`Bonjour NEXORA, je souhaite ${r.nom} pour « ${c.nom||''} » : ${fmt(r.prix,r.devise)}. Demande n° ${num}.`;
+  openSheet(shh('Demande enregistrée',esc(r.nom)+' · n° '+num)+`<p>Le paiement dans l’application n’est pas encore ouvert. Réglez <b>${esc(fmt(r.prix,r.devise))}</b> à NEXORA par Mobile Money : l’option est activée dès réception.</p>
+   ${r.whatsapp?`<div class="btns">${waBtn(r.whatsapp,msg,'Écrire à NEXORA sur WhatsApp')}</div>`:'<p class="small">NEXORA vous contacte sur votre numéro pour le paiement.</p>'}`)}
+function sheetOptOk(id){const x=(st.nd['adm-do']||[]).find(d=>d.id===id);if(!x)return;const quoi=x.objet==='pro'?'Salon Pro':'« À la une »';
+  openSheet(shh('Activer '+quoi,esc(x.nom)+' · demande n° '+(+x.id))+`<form id="fok"><div class="two"><div class="fl"><label for="ok-m">Montant reçu (${esc(devName(x.devise))})</label><input id="ok-m" type="number" min="0" step="any" inputmode="decimal" required value="${+x.montant}"></div>
+   <div class="fl"><label for="ok-y">Moyen</label><select id="ok-y">${[...(PAYS[x.pays]||PAYS.XX).paiements,'autre'].map(m=>`<option value="${m}">${esc(payLabel(m))}</option>`).join('')}</select></div></div>
+   <div class="fl"><label for="ok-r">Référence</label><input id="ok-r" placeholder="N° de transaction"></div><div class="fl"><button class="btn p wide" type="submit">Activer ${quoi} (${pl(x.mois,'mois','')})</button></div></form>`);
+  g('fok').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
+    try{const r=await api('/api/admin/demandes-options/'+id,{method:'POST',admin:true,body:{action:'activer',montant:+g('ok-m').value||0,moyen:g('ok-y').value,reference:g('ok-r').value}});
+      closeSheet();refresh('adm-do','adm-ch','adm-b','adm-rev');toast(quoi+' activé jusqu’au '+dshort(r.fin))}catch(x){toast(x.message);b.disabled=false}})}
 async function sheetPaiement(id){const b=(st.nd['adm-b']||[]).find(x=>x.id===id);if(!b)return;let o;try{o=await api('/api/offres?pays='+b.pays,{auth:false})}catch(e){toast(e.message);return}
   openSheet(shh('À la une payée hors appli',esc(b.nom)+' · '+esc(paysNom(b.pays)))+`<form id="fpa"><div class="two"><div class="fl"><label for="pa-mo">Durée (mois)</label><input id="pa-mo" type="number" min="1" max="24" value="1" required></div><div class="fl"><label for="pa-m">Montant reçu (${esc(devName(o.devise))})</label><input id="pa-m" type="number" min="0" step="any" inputmode="decimal" required value="${o.une.prix}"></div></div>
    <div class="two"><div class="fl"><label for="pa-y">Moyen</label><select id="pa-y">${[...(PAYS[b.pays]||PAYS.XX).paiements,'autre'].map(m=>`<option value="${m}">${esc(payLabel(m))}</option>`).join('')}</select></div><div class="fl"><label for="pa-r">Référence</label><input id="pa-r" placeholder="N° de transaction"></div></div>
@@ -1132,6 +1147,10 @@ g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-n]')
   else if(n==='acompte'){t.disabled=true;await payer('/api/mes-demandes/'+id+'/acompte');t.disabled=false}
   else if(n==='option'){t.disabled=true;await payer('/api/options',{objet:v,code:t.dataset.id||''});t.disabled=false}
   else if(n==='statj'){st.statJ=+v;render()}
+  else if(n==='demopt'){t.disabled=true;try{sheetDemande(await api('/api/options/demande',{method:'POST',body:{objet:v,code:t.dataset.id||''}}))}catch(x){toast(x.message)}t.disabled=false}
+  else if(n==='optok')sheetOptOk(id);
+  else if(n==='optno'){if(!arm(t))return;try{await api('/api/admin/demandes-options/'+id,{method:'POST',admin:true,body:{action:'refuser'}});refresh('adm-do');toast('Demande refusée')}catch(x){toast(x.message)}}
+  else if(n==='admref'){Object.keys(st.nd).forEach(x=>{if(x.startsWith('adm-'))delete st.nd[x]});render();toast('Données actualisées')}
   else if(n==='inviter')inviter();
   else if(n==='notif'){t.disabled=true;await askNotif();render()}
   else if(n==='gal-del'){if(!arm(t))return;try{await api('/api/mon-salon/photos/'+id,{method:'DELETE'});refresh('vitrine','sts');toast('Photo retirée')}catch(x){toast(x.message)}}
@@ -1162,6 +1181,7 @@ async function cloudGet(){try{const r=await api('/api/mon-carnet');if(!r){toast(
   const o=r.carnet,n=x=>Object.keys(x||{}).length;openSheet(shh('Récupérer mon carnet',`Sauvegarde du ${esc(new Date(r.maj_le).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}`)+`<p>Elle contient <b>${n(o.clients)} fiches</b> et <b>${n(o.rdv)} rendez-vous</b>, et remplacera le carnet de ce téléphone (${n(st.clients)} fiches, ${n(st.rdv)} rendez-vous).</p><div class="acts"><button class="btn" type="button" data-close>Annuler</button><button class="btn p" type="button" data-a="ok">Remplacer</button></div>`,
    e=>{if(!e.target.closest('[data-a=ok]'))return;unpack(o);saveLocal();closeSheet();render();toast('Carnet récupéré')})}catch(x){toast(x.message)}}
 st.lastCloud=+(lsGet('carnet-cloud')||0)||0;
+let quitteLe=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){quitteLe=Date.now();return}if(API&&Date.now()-quitteLe>20000){st.nd={};render()}});
 function notifBoot(){const L=LN();if(!L)return;try{L.addListener('localNotificationActionPerformed',a=>{const x=(a&&a.notification&&a.notification.extra)||{};if(!x.tab)return;st.tab=x.tab;st.nd={};render();if(x.rappels)sheetRappels(x.rappels)})}catch(e){}}
 notifBoot();
 function netBoot(){if(!API)return;loadTaux();api('/api/parametres',{auth:false}).then(p=>{st.pinfo=p;render()}).catch(()=>{});suiviPaiement();
