@@ -8,6 +8,7 @@ Tout ce qu'il faut pour aller chercher les premiers vendeurs, salons et clientes
 | `affiche-vendeurs.pdf` / `.png` | Affiche A4 pour les vendeurs de mèches et de produits |
 | `visuel-whatsapp.png` | Visuel carré 1080 × 1080 pour statut WhatsApp, Facebook, Instagram |
 | `qr-telecharger.png` | QR code du lien de téléchargement https://nexora-carnet-salon.onrender.com/telecharger (Android, iPhone, ordinateur) |
+| `video/NEXORA-Coiffure-pub.mp4` | Vidéo publicitaire verticale de 40 s (1080 × 1920, MP4) pour statut WhatsApp, TikTok, Reels, Facebook : agenda, rappels WhatsApp, acompte, mèches, chiffres des vendeurs, puis lien et QR code. Muette (bande son silencieuse) : ajoutez une musique avec CapCut ou InShot si vous voulez |
 | `messages-whatsapp.md` | Messages prêts à copier : premier contact, relance, après l'inscription |
 | `argumentaire.md` | Chiffres, pitch en 30 secondes, réponses aux objections |
 | `source/` | Fichiers de fabrication (HTML, captures, QR code) |
@@ -58,3 +59,7 @@ rien publier.
   (humidité, produits).
 - Pour une autre ville ou d'autres textes : modifiez les fichiers de `source/` et
   demandez-moi de régénérer les PDF.
+
+## Refaire la vidéo
+
+Dans `source/video/` : `captures.cjs` lance un serveur local sur une base jetable, crée des données de démonstration (`donnees.py`) et photographie les écrans ; `montage.html` compose chaque image ; `rendre.cjs` fabrique le MP4 (Playwright et ffmpeg nécessaires). Demandez-moi de la refaire après un changement de l'application.

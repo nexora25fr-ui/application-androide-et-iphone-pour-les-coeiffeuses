@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Montage vidéo NEXORA Coiffure</title>
+<!-- Montage image par image de la vidéo publicitaire (1080 × 1920). window.rendre(t) affiche l'instant t (secondes).
+     Les captures viennent de captures.cjs ; leur dossier est donné par ?captures=<adresse file://>. -->
+<link rel="stylesheet" href="../../../www/fonts/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#3a0f2e}
+body{font-family:Figtree,sans-serif;color:#fff;position:relative}
+#fond{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 0%,#7a2a5e 0%,#5a1846 45%,#2e0b24 100%)}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+#legende{position:absolute;left:60px;right:60px;top:96px;text-align:center}
+#legende h1{font-size:88px;line-height:1.02;letter-spacing:-.01em}
+#legende p{font-size:38px;line-height:1.3;color:#f4dbe8;margin-top:18px;font-weight:500}
+#tel{position:absolute;left:220px;top:520px;width:640px;height:1348px;border:16px solid #140810;border-radius:72px;background:#140810;box-shadow:0 40px 90px rgba(0,0,0,.45)}
+#ecran{position:absolute;inset:0;border-radius:56px;overflow:hidden;background:#fff}
+.couche{position:absolute;inset:0;opacity:0}
+.couche img.page{position:absolute;left:0;top:0;width:100%}
+.couche img.onglets{position:absolute;left:0;bottom:0;width:100%}
+#doigt{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.55);border:5px solid rgba(255,255,255,.95);box-shadow:0 6px 24px rgba(0,0,0,.35);opacity:0;pointer-events:none}
+#onde{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:6px solid #fff;opacity:0}
+#intro,#fin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;padding:0 80px}
+#intro img{width:260px;height:260px;border-radius:60px;box-shadow:0 30px 70px rgba(0,0,0,.4)}
+#intro h1{font-size:132px;line-height:1;margin-top:54px}
+#intro p{font-size:44px;color:#f4dbe8;margin-top:26px;line-height:1.3}
+#fin h1{font-size:120px;line-height:1}
+#fin .sous{font-size:40px;color:#f4dbe8;margin-top:24px;line-height:1.3;max-width:900px}
+.puces{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:44px}
+.puces span{background:#e2ae45;color:#3a1d00;font-weight:800;font-size:36px;border-radius:999px;padding:14px 30px}
+.qr{margin-top:60px;background:#fff;border-radius:36px;padding:26px 34px 26px 26px;display:flex;align-items:center;gap:30px;color:#22151e;text-align:left}
+.qr img{width:250px;height:250px}
+.qr b{display:block;font-size:46px;line-height:1.1}
+.qr span{display:block;font-size:30px;color:#5a1846;font-weight:700;margin-top:14px;line-height:1.25}
+.note{position:absolute;bottom:40px;left:0;right:0;text-align:center;font-size:24px;color:rgba(244,219,232,.7)}
+</style></head><body>
+<div id="fond"></div>
+<div id="intro"><img src="../../../www/icons/icon-512.png" alt=""><h1 class="serif">NEXORA Coiffure</h1><p>L’application des salons de coiffure, des vendeurs de mèches et des clientes</p></div>
+<div id="legende"><h1 class="serif"></h1><p></p></div>
+<div id="tel"><div id="ecran"></div><div id="doigt"></div><div id="onde"></div></div>
+<div id="fin"><h1 class="serif">NEXORA Coiffure</h1><p class="sous">L’application gratuite des salons de coiffure, des vendeurs de mèches et des clientes</p>
+  <div class="puces"><span>Inscription gratuite</span><span>1 mois Salon Pro offert</span><span>Android · iPhone</span></div>
+  <div class="qr"><img src="../../qr-telecharger.png" alt=""><div><b>Téléchargez-la ici</b><span>nexora-carnet-salon.onrender.com<br>/telecharger</span></div></div>
+  <p class="note">Images de démonstration · données fictives</p></div>
+<script>
+const CAP = new URLSearchParams(location.search).get('captures') || './captures';
+const ECRAN_L = 608, ECRAN_H = 1316, K = ECRAN_L / 390;   // pixels vidéo par pixel d'appli
+// Couches de l'écran du téléphone : capture, barre d'onglets éventuelle (captures hautes sans onglets)
+const COUCHES = {
+  agenda: ['a-agenda', 'a-onglets'], rappels: ['b-rappels'], salon: ['c-salon'], salonBas: ['c-salon-bas'],
+  rdv: ['d-rdv'], meches: ['e-meches'], commande: ['f-commande'], vendeur: ['g-vendeur', 'g-onglets'],
+};
+const ecran = document.getElementById('ecran'), C = {};
+for (const [k, [page, onglets]] of Object.entries(COUCHES)) {
+  const d = document.createElement('div'); d.className = 'couche';
+  d.innerHTML = `<img class="page" src="${CAP}/${page}.png">` + (onglets ? `<img class="onglets" src="${CAP}/${onglets}.png">` : '');
+  ecran.appendChild(d); C[k] = d;
+}
+// Scènes : [début, fin, titre, sous-titre]
+const SCENES = [
+  [3.2, 8.6, 'Votre agenda et votre caisse', 'Rendez-vous, fiches clientes, recettes en F CFA'],
+  [8.6, 13.6, 'Les rappels WhatsApp en un geste', 'La veille, chaque cliente est prévenue'],
+  [13.6, 19.0, 'Réservation avec acompte', 'Payé par Mobile Money : fini les rendez-vous manqués'],
+  [19.0, 23.4, 'Rendez-vous confirmé', 'Acompte payé, rappel la veille et 2 h avant'],
+  [23.4, 29.4, 'Mèches et produits au meilleur prix', 'Commandés et payés dans l’application'],
+  [29.4, 34.6, 'Vendeurs : suivez vos ventes', 'Visites, commandes, chiffre d’affaires'],
+];
+// Qui est à l'écran, et quand : [couche, début, fin]
+const PLAN = [['agenda', 3.2, 8.6], ['rappels', 8.6, 13.6], ['salon', 13.6, 16.4], ['salonBas', 16.4, 19.0], ['rdv', 19.0, 23.4],
+  ['meches', 23.4, 26.2], ['commande', 26.2, 29.4], ['vendeur', 29.4, 35.4]];
+let TAPS = [], DEFILE = {};
+const lis = (n) => fetch(`${CAP}/${n}.json`).then((r) => r.json()).catch(() => null);
+window.pret = Promise.all([lis('b-rappels'), lis('e-meches'), lis('g-vendeur'), document.fonts.ready,
+  ...[...document.images].map((i) => i.decode().catch(() => {}))]).then(([wa, cmd, ve]) => {
+  TAPS = [[11.0, wa || { x: 84, y: 531 }], [25.5, cmd || { x: 300, y: 478 }]];
+  const hA = C.agenda.querySelector('img.page'), hV = C.vendeur.querySelector('img.page');
+  const libre = (img) => img.naturalHeight / img.naturalWidth * ECRAN_L - (ECRAN_H - 95);
+  const chiffres = ((ve && ve.chiffres) || 288) * K - 30;
+  DEFILE = { agenda: [[4.6, 0], [7.9, Math.min(340, libre(hA))]],
+    vendeur: [[30.3, 0], [31.6, chiffres], [32.7, chiffres], [34.1, Math.min(chiffres + 560, libre(hV))]] };
+});
+const lisse = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const entre = (t, a, b) => lisse((t - a) / (b - a));
+function valeur(cles, t) {  // interpolation douce entre des clés [instant, valeur]
+  if (!cles) return 0;
+  if (t <= cles[0][0]) return cles[0][1];
+  for (let i = 1; i < cles.length; i++) if (t <= cles[i][0]) { const [t0, v0] = cles[i - 1], [t1, v1] = cles[i]; return v0 + (v1 - v0) * entre(t, t0, t1); }
+  return cles[cles.length - 1][1];
+}
+const $ = (s) => document.querySelector(s);
+window.rendre = (t) => {
+  $('#intro').style.opacity = entre(t, 0.1, 0.8) * (1 - entre(t, 2.7, 3.2));
+  $('#intro').style.transform = `scale(${0.94 + 0.06 * entre(t, 0, 1.2)})`;
+  const telIn = entre(t, 2.9, 3.7), telOut = entre(t, 34.8, 35.4);
+  $('#tel').style.opacity = telIn * (1 - telOut);
+  $('#tel').style.transform = `translateY(${(1 - telIn) * 260 + telOut * 120}px)`;
+  for (const [k, d] of Object.entries(C)) d.style.opacity = 0;
+  for (const [k, a, b] of PLAN) {
+    const o = Math.min(entre(t, a - 0.2, a + 0.2), 1 - entre(t, b - 0.2, b + 0.2));
+    if (o > 0) { C[k].style.opacity = (k === 'agenda' && t < 4) ? 1 : o; C[k].querySelector('img.page').style.transform = `translateY(${-valeur(DEFILE[k], t)}px)`; }
+  }
+  const sc = SCENES.find(([a, b]) => t >= a && t < b);
+  const leg = $('#legende');
+  if (sc) {
+    const [a, b, titre, sous] = sc;
+    if (leg.dataset.t !== titre) { leg.dataset.t = titre; leg.querySelector('h1').textContent = titre; leg.querySelector('p').textContent = sous; }
+    const o = entre(t, a + 0.05, a + 0.5) * (1 - entre(t, b - 0.35, b - 0.05));
+    leg.style.opacity = o; leg.style.transform = `translateY(${(1 - entre(t, a + 0.05, a + 0.5)) * 40}px)`;
+  } else leg.style.opacity = 0;
+  const doigt = $('#doigt'), onde = $('#onde'); doigt.style.opacity = 0; onde.style.opacity = 0;
+  for (const [tt, p] of TAPS) {
+    const x = 16 + p.x * K, y = 16 + p.y * K;   // 16 : épaisseur du cadre du téléphone
+    if (t > tt - 0.6 && t < tt + 0.7) {
+      const arrive = entre(t, tt - 0.6, tt - 0.1), part = entre(t, tt + 0.35, tt + 0.7);
+      doigt.style.left = x + 'px'; doigt.style.top = y + 'px';
+      doigt.style.opacity = arrive * (1 - part);
+      doigt.style.transform = `scale(${1.25 - 0.25 * arrive - (t > tt ? 0.12 * (1 - part) : 0)})`;
+      if (t >= tt) { const r = entre(t, tt, tt + 0.6); onde.style.left = x + 'px'; onde.style.top = y + 'px'; onde.style.opacity = 1 - r; onde.style.transform = `scale(${1 + r * 1.6})`; }
+    }
+  }
+  const fin = entre(t, 35.1, 35.9);
+  $('#fin').style.opacity = fin; $('#fin').style.transform = `translateY(${(1 - fin) * 50}px)`;
+};
+</script>
+</body></html>
