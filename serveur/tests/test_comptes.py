@@ -53,3 +53,9 @@ def test_pays_et_application_servie(client):
     page = client.get("/")
     assert page.status_code == 200 and "NEXORA Coiffure" in page.text
     assert client.get("/api/pays", headers={"Origin": "https://exemple.org"}).headers["access-control-allow-origin"] == "*"
+
+
+def test_lien_court_android(client):
+    r = client.get("/android", follow_redirects=False)
+    assert r.status_code == 302
+    assert r.headers["location"].endswith("/releases/latest/download/nexora-coiffure.apk")

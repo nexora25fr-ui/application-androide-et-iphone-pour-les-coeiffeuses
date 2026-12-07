@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
@@ -52,6 +53,16 @@ def pret(s: Session = Depends(db.session)):
     except Exception:
         raise HTTPException(503, "Base de données injoignable.")
     return {"statut": "ok"}
+
+
+# Lien court à partager : télécharge toujours la dernière version de l'application Android
+# (chaque version publie aussi l'APK sous ce nom fixe, voir .github/workflows/android.yml).
+APK_ANDROID = "https://github.com/nexora25fr-ui/application-androide-et-iphone-pour-les-coeiffeuses/releases/latest/download/nexora-coiffure.apk"
+
+
+@app.get("/android", include_in_schema=False)
+def android():
+    return RedirectResponse(APK_ANDROID, status_code=302)
 
 
 @app.get("/api/pays")

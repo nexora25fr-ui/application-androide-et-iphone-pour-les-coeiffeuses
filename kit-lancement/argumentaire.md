@@ -66,9 +66,10 @@ maintenant, ça prend 2 minutes. (Faites-le avec elle, sur son téléphone.)
 Le paiement passe par CinetPay, un opérateur agréé (Mobile Money et carte). Les mots de
 passe sont chiffrés. On peut supprimer son compte à tout moment depuis l'application.
 
-**« Il faut un iPhone ? »**
-Non : Android, iPhone ou ordinateur. Il suffit d'ouvrir le lien et de l'ajouter à
-l'écran d'accueil.
+**« Ça marche sur iPhone ? »**
+Pas encore en application : la version iPhone arrive bientôt. Sur Android, elle s'installe en
+un clic (https://nexora-carnet-salon.onrender.com/android) ; sur iPhone et ordinateur, on peut déjà
+l'utiliser dans le navigateur.
 
 ## Ce qu'il ne faut pas dire
 

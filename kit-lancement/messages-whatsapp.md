@@ -2,7 +2,8 @@
 
 Copiez, remplacez ce qui est entre crochets, envoyez. Joignez le visuel `visuel-whatsapp.png`
 ou l'affiche qui correspond à la personne. Le lien est toujours le même (il reconnaît
-Android, iPhone ou ordinateur et donne toujours la dernière version) :
+Android ou ordinateur et donne toujours la dernière version ; lien Android direct :
+https://nexora-carnet-salon.onrender.com/android) :
 **https://nexora-carnet-salon.onrender.com/telecharger**
 
 Conseil : envoyez un message **personnel** (avec le prénom) plutôt qu'un message groupé.
