@@ -8,6 +8,7 @@ Tout ce qu'il faut pour aller chercher les premiers vendeurs, salons et clientes
 | `affiche-vendeurs.pdf` / `.png` | Affiche A4 pour les vendeurs de mèches et de produits |
 | `visuel-whatsapp.png` | Visuel carré 1080 × 1080 pour statut WhatsApp, Facebook, Instagram |
 | `qr-telecharger.png` | QR code du lien de téléchargement https://nexora-carnet-salon.onrender.com/telecharger (Android et ordinateur ; iPhone bientôt) |
+| `depliant/NEXORA-Coiffure-depliant-A4-imprimeur.pdf` | Dépliant A4 3 volets recto-verso (pli roulé) à remettre à l'imprimeur, avec fond perdu ; fiche technique dans `depliant/LISEZ-MOI-imprimeur.md`, aperçus PNG à côté. Source : `source/depliant/` (`node source/depliant/rendre.cjs` pour le refaire) |
 | `video/NEXORA-Coiffure-pub.mp4` | Vidéo publicitaire verticale de 40 s (1080 × 1920, MP4) pour statut WhatsApp, TikTok, Reels, Facebook : agenda, rappels WhatsApp, acompte, mèches, chiffres des vendeurs, puis lien et QR code. Muette (bande son silencieuse) : ajoutez une musique avec CapCut ou InShot si vous voulez |
 | `messages-whatsapp.md` | Messages prêts à copier : premier contact, relance, après l'inscription |
 | `argumentaire.md` | Chiffres, pitch en 30 secondes, réponses aux objections |

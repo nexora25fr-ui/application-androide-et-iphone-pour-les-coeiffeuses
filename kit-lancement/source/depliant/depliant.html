@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Dépliant NEXORA Coiffure</title>
+<!-- Dépliant A4 3 volets, pli roulé, recto-verso. Format fini 297 × 210 mm ; fichier avec fond perdu de 3 mm (303 × 216 mm).
+     Page 1 (extérieur) : rabat 97 mm | dos 100 mm | couverture 100 mm. Page 2 (intérieur) : 100 | 100 | 97 mm. -->
+<link rel="stylesheet" href="../../../www/fonts/fonts.css">
+<style>
+@page{size:303mm 216mm;margin:0}
+:root{--plum:#5a1846;--deep:#3a0f2e;--nuit:#24091c;--or:#e2ae45;--rose:#f4dbe8;--rose2:#fbf2f6;--cu:#d0632f;--ink:#22151e;--mute:#6c5d67;--vert:#5f9e6e;--lav:#8f6bd3}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#fff}
+body{font-family:Figtree,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:8.6pt;line-height:1.38}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.page{width:303mm;height:216mm;position:relative;overflow:hidden;page-break-after:always}
+.page:last-child{page-break-after:auto}
+/* fond de chaque volet (déborde dans le fond perdu sur les bords du papier) */
+.fond{position:absolute;top:0;bottom:0}
+/* contenu de chaque volet, dans le format fini, avec 7 mm de marge de sécurité */
+.volet{position:absolute;top:3mm;height:210mm;padding:9mm 7.5mm 8mm;display:flex;flex-direction:column}
+.marque{display:flex;align-items:center;gap:2.6mm;font-weight:800;letter-spacing:.14em;font-size:8pt;text-transform:uppercase}
+.marque img{width:9mm;height:9mm;border-radius:2.4mm}
+h2{font-size:22pt;line-height:1.02;letter-spacing:-.005em}
+h3{font-size:10pt;font-weight:800;margin:0 0 1.4mm}
+.chapo{font-size:9pt;color:var(--mute);margin-top:2.4mm}
+.puces{list-style:none;margin-top:4.2mm;display:grid;gap:2.6mm}
+.puces li{display:grid;grid-template-columns:6.4mm 1fr;gap:2.4mm;align-items:start}
+.puces i{width:6.4mm;height:6.4mm;border-radius:1.8mm;display:grid;place-items:center;font-style:normal;color:#fff;font-weight:800;font-size:8pt}
+.puces b{display:block;font-size:9pt}
+.puces span{color:var(--mute)}
+.tel{border:1.6mm solid #1d1118;border-radius:6.5mm;overflow:hidden;background:#1d1118;box-shadow:0 3mm 7mm rgba(36,9,28,.28)}
+.tel img{display:block;width:100%;aspect-ratio:390/844;object-fit:cover;object-position:top}
+.offre{border-radius:4mm;padding:3.6mm 4mm;background:var(--deep);color:#fff}
+.offre .prix{font-family:'Instrument Serif',Georgia,serif;font-size:20pt;line-height:1;color:var(--or)}
+.offre small{display:block;color:var(--rose);font-size:7.6pt;margin-top:1.2mm;line-height:1.35}
+.pastille{display:inline-block;background:var(--or);color:#3a1d00;font-weight:800;font-size:8pt;border-radius:99mm;padding:1.3mm 3.2mm}
+.etiquette{display:inline-block;font-weight:800;font-size:7.4pt;letter-spacing:.12em;text-transform:uppercase;color:var(--plum);background:var(--rose);border-radius:99mm;padding:1mm 3mm}
+</style></head><body>
+
+<!-- ======================= PAGE 1 : EXTÉRIEUR (rabat | dos | couverture) ======================= -->
+<section class="page">
+  <div class="fond" style="left:0;width:100mm;background:var(--rose2)"></div>
+  <div class="fond" style="left:100mm;width:100mm;background:#fff"></div>
+  <div class="fond" style="left:200mm;width:103mm;background:radial-gradient(120% 80% at 70% 10%,#7a2a5e 0%,var(--plum) 42%,var(--nuit) 100%)"></div>
+
+  <!-- RABAT (97 mm) : comment démarrer + tarifs -->
+  <div class="volet" style="left:3mm;width:97mm">
+    <span class="etiquette">Démarrer en 2 minutes</span>
+    <h2 class="serif" style="margin-top:3mm;color:var(--plum)">Comment ça marche&nbsp;?</h2>
+    <ol class="puces" style="margin-top:4mm">
+      <li><i style="background:var(--plum)">1</i><div><b>Téléchargez l’application</b><span>Scannez le QR code au dos ou ouvrez le lien sur votre téléphone.</span></div></li>
+      <li><i style="background:var(--cu)">2</i><div><b>Choisissez votre profil</b><span>Salon, vendeur de mèches et produits, ou cliente.</span></div></li>
+      <li><i style="background:var(--vert)">3</i><div><b>Inscrivez-vous gratuitement</b><span>Un numéro de téléphone et un mot de passe. Pas d’e-mail.</span></div></li>
+      <li><i style="background:var(--lav)">4</i><div><b>Recevez vos premières clientes</b><span>Vitrine, réservations, commandes : tout arrive dans l’application.</span></div></li>
+    </ol>
+    <div style="margin-top:6mm;background:#fff;border-radius:4mm;padding:3.6mm 4mm;border:0.4mm solid var(--rose)">
+      <h3 style="color:var(--plum);font-size:10pt">Partout où vous êtes</h3>
+      <p style="color:var(--mute);font-size:8pt">Bénin, Togo, Côte d’Ivoire, Sénégal, Burkina Faso, Mali, Niger, Cameroun, Gabon, Congo, Guinée… et plus de 40 pays, en Afrique et ailleurs. Prix dans votre monnaie, paiement Mobile Money ou carte.</p>
+    </div>
+    <div style="margin-top:auto">
+      <h3 style="color:var(--plum);font-size:11pt;margin-bottom:2mm">Les tarifs en un coup d’œil</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:7.8pt">
+        <tr style="background:var(--plum);color:#fff"><th style="text-align:left;padding:1.6mm 2mm;border-radius:2mm 0 0 0">Pour</th><th style="text-align:left;padding:1.6mm 2mm">Inscription</th><th style="text-align:left;padding:1.6mm 2mm;border-radius:0 2mm 0 0">Ensuite</th></tr>
+        <tr style="background:#fff"><td style="padding:1.8mm 2mm;font-weight:700">Salons</td><td style="padding:1.8mm 2mm">Gratuite<br><b style="color:var(--cu)">+ 1 mois Pro offert</b></td><td style="padding:1.8mm 2mm">Salon Pro dès 3 000 F/mois<br>8 % sur les acomptes (5 % en Pro)</td></tr>
+        <tr><td style="padding:1.8mm 2mm;font-weight:700">Vendeurs</td><td style="padding:1.8mm 2mm">Gratuite</td><td style="padding:1.8mm 2mm">8 % seulement sur ce que vous vendez</td></tr>
+        <tr style="background:#fff"><td style="padding:1.8mm 2mm;font-weight:700">Clientes</td><td style="padding:1.8mm 2mm">Gratuite</td><td style="padding:1.8mm 2mm">Toujours gratuit</td></tr>
+        <tr><td style="padding:1.8mm 2mm;font-weight:700">À la une</td><td colspan="2" style="padding:1.8mm 2mm">Boutique 10 000 F/mois · Salon 5 000 F/mois : en tête des recherches</td></tr>
+      </table>
+      <p style="font-size:7pt;color:var(--mute);margin-top:2mm">Prix en F CFA, convertis automatiquement dans la monnaie de chaque pays. Paiement par Mobile Money ou carte bancaire.</p>
+    </div>
+  </div>
+
+  <!-- DOS (100 mm) : téléchargement, contact -->
+  <div class="volet" style="left:100mm;width:100mm;align-items:center;text-align:center">
+    <div class="marque" style="color:var(--plum)"><img src="../../../www/icons/icon-192.png" alt="">NEXORA Coiffure</div>
+    <h2 class="serif" style="margin-top:9mm;color:var(--plum);font-size:25pt">Téléchargez-la gratuitement</h2>
+    <p class="chapo">Scannez le code avec l’appareil photo de votre téléphone.</p>
+    <div style="margin-top:6mm;background:#fff;border:0.6mm solid var(--rose);border-radius:5mm;padding:3.5mm;box-shadow:0 2mm 6mm rgba(90,24,70,.12)"><img src="../../qr-telecharger.png" alt="QR code" style="width:46mm;height:46mm;display:block"></div>
+    <p style="margin-top:4mm;font-weight:800;color:var(--plum);font-size:9.4pt">nexora-carnet-salon.onrender.com/telecharger</p>
+    <div style="margin-top:5mm;display:grid;gap:2mm;width:100%">
+      <div style="background:var(--rose2);border-radius:3mm;padding:2.6mm 3mm"><b style="color:var(--plum)">Android</b> · téléchargement direct<br><span style="font-weight:700">nexora-carnet-salon.onrender.com/android</span></div>
+      <div style="background:var(--rose2);border-radius:3mm;padding:2.6mm 3mm"><b style="color:var(--plum)">Tous les téléphones et ordinateurs</b><br>dans le navigateur, avec le même lien</div>
+    </div>
+    <div style="margin-top:auto;width:100%">
+      <p style="font-weight:800;font-size:10pt;color:var(--plum)">Une question&nbsp;? Écrivez-nous</p>
+      <p style="font-size:13pt;font-weight:800;margin-top:1mm">WhatsApp +229 01 96 39 44 14</p>
+      <div style="height:0.4mm;background:var(--rose);margin:4mm 6mm"></div>
+      <p style="font-size:7.4pt;color:var(--mute)"><b style="color:var(--ink)">NEXORA</b> · Tokan, Abomey-Calavi, Bénin<br>RCCM RB/ABC/25 A 129410 · IFU 0202214085796<br>Toutes nos solutions : nexora-store-djl2.onrender.com</p>
+    </div>
+  </div>
+
+  <!-- COUVERTURE (100 mm) -->
+  <div class="volet" style="left:200mm;width:100mm;color:#fff;padding-right:9mm">
+    <div class="marque" style="color:var(--or)"><img src="../../../www/icons/icon-192.png" alt="">NEXORA Coiffure</div>
+    <h2 class="serif" style="font-size:30pt;margin-top:8mm;line-height:.98">L’espace qui réunit <span style="color:var(--or)">toute la coiffure</span>.</h2>
+    <p style="margin-top:3.5mm;color:var(--rose);font-size:9.4pt;line-height:1.4">Salons de coiffure et de maquillage, vendeuses de mèches et de produits cosmétiques, clientes&nbsp;: une seule application pour se trouver, réserver, vendre et échanger.</p>
+    <div style="position:relative;margin-top:7mm;flex:1">
+      <div class="tel" style="position:absolute;left:14mm;top:0;width:42mm;transform:rotate(-4deg)"><img src="ecran-agenda.jpg" alt=""></div>
+      <div class="tel" style="position:absolute;left:46mm;top:14mm;width:34mm;transform:rotate(5deg)"><img src="ecran-meches.jpg" alt=""></div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:2mm;margin-top:3mm">
+      <span class="pastille">Inscription gratuite</span><span class="pastille">1 mois Salon Pro offert</span><span class="pastille" style="background:#fff;color:var(--plum)">Sur Android</span>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= PAGE 2 : INTÉRIEUR (salons | vendeurs | clientes) ======================= -->
+<section class="page">
+  <div class="fond" style="left:0;width:103mm;background:#fff"></div>
+  <div class="fond" style="left:103mm;width:100mm;background:var(--rose2)"></div>
+  <div class="fond" style="left:203mm;width:100mm;background:#fff"></div>
+  <div style="position:absolute;left:0;right:0;top:0;height:5mm;background:linear-gradient(90deg,var(--plum),var(--cu) 55%,var(--or))"></div>
+
+  <!-- SALONS (100 mm) -->
+  <div class="volet" style="left:3mm;width:100mm">
+    <span class="etiquette">Salons de coiffure &amp; de maquillage</span>
+    <h2 class="serif" style="margin-top:3mm;color:var(--plum)">Fini les clientes qui ne viennent pas.</h2>
+    <ul class="puces">
+      <li><i style="background:var(--plum)">✓</i><div><b>Réservation avec acompte</b><span>La cliente réserve et paie un acompte par Mobile Money. Si elle ne vient pas, l’acompte vous reste.</span></div></li>
+      <li><i style="background:var(--cu)">✓</i><div><b>Agenda, fiches clientes, caisse en F CFA</b><span>Rendez-vous, prestations, allergies, recettes du jour et du mois.</span></div></li>
+      <li><i style="background:var(--vert)">✓</i><div><b>Rappels WhatsApp la veille</b><span>Un message prêt pour chaque cliente, envoyé en un geste.</span></div></li>
+      <li><i style="background:var(--lav)">✓</i><div><b>Vitrine avec vos photos</b><span>Vos coiffures et vos prix, vus par les clientes de la ville.</span></div></li>
+      <li><i style="background:var(--or)">✓</i><div><b>Vos fournisseurs à portée de main</b><span>Mèches et produits des vendeurs de la ville, au meilleur prix.</span></div></li>
+    </ul>
+    <div style="display:grid;grid-template-columns:37mm 1fr;gap:4mm;margin-top:auto;align-items:end">
+      <div class="tel"><img src="ecran-rappels.jpg" alt=""></div>
+      <div class="offre"><div style="font-weight:800;font-size:9pt">Salon Pro</div><div class="prix" style="margin-top:1.4mm">3 000 F<span style="font-size:10pt"> / mois</span></div>
+        <small>8 000 F les 3 mois · 30 000 F l’an<br>Carnet sauvegardé en ligne, vitrine en premier, 12 photos, commission réduite à 5 %.</small>
+        <span class="pastille" style="margin-top:2.4mm;font-size:7.4pt">1er mois offert</span></div>
+    </div>
+  </div>
+
+  <!-- VENDEURS (100 mm) -->
+  <div class="volet" style="left:103mm;width:100mm">
+    <span class="etiquette">Mèches &amp; produits cosmétiques</span>
+    <h2 class="serif" style="margin-top:3mm;color:var(--plum)">Vendez à tous les salons de la ville.</h2>
+    <ul class="puces">
+      <li><i style="background:var(--plum)">✓</i><div><b>Votre boutique en ligne, gratuite</b><span>Photos, couleurs (1B, 27, 613…), longueurs, prix, stock, livraison.</span></div></li>
+      <li><i style="background:var(--cu)">✓</i><div><b>Paiement protégé</b><span>L’acheteur paie avant la livraison. Vous êtes payé dès qu’il confirme la réception.</span></div></li>
+      <li><i style="background:var(--vert)">✓</i><div><b>Vos chiffres chaque jour</b><span>Visites, commandes, chiffre d’affaires, meilleures ventes.</span></div></li>
+      <li><i style="background:var(--lav)">✓</i><div><b>Option « À la une »</b><span>Votre boutique en tête des recherches de votre ville.</span></div></li>
+      <li><i style="background:var(--or)">✓</i><div><b>Plus de clientes, sans crédit</b><span>Salons et clientes vous trouvent ; plus de dettes qui ne reviennent pas.</span></div></li>
+    </ul>
+    <div style="display:grid;grid-template-columns:37mm 1fr;gap:4mm;margin-top:auto;align-items:end">
+      <div class="tel"><img src="ecran-vendeur.jpg" alt=""></div>
+      <div class="offre" style="background:var(--plum)"><div style="font-weight:800;font-size:9pt">Inscription</div><div class="prix" style="margin-top:1.4mm">0 F</div>
+        <small>Vous ne payez que quand vous vendez&nbsp;: 8 % sur la vente, rien d’autre.<br>À la une&nbsp;: 10 000 F / mois.</small></div>
+    </div>
+  </div>
+
+  <!-- CLIENTES (97 mm) -->
+  <div class="volet" style="left:203mm;width:97mm">
+    <span class="etiquette">Clientes</span>
+    <h2 class="serif" style="margin-top:3mm;color:var(--plum)">Votre salon et vos mèches, en un clic.</h2>
+    <ul class="puces">
+      <li><i style="background:var(--plum)">✓</i><div><b>Trouvez un salon près de chez vous</b><span>Ses coiffures en photo, ses prestations et ses prix.</span></div></li>
+      <li><i style="background:var(--cu)">✓</i><div><b>Réservez sans appeler</b><span>Confirmation du salon, rappel la veille et 2 h avant.</span></div></li>
+      <li><i style="background:var(--vert)">✓</i><div><b>Mèches et produits au meilleur prix</b><span>Comparez les boutiques et commandez.</span></div></li>
+      <li><i style="background:var(--lav)">✓</i><div><b>Votre argent est protégé</b><span>Le vendeur n’est payé qu’après votre réception.</span></div></li>
+      <li><i style="background:var(--or)">✓</i><div><b>Inscription en une minute</b><span>Votre numéro de téléphone suffit, pas d’e-mail.</span></div></li>
+    </ul>
+    <div style="display:grid;grid-template-columns:37mm 1fr;gap:4mm;margin-top:auto;align-items:end">
+      <div class="tel"><img src="ecran-salon.jpg" alt=""></div>
+      <div class="offre" style="background:linear-gradient(160deg,var(--or),#c98a1e);color:#3a1d00"><div style="font-weight:800;font-size:9pt">Pour les clientes</div><div class="prix" style="margin-top:1.4mm;color:#3a1d00">100 % gratuit</div>
+        <small style="color:#4a2a05">Inscription, réservations et recherche de mèches&nbsp;: rien à payer pour utiliser l’application.</small></div>
+    </div>
+  </div>
+</section>
+</body></html>
