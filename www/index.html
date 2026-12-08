@@ -17,7 +17,7 @@
 <script>
 /* Hors ligne : service worker, seulement sur un site web (pas dans l'appli native ni en fichier local). */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=e5da37de38', { scope: './' }).catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=26533259df', { scope: './' }).catch(() => {}));
 }
 </script>
 </head>
@@ -245,6 +245,10 @@ p.small a{color:var(--pink)}
 .choix button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
 .choix b{display:block;font-size:18px}
 .chip input{margin:0;accent-color:var(--act)}
+.chips .chip{display:inline-flex}
+.chips.roles{display:grid;gap:8px}
+.chips.roles .chip{display:flex;width:100%;border-radius:14px;padding:12px 14px;font-size:16px;font-weight:600;gap:10px}
+.chips.roles .chip input{flex:none;width:20px;height:20px}
 @media(min-width:900px){.list .row{grid-template-columns:80px minmax(0,1fr)}.nowl{padding-left:90px}}
 @media(prefers-reduced-motion:no-preference){.rib .sg{transition:width .3s,left .3s}}
 </style>
@@ -780,9 +784,10 @@ const segBand=(cur,opts,attr)=>`<div class="seg3${opts.length>3?' n4':''}" role=
 /* ---- first launch: who is using the app ---- */
 function vBienvenue(){
   const c=(k,t,d,cat)=>`<button type="button" data-n="profil" data-v="${k}">${tress([{c:cat}],44)}<span><b>${t}</b><span class="sv">${d}</span></span></button>`;
-  return `<header class="band g"><div class="wrap"><h1 class="d" style="margin-top:28px">Bienvenue</h1><p class="sum">NEXORA Coiffure : le carnet des salons de coiffure, relié aux vendeurs de mèches et de produits, et aux clientes.</p></div></header>
+  return `<header class="band g"><div class="wrap"><h1 class="d" style="margin-top:28px">Bienvenue</h1><p class="sum">NEXORA Coiffure : le carnet des salons de coiffure et des maquilleuses, relié aux vendeurs de mèches et de produits, et aux clientes.</p></div></header>
   <section class="g"><div class="wrap list"><h2 style="font:400 28px/1.1 'Instrument Serif',Georgia,serif;margin:18px 0 0">Vous êtes…</h2><div class="choix">
-  ${c('salon','Un salon, une coiffeuse ou une maquilleuse','Agenda, fiches clientes, caisse, fournisseurs et demandes de rendez-vous.','coupe')}
+  ${c('salon','Un salon ou une coiffeuse','Agenda, fiches clientes, caisse, fournisseurs et demandes de rendez-vous.','coupe')}
+  ${c('maquilleuse','Une maquilleuse','Rendez-vous et acomptes (mariages, soirées), vitrine photo, déplacement à domicile.','maquillage')}
   ${c('vendeur','Un vendeur de mèches ou de produits','Votre boutique et votre catalogue visibles par les salons et les clientes.','meches')}
   ${c('cliente','Une cliente','Trouver un salon, demander un rendez-vous, savoir où acheter ses mèches.','tresses')}
   </div><p class="small" style="margin-top:16px">Déjà un compte ? <button type="button" class="lnk" data-n="login">Se connecter</button></p><p class="small">${legalLinks()}</p></div></section>`}
@@ -790,9 +795,9 @@ function vBienvenue(){
 /* ---- sign up / log in ---- */
 function sheetAuth(mode='signup',r='salon'){
   const paysOpt=sel=>PAYSDATA.pays.map(p=>`<option value="${p.code}"${p.code===sel?' selected':''}>${esc(p.nom)}${p.indicatif?' (+'+p.indicatif+')':''}</option>`).join('');
-  const RL={salon:'Salon / coiffeuse',vendeur:'Vendeur de mèches ou de produits',cliente:'Cliente'};
+  const RL={salon:'Salon de coiffure ou coiffeuse',maquilleuse:'Maquilleuse',vendeur:'Vendeur de mèches ou de produits',cliente:'Cliente'};
   openSheet(shh(mode==='signup'?'Créer un compte':'Se connecter')+`<div class="seg2" role="group">${[['signup','Créer un compte'],['login','Se connecter']].map(([k,l])=>`<button type="button" data-m="${k}" aria-pressed="${mode===k}">${l}</button>`).join('')}</div>
-  <form id="fau" autocomplete="on">${mode==='signup'?`<fieldset class="fl"><legend>Je suis</legend><div class="chips">${Object.entries(RL).map(([k,l])=>`<label class="chip"><input type="radio" name="au-r" value="${k}"${k===r?' checked':''}> ${l}</label>`).join('')}</div></fieldset>
+  <form id="fau" autocomplete="on">${mode==='signup'?`<fieldset class="fl"><legend>Je suis</legend><div class="chips roles">${Object.entries(RL).map(([k,l])=>`<label class="chip"><input type="radio" name="au-r" value="${k}"${k===r?' checked':''}> ${l}</label>`).join('')}</div></fieldset>
   <div class="fl"><label for="au-n">Nom (du salon, de la boutique ou le vôtre)</label><input id="au-n" required autocomplete="name"></div>`:''}
   <div class="two"><div class="fl"><label for="au-p">Pays</label><select id="au-p">${paysOpt(netPays())}</select></div><div class="fl"><label for="au-t">Téléphone</label><input id="au-t" type="tel" inputmode="tel" required autocomplete="tel" placeholder="07 00 00 00 00"></div></div>
   ${mode==='signup'?`<div class="two"><div class="fl"><label for="au-v">Ville</label><input id="au-v" required></div><div class="fl"><label for="au-q">Quartier</label><input id="au-q"></div></div>`:''}
@@ -800,13 +805,15 @@ function sheetAuth(mode='signup',r='salon'){
   <p class="warn" id="au-e" hidden></p>${mode==='signup'?`<p class="small">En créant un compte, vous acceptez les ${legalLinks()}.</p>`:''}<div class="fl"><button class="btn p wide" type="submit">${mode==='signup'?'Créer mon compte':'Me connecter'}</button></div></form>`,
   e=>{const b=e.target.closest('[data-m]');if(b)sheetAuth(b.dataset.m,(document.querySelector('[name=au-r]:checked')||{}).value||r)});
   g('fau').addEventListener('submit',async e=>{e.preventDefault();const btn=e.target.querySelector('[type=submit]'),err=g('au-e');btn.disabled=true;err.hidden=true;
-    const body=mode==='signup'?{role:document.querySelector('[name=au-r]:checked').value,nom:g('au-n').value,telephone:g('au-t').value,mot_de_passe:g('au-m').value,pays:g('au-p').value,ville:g('au-v').value,quartier:g('au-q').value}
+    const choix=mode==='signup'?document.querySelector('[name=au-r]:checked').value:'';
+    const body=mode==='signup'?{role:choix==='maquilleuse'?'salon':choix,nom:g('au-n').value,telephone:g('au-t').value,mot_de_passe:g('au-m').value,pays:g('au-p').value,ville:g('au-v').value,quartier:g('au-q').value}
       :{telephone:g('au-t').value,pays:g('au-p').value,mot_de_passe:g('au-m').value};
     try{const r=await api('/api/comptes/'+(mode==='signup'?'inscription':'connexion'),{method:'POST',body,auth:false});
       st.net={jeton:r.jeton,compte:r.compte};saveNet();lsSet(NP,r.compte.role);st.nd={};
       /* a salon's account also names the salon and sets its country, unless the salon already chose them */
       if(r.compte.role==='salon'&&st.mode==='local'&&(!st.set.paysOk||st.set.name==='Mon salon'))put('settings','main',{...strip(st.set),name:st.set.name==='Mon salon'?r.compte.nom:st.set.name,...(st.set.paysOk?{}:{pays:r.compte.pays,devise:PAYS[r.compte.pays].devise,paysOk:true})});
       closeSheet();st.tab=r.compte.role==='salon'?'reseau':r.compte.role==='vendeur'?'boutique':'salons';render();window.scrollTo(0,0);
+      if(choix==='maquilleuse')addMaq();
       toast(mode==='signup'?'Compte créé':'Connecté : '+r.compte.nom)}
     catch(x){err.textContent=x.message;err.hidden=false;btn.disabled=false}});
 }
@@ -1122,7 +1129,7 @@ function sheetVerse(type,id){const x=((st.nd['adm-v']||{}).a_verser||[]).find(v=
 /* ---- clicks, typing, forms of the network screens ---- */
 let typeT;
 g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-n]');if(!t)return;const n=t.dataset.n,id=+t.dataset.id,v=t.dataset.v;
-  if(n==='profil'){lsSet(NP,v);if(v==='salon'){st.tab='agenda';render()}else sheetAuth('signup',v)}
+  if(n==='profil'){if(v==='maquilleuse'){lsSet(NP,'salon');st.tab='tarifs';render();addMaq();return}lsSet(NP,v);if(v==='salon'){st.tab='agenda';render()}else sheetAuth('signup',v)}
   else if(n==='signup')sheetAuth('signup',t.dataset.role||'salon');
   else if(n==='login')sheetAuth('login');
   else if(n==='logout')logout();
