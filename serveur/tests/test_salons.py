@@ -51,3 +51,14 @@ def test_vitrine_masquee(client):
     s = client.put("/api/mon-salon", headers=salon, json={**VITRINE, "visible": False}).json()
     assert client.get("/api/salons").json() == []
     assert client.get(f"/api/salons/{s['id']}").status_code == 404
+
+
+def test_maquilleuse_a_domicile(client):
+    maq = inscrire(client, "salon", "0707123456", nom="Awa Make-up")
+    s = client.put("/api/mon-salon", headers=maq, json={**VITRINE, "nom": "Awa Make-up", "domicile": True,
+                   "prestations": [{"n": "Maquillage mariée", "p": 35000, "d": 90, "c": "maquillage"}]}).json()
+    assert s["domicile"] is True
+    public = client.get("/api/salons?q=mariée").json()
+    assert public[0]["nom"] == "Awa Make-up" and public[0]["domicile"] is True
+    assert client.get("/api/salons").json()[0]["prestations"][0]["c"] == "maquillage"
+    assert client.put("/api/mon-salon", headers=maq, json=VITRINE).json()["domicile"] is False, "décochée par défaut"

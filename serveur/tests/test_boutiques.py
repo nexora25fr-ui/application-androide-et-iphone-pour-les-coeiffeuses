@@ -102,3 +102,11 @@ def test_compte_bloque_retire_la_boutique(client):
     assert client.post(f"/api/admin/comptes/{compte_id}", headers=ADMIN, json={"statut": "bloque"}).status_code == 200
     assert client.get("/api/boutiques").json() == []
     assert client.get("/api/comptes/moi", headers=h).status_code == 401
+
+
+def test_produits_de_maquillage(client):
+    h, b, _ = creer_boutique(client)
+    r = client.post("/api/ma-boutique/articles", headers=h, json={"nom": "Rouge à lèvres mat", "categorie": "maquillage", "prix": 2500})
+    assert r.status_code == 201 and r.json()["categorie"] == "maquillage"
+    activer(client, b["id"])
+    assert [a["nom"] for a in client.get("/api/articles?categorie=maquillage").json()] == ["Rouge à lèvres mat"]

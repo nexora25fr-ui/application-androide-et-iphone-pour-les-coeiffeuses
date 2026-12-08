@@ -49,6 +49,7 @@ class Salon(Base):
     prestations: Mapped[str] = mapped_column(Text, default="[]")
     visible: Mapped[bool] = mapped_column(Boolean, default=True)
     acompte_pct: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    domicile: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # se déplace chez la cliente
     une_fin: Mapped[date | None] = mapped_column(Date, nullable=True)
     paiement_numero: Mapped[str | None] = mapped_column(String(25), nullable=True)
     paiement_moyen: Mapped[str | None] = mapped_column(String(20), nullable=True)
@@ -107,6 +108,7 @@ class SalonIn(BaseModel):
     prestations: list[PrestationIn] = Field(default_factory=list, max_length=80)
     visible: bool = True
     acompte_pct: int = Field(default=0, ge=0, le=100)
+    domicile: bool = False
     paiement_numero: str = Field(default="", max_length=25)
     paiement_moyen: str = Field(default="", max_length=20)
 
@@ -151,7 +153,7 @@ def salon_json(s: Salon, prive: bool = False, compte: Compte | None = None, phot
          "whatsapp": s.whatsapp if prive or not paiements.payable(devise(s.pays)) else "",
          "paiement_en_ligne": paiements.payable(devise(s.pays)),
          "pays": s.pays, "ville": s.ville, "quartier": s.quartier, "horaires": s.horaires,
-         "devise": devise(s.pays), "prestations": json.loads(s.prestations or "[]"), "acompte_pct": s.acompte_pct or 0,
+         "devise": devise(s.pays), "prestations": json.loads(s.prestations or "[]"), "acompte_pct": s.acompte_pct or 0, "domicile": bool(s.domicile),
          "une": bool(s.une_fin and s.une_fin >= date.today()), "pro": bool(compte and est_pro(compte)),
          "photos": photos or []}
     if prive:

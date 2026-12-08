@@ -23,7 +23,7 @@ from app.pays import CODES, PAYS, devise
 router = APIRouter(prefix="/api", tags=["boutiques"])
 _maintenant = lambda: datetime.now(timezone.utc)  # noqa: E731
 TYPES = ("meches", "produits")
-CATEGORIES = ("meches", "perruques", "soins", "coloration", "accessoires", "autres")
+CATEGORIES = ("meches", "perruques", "soins", "coloration", "maquillage", "accessoires", "autres")
 MAX_ARTICLES = 300
 MAX_PHOTO = 400_000  # caractères de l'image encodée (environ 300 Ko)
 

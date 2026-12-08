@@ -1,6 +1,6 @@
 # Régénère les pages légales de www/legal/ (à lancer depuis la racine du dépôt : python3 outils/pages_legales.py).
 import html
-MAJ="2 décembre 2026"
+MAJ="8 décembre 2026"
 CONTACT='<a href="https://nexora-store-djl2.onrender.com/#contact">page Contact de la boutique NEXORA</a>'
 # Identité de l'éditeur (NEXORA). Après une modification, relancer ce script depuis la racine du dépôt.
 EDITEUR="NEXORA, entreprise individuelle de Christophe G. Kanontin"
@@ -36,7 +36,7 @@ CONDITIONS=f"""{IDENTITE}
 <h2>1. L’application</h2>
 <p>« NEXORA Coiffure » est une application éditée par <b>NEXORA</b> (« l’éditeur »). Elle propose :</p>
 <ul><li>un <b>carnet de salon</b> (agenda, fiches clientes, caisse, tarifs), utilisable sans compte ;</li>
-<li>un <b>réseau</b> qui met en relation des salons de coiffure, des vendeurs de mèches et de produits capillaires, et des clientes : annuaire, catalogues, vitrines de salons, demandes de rendez-vous, commandes et paiements.</li></ul>
+<li>un <b>réseau</b> qui met en relation des salons de coiffure et des maquilleuses, des vendeurs de mèches et de produits capillaires et cosmétiques, et des clientes : annuaire, catalogues, vitrines de salons, demandes de rendez-vous, commandes et paiements.</li></ul>
 <p>Utiliser le réseau implique d’accepter les présentes conditions, les <a href="vente.html">conditions de vente et de paiement</a> et la <a href="confidentialite.html">politique de confidentialité</a>.</p>
 
 <h2>2. Comptes</h2>

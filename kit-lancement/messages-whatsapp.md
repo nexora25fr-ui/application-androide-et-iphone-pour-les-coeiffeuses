@@ -51,7 +51,7 @@ Un message en face à face, montré sur votre téléphone, marche encore mieux.
 > en F CFA, les rappels WhatsApp de la veille en un geste, les photos de vos coiffures
 > sur votre vitrine, et les vendeurs de mèches de la ville avec leurs prix.
 > **Inscription gratuite**, et **1 mois de Salon Pro offert**.
-> https://nexora-carnet-salon.onrender.com/telecharger → « Un salon ou une coiffeuse ».
+> https://nexora-carnet-salon.onrender.com/telecharger → « Un salon, une coiffeuse ou une maquilleuse ».
 
 ### Relance
 > Bonjour [prénom], avez-vous essayé NEXORA Coiffure ?
@@ -64,6 +64,23 @@ Un message en face à face, montré sur votre téléphone, marche encore mieux.
 > 2. Onglet **Réseau → Vitrine & Pro** : publiez votre vitrine (30 % d'acompte conseillé
 >    pour les prestations longues) et ajoutez des photos de vos plus belles coiffures.
 > 3. Partagez le lien de l'application à vos clientes dans votre statut.
+
+---
+
+## 2 bis. Maquilleuses
+
+### Premier contact
+> Bonjour [prénom] 👋
+> Vos clientes réservent leur maquillage (mariage, soirée, shooting) et ne viennent pas toujours ?
+> Avec **NEXORA Coiffure**, elles réservent et paient un **acompte** par Mobile Money : si elles annulent, l'acompte vous reste.
+> Votre vitrine montre vos plus beaux maquillages en photo, vos prix, et « à domicile » si vous vous déplacez.
+> **Inscription gratuite** et **1 mois de Salon Pro offert** (jusqu'à 12 photos).
+> 📲 Android : https://nexora-carnet-salon.onrender.com/android → « Un salon, une coiffeuse ou une maquilleuse ».
+
+### Après l'inscription
+> Bienvenue ! 🎉
+> 1. Onglet **Tarifs** : touchez « + Prestations maquillage », puis adaptez vos prix.
+> 2. Onglet **Réseau → Vitrine & Pro** : publiez votre vitrine, cochez « Je me déplace à domicile » si c'est le cas, et ajoutez vos photos.
 
 ---
 
