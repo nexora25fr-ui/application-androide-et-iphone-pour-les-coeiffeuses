@@ -1,7 +1,7 @@
 {
   "name": "NEXORA Coiffure",
   "short_name": "NEXORA Coiffure",
-  "description": "Salons de coiffure, vendeurs de mèches et clientes : rendez-vous, carnet, caisse, mèches et produits.",
+  "description": "Salons de coiffure, maquilleuses, vendeurs de mèches et clientes : rendez-vous, carnet, caisse, mèches et produits.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

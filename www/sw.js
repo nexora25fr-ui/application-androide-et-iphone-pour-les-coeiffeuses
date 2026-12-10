@@ -2,7 +2,7 @@
 // La version (paramètre ?v= posé par scripts/construire.mjs) change à chaque construction,
 // ce qui remplace l'ancien cache.
 const VERSION = 'carnet-' + (new URL(self.location).searchParams.get('v') || 'dev');
-const COQUILLE = ['./', './index.html', './manifest.webmanifest', './fonts/fonts.css',
+const COQUILLE = ['./app/', './app/index.html', './app/manifest.webmanifest', './manifest.webmanifest', './fonts/fonts.css',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon.png'];
 
 self.addEventListener('install', (e) => {
@@ -23,11 +23,14 @@ self.addEventListener('fetch', (e) => {
   // (pages légales, page de téléchargement) ne doit jamais la remplacer.
   if (req.mode === 'navigate') {
     const racine = new URL('./', self.location).pathname, chemin = new URL(req.url).pathname;
-    const appli = chemin === racine || chemin === racine + 'index.html';
+    // pages gardées pour le hors-ligne : l'application (app/) et NEXORA Admin (admin/), chacune à sa place
+    const COQ = { [racine]: './index.html', [racine + 'index.html']: './index.html', [racine + 'app/']: './app/index.html',
+      [racine + 'app/index.html']: './app/index.html', [racine + 'admin/']: './admin/index.html', [racine + 'admin/index.html']: './admin/index.html' };
+    const cle = COQ[chemin];
     e.respondWith(fetch(req).then((res) => {
-      if (appli && res.ok) { const copie = res.clone(); caches.open(VERSION).then((c) => c.put('./index.html', copie)); }
+      if (cle && res.ok) { const copie = res.clone(); caches.open(VERSION).then((c) => c.put(cle, copie)); }
       return res;
-    }).catch(() => caches.match(appli ? './index.html' : req).then((m) => m || caches.match('./index.html'))));
+    }).catch(() => caches.match(cle || req).then((m) => m || caches.match('./app/index.html'))));
     return;
   }
   // Polices, icônes, manifeste : cache d'abord. Tout le reste (données du serveur /api/…,

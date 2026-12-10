@@ -12,5 +12,5 @@
 
 ## Applications publiées
 
-- Clientes, salons, vendeurs : https://nexora-carnet-salon.onrender.com (lien à partager : `/telecharger`).
+- Clientes, salons, vendeurs : https://nexora-carnet-salon.onrender.com, qui renvoie vers `/app/` (lien à partager : `/telecharger` ; Android direct : `/android`). Ne jamais remettre l'application installable à la racine : son périmètre engloberait `/admin/` et Chrome confondrait les deux applications.
 - Administration (propriétaire seulement) : **NEXORA Admin**, https://nexora-carnet-salon.onrender.com/admin/ (clé `NEXORA_ADMIN_TOKEN` du service Render `nexora-carnet-salon` ; ne jamais l'écrire ni la demander dans une conversation).

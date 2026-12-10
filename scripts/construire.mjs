@@ -1,7 +1,7 @@
 // Construit www/index.html (application autonome : PWA et applis Android/iOS)
 // à partir de app/carnet-salon.html (la version publiée sur Claude).
 // Usage : npm run build   (ou : node scripts/construire.mjs)
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,22 +32,27 @@ if (api && !/^https:\/\/[a-z0-9.-]+$/i.test(api) && !/^http:\/\/(localhost|127\.
 
 const version = createHash('sha1').update(page + api).digest('hex').slice(0, 10);
 
-// En-tête commun. L'application « NEXORA Admin » (www/admin/) est la même page, ouverte
-// uniquement sur l'administration, avec son propre nom, ses icônes et son manifeste.
-const entete = ({ titre, description, couleur, base, admin }) => `<!doctype html>
+// En-tête commun. Sur le site web, deux applications installables vivent dans deux espaces séparés,
+// pour que Chrome les installe comme deux applications distinctes :
+//   www/app/   : NEXORA Coiffure (salons, vendeurs, clientes)
+//   www/admin/ : NEXORA Admin (la même page, ouverte uniquement sur l'administration)
+// www/index.html reste l'application complète pour l'appli Android/iPhone et le fichier ouvert sur le PC ;
+// sur le site, il renvoie vers app/.
+const entete = ({ titre, description, couleur, base, icones, admin = false, manifeste = true, aiguillage = false }) => `<!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8">${aiguillage ? `
+<script>if (!window.Capacitor && /^https?:$/.test(location.protocol) && location.hostname !== 'localhost') location.replace('app/' + location.search + location.hash);</script>` : ''}
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="${description}">
 <meta name="theme-color" content="${couleur}">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="${titre}">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icons/favicon.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="${titre}">${manifeste ? `
+<link rel="manifest" href="manifest.webmanifest">` : ''}
+<link rel="icon" type="image/png" href="${icones}favicon.png">
+<link rel="apple-touch-icon" href="${icones}apple-touch-icon.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0}[hidden]{display:none!important}</style>
 <script>window.CARNET_API = ${JSON.stringify(api)};${admin ? 'window.NEXORA_ADMIN = true;' : ''}</script>
 <script>
@@ -59,16 +64,28 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Ca
 </head>
 <body>
 `;
+const DESC = 'Salons de coiffure, maquilleuses, vendeurs de mèches et clientes : rendez-vous, carnet, caisse, mèches et produits.';
+const sousDossier = (p) => { // la page vue depuis un sous-dossier (app/, admin/)
+  const r = p.replace('href="fonts/fonts.css"', 'href="../fonts/fonts.css"').replace(/href="legal\//g, 'href="../legal/');
+  if (!r.includes('href="../fonts/fonts.css"')) throw new Error('Page en sous-dossier : polices introuvables');
+  return r;
+};
+const ecrire = (chemin, html) => { mkdirSync(dirname(join(racine, chemin)), { recursive: true }); writeFileSync(join(racine, chemin), html); };
 
-writeFileSync(join(racine, 'www/index.html'), entete({ titre: 'NEXORA Coiffure', couleur: '#5a1846', base: '', admin: false,
-  description: 'Salons de coiffure, vendeurs de mèches et clientes : rendez-vous, carnet, caisse, mèches et produits.' })
+ecrire('www/index.html', entete({ titre: 'NEXORA Coiffure', couleur: '#5a1846', base: '', icones: 'icons/', manifeste: false, aiguillage: true, description: DESC })
   + page.trim() + '\n</body>\n</html>\n');
 console.log(`www/index.html construit (version ${version}).`);
 
-const pageAdmin = page.replace('<title>NEXORA Coiffure</title>', '<title>NEXORA Admin</title>')
-  .replace('href="fonts/fonts.css"', 'href="../fonts/fonts.css"').replace(/href="legal\//g, 'href="../legal/');
-if (!pageAdmin.includes('<title>NEXORA Admin</title>') || !pageAdmin.includes('href="../fonts/fonts.css"')) throw new Error('Page admin : titre ou polices introuvables');
-writeFileSync(join(racine, 'www/admin/index.html'), entete({ titre: 'NEXORA Admin', couleur: '#1d1118', base: '../', admin: true,
+ecrire('www/app/index.html', entete({ titre: 'NEXORA Coiffure', couleur: '#5a1846', base: '../', icones: '../icons/', description: DESC })
+  + sousDossier(page).trim() + '\n</body>\n</html>\n');
+const man = JSON.parse(readFileSync(join(racine, 'www/manifest.webmanifest'), 'utf8'));
+ecrire('www/app/manifest.webmanifest', JSON.stringify({ id: '/app/', ...man, start_url: './', scope: './',
+  icons: man.icons.map((i) => ({ ...i, src: '../' + i.src })) }, null, 2) + '\n');
+console.log('www/app/ construit (NEXORA Coiffure installable).');
+
+const pageAdmin = sousDossier(page).replace('<title>NEXORA Coiffure</title>', '<title>NEXORA Admin</title>');
+if (!pageAdmin.includes('<title>NEXORA Admin</title>')) throw new Error('Page admin : titre introuvable');
+ecrire('www/admin/index.html', entete({ titre: 'NEXORA Admin', couleur: '#1d1118', base: '../', icones: 'icons/', admin: true,
   description: 'Administration du réseau NEXORA Coiffure : boutiques, revenus, versements, litiges.' })
   + pageAdmin.trim() + '\n</body>\n</html>\n');
 console.log('www/admin/index.html construit (NEXORA Admin).');
