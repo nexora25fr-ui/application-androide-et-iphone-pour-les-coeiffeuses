@@ -17,7 +17,7 @@
 <script>
 /* Hors ligne : service worker, seulement sur un site web (pas dans l'appli native ni en fichier local). */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) {
-  addEventListener('load', () => navigator.serviceWorker.register('../sw.js?v=41fb2b5ce0', { scope: '../' }).catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register('../sw.js?v=6c90410209', { scope: '../' }).catch(() => {}));
 }
 </script>
 </head>
@@ -1208,8 +1208,8 @@ g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-n]')
   else if(n==='demopt'){t.disabled=true;try{sheetDemande(await api('/api/options/demande',{method:'POST',body:{objet:v,code:t.dataset.id||''}}))}catch(x){toast(x.message)}t.disabled=false}
   else if(n==='optok')sheetOptOk(id);
   else if(n==='mdp')sheetMdp();
-  else if(n==='mdpcode'){if(!arm(t))return;try{const r=await api('/api/admin/mots-de-passe/'+id+'/code',{method:'POST',admin:true});refresh('adm-mdp');const c=r.compte||{};
-    openSheet(shh('Code pour '+esc(c.nom||'le compte'),esc(c.telephone||''))+`<div class="grandcode">${esc(r.code)}</div><p>Valable 24 h, une seule fois. Envoyez-le <b>uniquement au numéro du compte</b>, après avoir vérifié que c’est bien la personne.</p><div class="btns">${waBtn(c.telephone,`Bonjour ${c.nom||''}, voici votre code NEXORA Coiffure pour changer de mot de passe : ${r.code} (valable 24 h). Dans l’application : « Mot de passe oublié ? », puis « J’ai déjà reçu un code ». Ne donnez ce code à personne.`,'Envoyer par WhatsApp')}</div><p class="small">Ce code ne sera plus affiché : s’il est perdu, générez-en un nouveau.</p>`)}catch(x){toast(x.message)}}
+  else if(n==='mdpcode'){t.disabled=true;t.textContent='Génération…';try{const r=await api('/api/admin/mots-de-passe/'+id+'/code',{method:'POST',admin:true});refresh('adm-mdp');const c=r.compte||{};
+    openSheet(shh('Code pour '+esc(c.nom||'le compte'),esc(c.telephone||''))+`<div class="grandcode">${esc(r.code)}</div><p>Valable 24 h, une seule fois. Envoyez-le <b>uniquement au numéro du compte</b>, après avoir vérifié que c’est bien la personne.</p><div class="btns">${waBtn(c.telephone,`Bonjour ${c.nom||''}, voici votre code NEXORA Coiffure pour changer de mot de passe : ${r.code} (valable 24 h). Dans l’application : « Mot de passe oublié ? », puis « J’ai déjà reçu un code ». Ne donnez ce code à personne.`,'Envoyer par WhatsApp')}</div><div class="btns" style="margin-top:8px"><button class="btn" type="button" data-a="copier">Copier le code</button></div><p class="small">Ce code ne sera plus affiché : s’il est perdu, générez-en un nouveau.</p>`,ev=>{if(ev.target.closest('[data-a=copier]'))navigator.clipboard.writeText(r.code).then(()=>toast('Code copié')).catch(()=>toast('Code : '+r.code))})}catch(x){toast(x.message);t.disabled=false;t.textContent='Générer le code'}}
   else if(n==='mdpno'){if(!arm(t))return;try{await api('/api/admin/mots-de-passe/'+id+'/annuler',{method:'POST',admin:true});refresh('adm-mdp');toast('Demande annulée')}catch(x){toast(x.message)}}
   else if(n==='optno'){if(!arm(t))return;try{await api('/api/admin/demandes-options/'+id,{method:'POST',admin:true,body:{action:'refuser'}});refresh('adm-do');toast('Demande refusée')}catch(x){toast(x.message)}}
   else if(n==='admref'){Object.keys(st.nd).forEach(x=>{if(x.startsWith('adm-'))delete st.nd[x]});render();toast('Données actualisées')}
