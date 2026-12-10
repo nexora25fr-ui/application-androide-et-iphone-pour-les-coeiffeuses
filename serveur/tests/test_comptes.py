@@ -117,3 +117,25 @@ def test_changer_son_mot_de_passe(client):
     assert r.status_code == 200 and r.json()["jeton"]
     assert client.get("/api/comptes/moi", headers=h).status_code == 401
     assert client.get("/api/comptes/moi", headers={"Authorization": "Bearer " + r.json()["jeton"]}).status_code == 200
+
+
+def test_liste_des_comptes_et_suspension(client):
+    from conftest import ADMIN
+    s = inscrire(client, "salon", "0707123456", nom="Nexora Haïr", ville="Ouedo")
+    inscrire(client, "vendeur", "0102030405", nom="Alxesia Shop", ville="Lomé")
+    inscrire(client, "cliente", "0505050505", nom="Awa Koné")
+    assert client.get("/api/admin/comptes").status_code == 401
+    tous = client.get("/api/admin/comptes", headers=ADMIN).json()
+    assert {c["nom"] for c in tous} == {"Nexora Haïr", "Alxesia Shop", "Awa Koné"}
+    hair = next(c for c in tous if c["nom"] == "Nexora Haïr")
+    assert hair["en_ligne"] is True and hair["vu_le"] and hair["appareils"] == 1 and hair["pro"] is True and hair["role"] == "salon"
+    assert [c["nom"] for c in client.get("/api/admin/comptes?role=vendeur", headers=ADMIN).json()] == ["Alxesia Shop"]
+    assert [c["nom"] for c in client.get("/api/admin/comptes?q=lom", headers=ADMIN).json()] == ["Alxesia Shop"]
+    assert client.post(f"/api/admin/comptes/{hair['id']}", headers=ADMIN, json={"statut": "bloque"}).json()["statut"] == "bloque"
+    bloque = next(c for c in client.get("/api/admin/comptes", headers=ADMIN).json() if c["nom"] == "Nexora Haïr")
+    assert bloque["statut"] == "bloque" and bloque["appareils"] == 0
+    assert client.get("/api/comptes/moi", headers=s).status_code == 401, "déconnecté"
+    assert client.post("/api/comptes/connexion", json={"telephone": "0707123456", "pays": "CI", "mot_de_passe": "secret123"}).status_code == 403
+    assert client.post(f"/api/admin/comptes/{hair['id']}", headers=ADMIN, json={"statut": "actif"}).json()["statut"] == "actif"
+    assert client.post("/api/comptes/connexion", json={"telephone": "0707123456", "pays": "CI", "mot_de_passe": "secret123"}).status_code == 200
+    assert client.post("/api/admin/comptes/9999", headers=ADMIN, json={"statut": "bloque"}).status_code == 404

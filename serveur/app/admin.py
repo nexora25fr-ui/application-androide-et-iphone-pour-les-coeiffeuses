@@ -14,7 +14,7 @@ from sqlalchemy import Integer, String, Text, func, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.boutiques import Article, Boutique, boutique_json
-from app.comptes import CODE_DUREE, Compte, Reinitialisation, SessionCompte, public, utc
+from app.comptes import ACTIVITE_PAS, CODE_DUREE, Compte, Reinitialisation, SessionCompte, est_pro, public, utc
 from app.securite import hash_password
 from app.db import Base, session
 from app.salons import Demande, Salon
@@ -163,3 +163,27 @@ def annuler_mot_de_passe(demande_id: int, db: Session = Depends(session)):
     r.statut = "annulee"
     db.commit()
     return _reinit_json(r, db.get(Compte, r.compte_id))
+
+
+# ------------------------------------------------------------- comptes inscrits
+def _compte_admin(c: Compte, appareils: int) -> dict:
+    vu = utc(c.vu_le)
+    return {"id": c.id, "nom": c.nom, "role": c.role, "telephone": c.telephone, "pays": c.pays, "ville": c.ville,
+            "quartier": c.quartier, "statut": c.statut, "pro": est_pro(c), "cree_le": utc(c.cree_le).isoformat(),
+            "vu_le": vu.isoformat() if vu else None, "en_ligne": bool(vu and datetime.now(timezone.utc) - vu < ACTIVITE_PAS),
+            "appareils": appareils}
+
+
+@router.get("/admin/comptes", dependencies=[Depends(admin)])
+def comptes_inscrits(role: str = "", q: str = "", db: Session = Depends(session)):
+    """Tous les comptes (hors supprimés), les plus récemment actifs d'abord."""
+    req = select(Compte).where(Compte.statut != "supprime")
+    if role in ("salon", "vendeur", "cliente"):
+        req = req.where(Compte.role == role)
+    if q.strip():
+        m = "%" + q.strip().lower() + "%"
+        req = req.where(func.lower(Compte.nom).like(m) | func.lower(Compte.telephone).like(m) | func.lower(Compte.ville).like(m))
+    comptes = db.scalars(req.order_by(Compte.vu_le.desc().nulls_last(), Compte.cree_le.desc()).limit(300)).all()
+    appareils = dict(db.execute(select(SessionCompte.compte_id, func.count()).where(SessionCompte.compte_id.in_([c.id for c in comptes] or [0]))
+                                .group_by(SessionCompte.compte_id)).all())
+    return [_compte_admin(c, appareils.get(c.id, 0)) for c in comptes]

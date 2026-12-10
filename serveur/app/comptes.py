@@ -38,6 +38,7 @@ class Compte(Base):
     quartier: Mapped[str] = mapped_column(String(80), default="")
     statut: Mapped[str] = mapped_column(String(10), default="actif")
     pro_fin: Mapped[date | None] = mapped_column(Date, nullable=True)  # Salon Pro jusqu'à cette date
+    vu_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # dernière activité connue
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_maintenant)
 
 
@@ -61,6 +62,7 @@ class Reinitialisation(Base):
 
 
 CODE_DUREE, CODE_ESSAIS = timedelta(hours=24), 5
+ACTIVITE_PAS = timedelta(minutes=5)  # « en ligne » = actif depuis moins de 5 minutes
 
 
 def utc(d: datetime | None) -> datetime | None:
@@ -143,6 +145,10 @@ def compte_courant(authorization: str | None = Header(default=None), db: Session
     compte = db.get(Compte, s.compte_id) if s else None
     if not compte or compte.statut != "actif":
         raise HTTPException(401, "Session expirée : reconnectez-vous.")
+    maintenant = _maintenant()
+    if compte.vu_le is None or maintenant - utc(compte.vu_le) > ACTIVITE_PAS:  # au plus une écriture toutes les 5 minutes
+        compte.vu_le = maintenant
+        db.commit()
     return compte
 
 
@@ -163,6 +169,7 @@ def inscription(data: InscriptionIn, db: Session = Depends(session)):
     compte = Compte(role=data.role, nom=data.nom, telephone=tel, mot_de_passe=hash_password(data.mot_de_passe),
                     pays=data.pays, ville=data.ville, quartier=data.quartier,
                     pro_fin=date.today() + timedelta(days=ESSAI_PRO_JOURS) if data.role == "salon" else None)
+    compte.vu_le = _maintenant()
     db.add(compte)
     db.commit()
     return {"jeton": _ouvrir_session(db, compte), "compte": public(compte)}
@@ -180,6 +187,7 @@ def connexion(data: ConnexionIn, db: Session = Depends(session)):
     if compte.statut != "actif":
         raise HTTPException(403, "Ce compte est suspendu.")
     _ECHECS.pop(tel, None)
+    compte.vu_le = _maintenant()
     return {"jeton": _ouvrir_session(db, compte), "compte": public(compte)}
 
 
