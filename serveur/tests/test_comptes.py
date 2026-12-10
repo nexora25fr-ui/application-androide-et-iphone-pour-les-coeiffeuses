@@ -59,3 +59,61 @@ def test_lien_court_android(client):
     r = client.get("/android", follow_redirects=False)
     assert r.status_code == 302
     assert r.headers["location"].endswith("/releases/latest/download/nexora-coiffure.apk")
+
+
+def test_mot_de_passe_oublie_code_par_l_administration(client):
+    from conftest import ADMIN
+    h = inscrire(client, "salon", "0140135714", pays="BJ", nom="Soft Haïr")
+    assert client.post("/api/comptes/mot-de-passe-oublie", json={"telephone": "0140135714", "pays": "BJ"}).json()["envoye"] is True
+    client.post("/api/comptes/mot-de-passe-oublie", json={"telephone": "0140135714", "pays": "BJ"})
+    assert client.post("/api/comptes/mot-de-passe-oublie", json={"telephone": "0199999999", "pays": "BJ"}).json()["envoye"] is True, "même réponse sans compte"
+    demandes = client.get("/api/admin/mots-de-passe", headers=ADMIN).json()
+    assert len(demandes) == 1 and demandes[0]["compte"]["nom"] == "Soft Haïr" and demandes[0]["compte"]["telephone"] == "+2290140135714"
+    assert client.get("/api/admin/mots-de-passe").status_code == 401
+    assert client.post("/api/comptes/nouveau-mot-de-passe", json={"telephone": "0140135714", "pays": "BJ", "code": "123456", "mot_de_passe": "nouveau123"}).status_code == 400, "pas encore de code"
+    code = client.post(f"/api/admin/mots-de-passe/{demandes[0]['id']}/code", headers=ADMIN).json()["code"]
+    assert len(code) == 6 and code.isdigit()
+    faux = "000000" if code != "000000" else "111111"
+    r = client.post("/api/comptes/nouveau-mot-de-passe", json={"telephone": "0140135714", "pays": "BJ", "code": faux, "mot_de_passe": "nouveau123"})
+    assert r.status_code == 400 and "incorrect" in r.json()["detail"]
+    ok = client.post("/api/comptes/nouveau-mot-de-passe", json={"telephone": "0140135714", "pays": "BJ", "code": code, "mot_de_passe": "nouveau123"})
+    assert ok.status_code == 200 and ok.json()["compte"]["nom"] == "Soft Haïr"
+    assert client.get("/api/comptes/moi", headers=h).status_code == 401, "anciennes connexions coupées"
+    assert client.post("/api/comptes/connexion", json={"telephone": "0140135714", "pays": "BJ", "mot_de_passe": "nouveau123"}).status_code == 200
+    assert client.post("/api/comptes/connexion", json={"telephone": "0140135714", "pays": "BJ", "mot_de_passe": "secret123"}).status_code == 401
+    assert client.post("/api/comptes/nouveau-mot-de-passe", json={"telephone": "0140135714", "pays": "BJ", "code": code, "mot_de_passe": "autre1234"}).status_code == 400, "code à usage unique"
+    assert client.get("/api/admin/mots-de-passe", headers=ADMIN).json() == []
+
+
+def test_code_bloque_apres_cinq_erreurs_et_expire(client):
+    from datetime import datetime, timedelta, timezone
+    from app import db
+    from app.comptes import Reinitialisation, _ECHECS
+    from conftest import ADMIN
+    inscrire(client, "cliente", "0505050505")
+    client.post("/api/comptes/mot-de-passe-oublie", json={"telephone": "0505050505", "pays": "CI"})
+    d = client.get("/api/admin/mots-de-passe", headers=ADMIN).json()[0]
+    code = client.post(f"/api/admin/mots-de-passe/{d['id']}/code", headers=ADMIN).json()["code"]
+    faux = "000000" if code != "000000" else "111111"
+    for _ in range(5):
+        _ECHECS.clear()
+        client.post("/api/comptes/nouveau-mot-de-passe", json={"telephone": "0505050505", "pays": "CI", "code": faux, "mot_de_passe": "nouveau123"})
+    _ECHECS.clear()
+    assert client.post("/api/comptes/nouveau-mot-de-passe", json={"telephone": "0505050505", "pays": "CI", "code": code, "mot_de_passe": "nouveau123"}).status_code == 400, "bloqué après 5 erreurs"
+    client.post("/api/comptes/mot-de-passe-oublie", json={"telephone": "0505050505", "pays": "CI"})
+    d2 = client.get("/api/admin/mots-de-passe", headers=ADMIN).json()[0]
+    code2 = client.post(f"/api/admin/mots-de-passe/{d2['id']}/code", headers=ADMIN).json()["code"]
+    with db.SessionLocal() as s:
+        s.get(Reinitialisation, d2["id"]).expire_le = datetime.now(timezone.utc) - timedelta(minutes=1)
+        s.commit()
+    r = client.post("/api/comptes/nouveau-mot-de-passe", json={"telephone": "0505050505", "pays": "CI", "code": code2, "mot_de_passe": "nouveau123"})
+    assert r.status_code == 400 and "expiré" in r.json()["detail"]
+
+
+def test_changer_son_mot_de_passe(client):
+    h = inscrire(client, "vendeur", "0102030405")
+    assert client.put("/api/comptes/moi/mot-de-passe", headers=h, json={"ancien": "mauvais", "nouveau": "nouveau123"}).status_code == 403
+    r = client.put("/api/comptes/moi/mot-de-passe", headers=h, json={"ancien": "secret123", "nouveau": "nouveau123"})
+    assert r.status_code == 200 and r.json()["jeton"]
+    assert client.get("/api/comptes/moi", headers=h).status_code == 401
+    assert client.get("/api/comptes/moi", headers={"Authorization": "Bearer " + r.json()["jeton"]}).status_code == 200

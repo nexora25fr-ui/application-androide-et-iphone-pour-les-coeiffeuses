@@ -5,6 +5,9 @@
 - Sessions par jeton opaque : seule l'empreinte SHA-256 est en base ; le jeton brut n'est
   donné qu'une fois, puis envoyé dans l'en-tête `Authorization: Bearer <jeton>`.
 - Verrouillage temporaire d'un numéro après plusieurs mots de passe erronés.
+- Mot de passe oublié (sans e-mail ni SMS payant) : la demande arrive dans l'administration, qui vérifie
+  que le numéro est bien celui de la personne puis lui envoie par WhatsApp un code à 6 chiffres valable
+  24 h (`app.admin`). Le code, gardé haché, sert une fois ; 5 essais au plus.
 """
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -43,6 +46,26 @@ ESSAI_PRO_JOURS = 30  # Salon Pro offert à l'inscription
 
 def est_pro(c: Compte) -> bool:
     return c.role == "salon" and c.pro_fin is not None and c.pro_fin >= date.today()
+
+
+class Reinitialisation(Base):
+    """Mot de passe oublié : demande, puis code donné par l'administration."""
+    __tablename__ = "carnet_reinitialisations"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    compte_id: Mapped[int] = mapped_column(Integer, index=True)
+    statut: Mapped[str] = mapped_column(String(10), default="demandee")  # demandee | code | utilisee | annulee | bloquee
+    code: Mapped[str | None] = mapped_column(String(255), nullable=True)  # empreinte scrypt du code
+    expire_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    essais: Mapped[int] = mapped_column(Integer, default=0)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_maintenant)
+
+
+CODE_DUREE, CODE_ESSAIS = timedelta(hours=24), 5
+
+
+def utc(d: datetime | None) -> datetime | None:
+    """SQLite rend des dates sans fuseau : on les lit comme UTC."""
+    return d.replace(tzinfo=timezone.utc) if d is not None and d.tzinfo is None else d
 
 
 class SessionCompte(Base):
@@ -186,6 +209,77 @@ def supprimer_moi(data: SuppressionIn, compte: Compte = Depends(compte_courant),
     from app.suppression import supprimer_compte  # import tardif : ce module dépend de tous les autres
     supprimer_compte(db, compte)
     return {"supprime": True}
+
+
+class OubliIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    telephone: str = Field(min_length=6, max_length=25)
+    pays: str = Field(min_length=2, max_length=2)
+
+
+class NouveauMotDePasseIn(OubliIn):
+    code: str = Field(pattern=r"^\d{6}$")
+    mot_de_passe: str = Field(min_length=6, max_length=128)
+
+
+class ChangementIn(BaseModel):
+    ancien: str = Field(min_length=1, max_length=128)
+    nouveau: str = Field(min_length=6, max_length=128)
+
+
+@router.post("/mot-de-passe-oublie")
+def mot_de_passe_oublie(data: OubliIn, db: Session = Depends(session)):
+    """Enregistre la demande ; la réponse est la même que le numéro ait un compte ou non."""
+    tel = _telephone(data.telephone, data.pays)
+    compte = db.scalar(select(Compte).where(Compte.telephone == tel))
+    if compte and compte.statut == "actif":
+        en_cours = db.scalars(select(Reinitialisation).where(Reinitialisation.compte_id == compte.id,
+                                                             Reinitialisation.statut.in_(("demandee", "code")))).all()
+        if not any(r.statut == "demandee" or (r.expire_le and utc(r.expire_le) > _maintenant()) for r in en_cours):
+            for r in en_cours:
+                r.statut = "annulee"
+            db.add(Reinitialisation(compte_id=compte.id))
+            db.commit()
+    from app.reglages import offre  # import tardif : les réglages passent par l'administration
+    return {"envoye": True, "whatsapp": offre(db).get("whatsapp", "")}
+
+
+@router.post("/nouveau-mot-de-passe")
+def nouveau_mot_de_passe(data: NouveauMotDePasseIn, db: Session = Depends(session)):
+    tel = _telephone(data.telephone, data.pays)
+    if _verrouille(tel):
+        raise HTTPException(429, "Trop d'essais : réessayez dans 15 minutes.")
+    compte = db.scalar(select(Compte).where(Compte.telephone == tel, Compte.statut == "actif"))
+    r = db.scalar(select(Reinitialisation).where(Reinitialisation.compte_id == compte.id, Reinitialisation.statut == "code")
+                  .order_by(Reinitialisation.id.desc())) if compte else None
+    if not r or not r.expire_le or utc(r.expire_le) < _maintenant():
+        _ECHECS.setdefault(tel, []).append(time.time())
+        raise HTTPException(400, "Code invalide ou expiré : demandez un nouveau code.")
+    if not verify_password(data.code, r.code or ""):
+        r.essais += 1
+        if r.essais >= CODE_ESSAIS:
+            r.statut = "bloquee"
+        db.commit()
+        _ECHECS.setdefault(tel, []).append(time.time())
+        raise HTTPException(400, "Code incorrect." + (" Demandez un nouveau code." if r.statut == "bloquee" else ""))
+    compte.mot_de_passe, r.statut = hash_password(data.mot_de_passe), "utilisee"
+    for s in db.scalars(select(SessionCompte).where(SessionCompte.compte_id == compte.id)):
+        db.delete(s)  # les téléphones déjà connectés doivent se reconnecter
+    db.commit()
+    _ECHECS.pop(tel, None)
+    return {"jeton": _ouvrir_session(db, compte), "compte": public(compte)}
+
+
+@router.put("/moi/mot-de-passe")
+def changer_mot_de_passe(data: ChangementIn, compte: Compte = Depends(compte_courant), db: Session = Depends(session)):
+    if not verify_password(data.ancien, compte.mot_de_passe):
+        raise HTTPException(403, "Mot de passe actuel incorrect.")
+    compte = db.merge(compte)
+    compte.mot_de_passe = hash_password(data.nouveau)
+    for s in db.scalars(select(SessionCompte).where(SessionCompte.compte_id == compte.id)):
+        db.delete(s)
+    db.commit()
+    return {"jeton": _ouvrir_session(db, compte), "compte": public(compte)}
 
 
 @router.put("/moi")

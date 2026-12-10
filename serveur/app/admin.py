@@ -5,6 +5,7 @@ GitHub), envoyé dans l'en-tête `Authorization: Bearer <jeton>`, comme pour nex
 """
 import hmac
 import os
+import secrets
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Header, HTTPException
@@ -13,7 +14,8 @@ from sqlalchemy import Integer, String, Text, func, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.boutiques import Article, Boutique, boutique_json
-from app.comptes import Compte, SessionCompte, public
+from app.comptes import CODE_DUREE, Compte, Reinitialisation, SessionCompte, public, utc
+from app.securite import hash_password
 from app.db import Base, session
 from app.salons import Demande, Salon
 
@@ -127,3 +129,37 @@ def chiffres(db: Session = Depends(session)):
         "salons_visibles": db.scalar(select(func.count()).select_from(Salon).where(Salon.visible.is_(True))),
         "demandes_30_jours": db.scalar(select(func.count()).select_from(Demande).where(Demande.cree_le >= depuis)),
     }
+
+
+# ------------------------------------------------------------- mots de passe oubliés
+def _reinit_json(r: Reinitialisation, c: Compte | None) -> dict:
+    return {"id": r.id, "statut": r.statut, "cree_le": r.cree_le.isoformat(), "expire_le": utc(r.expire_le).isoformat() if r.expire_le else None,
+            "compte": {"nom": c.nom, "role": c.role, "telephone": c.telephone, "pays": c.pays, "ville": c.ville} if c else None}
+
+
+@router.get("/admin/mots-de-passe", dependencies=[Depends(admin)])
+def demandes_mot_de_passe(db: Session = Depends(session)):
+    lignes = db.scalars(select(Reinitialisation).where(Reinitialisation.statut.in_(("demandee", "code"))).order_by(Reinitialisation.cree_le)).all()
+    return [_reinit_json(r, db.get(Compte, r.compte_id)) for r in lignes]
+
+
+@router.post("/admin/mots-de-passe/{demande_id}/code", dependencies=[Depends(admin)])
+def code_mot_de_passe(demande_id: int, db: Session = Depends(session)):
+    """Code à 6 chiffres, valable 24 h, montré une seule fois : à envoyer par WhatsApp au numéro du compte."""
+    r = db.get(Reinitialisation, demande_id)
+    if not r or r.statut not in ("demandee", "code"):
+        raise HTTPException(404, "Demande introuvable ou déjà traitée.")
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    r.code, r.expire_le, r.essais, r.statut = hash_password(code), datetime.now(timezone.utc) + CODE_DUREE, 0, "code"
+    db.commit()
+    return {**_reinit_json(r, db.get(Compte, r.compte_id)), "code": code}
+
+
+@router.post("/admin/mots-de-passe/{demande_id}/annuler", dependencies=[Depends(admin)])
+def annuler_mot_de_passe(demande_id: int, db: Session = Depends(session)):
+    r = db.get(Reinitialisation, demande_id)
+    if not r or r.statut not in ("demandee", "code"):
+        raise HTTPException(404, "Demande introuvable ou déjà traitée.")
+    r.statut = "annulee"
+    db.commit()
+    return _reinit_json(r, db.get(Compte, r.compte_id))

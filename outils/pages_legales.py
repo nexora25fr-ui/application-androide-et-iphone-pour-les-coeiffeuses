@@ -1,6 +1,6 @@
 # Régénère les pages légales de www/legal/ (à lancer depuis la racine du dépôt : python3 outils/pages_legales.py).
 import html
-MAJ="8 décembre 2026"
+MAJ="10 décembre 2026"
 CONTACT='<a href="https://nexora-store-djl2.onrender.com/#contact">page Contact de la boutique NEXORA</a>'
 # Identité de l'éditeur (NEXORA). Après une modification, relancer ce script depuis la racine du dépôt.
 EDITEUR="NEXORA, entreprise individuelle de Christophe G. Kanontin"
@@ -133,7 +133,7 @@ CONFIDENTIALITE=f"""
 <li>Les commandes, acomptes et paiements passés sont conservés, sans nom ni téléphone, pendant la durée exigée par la réglementation comptable applicable.</li></ul>
 
 <h2>6. Sécurité</h2>
-<p>Connexions chiffrées (HTTPS), mots de passe protégés par empreinte « scrypt », sessions par jeton dont seule l’empreinte est conservée, verrouillage après plusieurs mots de passe erronés, accès d’administration protégé.</p>
+<p>Connexions chiffrées (HTTPS), mots de passe protégés par empreinte « scrypt », sessions par jeton dont seule l’empreinte est conservée, verrouillage après plusieurs mots de passe erronés, accès d’administration protégé. En cas de mot de passe oublié, l’administration vérifie que la demande vient bien du titulaire du numéro, puis lui envoie par WhatsApp un code à usage unique valable 24 heures ; changer de mot de passe déconnecte les autres appareils.</p>
 
 <h2>7. Vos droits</h2>
 <p>Vous pouvez accéder à vos données, les corriger, les supprimer (directement : <b>Compte → Supprimer mon compte</b>, ou Réseau pour un salon), vous opposer à un traitement ou demander une copie, par WhatsApp au {WHATSAPP} ou via la {CONTACT}. Vous pouvez aussi saisir l’autorité de protection des données de votre pays (par exemple l’APDP au Bénin, l’ARTCI en Côte d’Ivoire, la CDP au Sénégal, la CNIL en France).</p>

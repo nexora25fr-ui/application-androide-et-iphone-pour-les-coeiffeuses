@@ -224,6 +224,13 @@ p.small a{color:var(--pink)}
 .choix b{display:block;font-size:18px}
 .chip input{margin:0;accent-color:var(--act)}
 .chips .chip{display:inline-flex}
+.pw{position:relative}
+.pw input{padding-right:54px;width:100%}
+.oeil{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;background:none;color:var(--mute);display:grid;place-items:center;border-radius:10px}
+.oeil svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.oeil[aria-pressed=true]{color:var(--pink)}
+.code6{font-size:24px;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
+.grandcode{font:700 44px/1 Figtree,sans-serif;letter-spacing:.18em;text-align:center;background:var(--card);border:1.5px dashed var(--edge);border-radius:14px;padding:16px;margin:14px 0}
 .chips.roles{display:grid;gap:8px}
 .chips.roles .chip{display:flex;width:100%;border-radius:14px;padding:12px 14px;font-size:16px;font-weight:600;gap:10px}
 .chips.roles .chip input{flex:none;width:20px;height:20px}
@@ -709,6 +716,41 @@ async function inviter(){const txt='Je te conseille NEXORA Coiffure, l’applica
   if(st.native&&CAP&&CAP.Share){try{await CAP.Share.share({title:'NEXORA Coiffure',text:txt,dialogTitle:'Inviter'});return}catch(e){return}}
   if(navigator.share){try{await navigator.share({title:'NEXORA Coiffure',text:txt})}catch(e){}return}
   window.open(waLink('',txt),'_blank')}
+/* password field with an eye to show what is typed */
+const OEIL='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const pwBox=(id,attrs='')=>`<div class="pw"><input id="${id}" type="password" ${attrs}><button type="button" class="oeil" data-oeil="${id}" aria-label="Afficher le mot de passe" aria-pressed="false">${OEIL}</button></div>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-oeil]');if(!b)return;const i=document.getElementById(b.dataset.oeil);if(!i)return;const voir=i.type==='password';i.type=voir?'text':'password';b.setAttribute('aria-pressed',voir);b.setAttribute('aria-label',voir?'Masquer le mot de passe':'Afficher le mot de passe')});
+const apresConnexion=(r,choix)=>{st.net={jeton:r.jeton,compte:r.compte};saveNet();lsSet(NP,r.compte.role);st.nd={};
+  if(r.compte.role==='salon'&&st.mode==='local'&&(!st.set.paysOk||st.set.name==='Mon salon'))put('settings','main',{...strip(st.set),name:st.set.name==='Mon salon'?r.compte.nom:st.set.name,...(st.set.paysOk?{}:{pays:r.compte.pays,devise:PAYS[r.compte.pays].devise,paysOk:true})});
+  closeSheet();st.tab=r.compte.role==='salon'?'reseau':r.compte.role==='vendeur'?'boutique':'salons';render();window.scrollTo(0,0);if(choix==='maquilleuse')addMaq()};
+const paysOptions=sel=>PAYSDATA.pays.map(p=>`<option value="${p.code}"${p.code===sel?' selected':''}>${esc(p.nom)}${p.indicatif?' (+'+p.indicatif+')':''}</option>`).join('');
+/* forgotten password: no e-mail, no paid SMS. NEXORA checks the number, then sends a 6-digit code by WhatsApp */
+function sheetOubli(tel='',pays=''){
+  openSheet(shh('Mot de passe oublié')+`<p>Pas d’e-mail ni de SMS : NEXORA vérifie que le numéro est bien le vôtre, puis vous envoie un <b>code à 6 chiffres par WhatsApp</b>, valable 24 h.</p>
+   <form id="fob"><div class="two"><div class="fl"><label for="ob-p">Pays</label><select id="ob-p">${paysOptions(pays||netPays())}</select></div><div class="fl"><label for="ob-t">Téléphone du compte</label><input id="ob-t" type="tel" inputmode="tel" required value="${esc(tel)}"></div></div>
+   <p class="warn" id="ob-e" hidden></p><div class="fl"><button class="btn p wide" type="submit">Demander un code</button></div></form>
+   <p class="small" style="margin-top:14px"><button type="button" class="lnk" data-a="code">J’ai déjà reçu un code</button></p>`,
+   e=>{if(e.target.closest('[data-a=code]'))sheetCode(g('ob-t').value,g('ob-p').value)});
+  g('fob').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
+    try{const r=await api('/api/comptes/mot-de-passe-oublie',{method:'POST',auth:false,body:{telephone:g('ob-t').value,pays:g('ob-p').value}});sheetCode(g('ob-t').value,g('ob-p').value,r.whatsapp||'')}
+    catch(x){g('ob-e').textContent=x.message;g('ob-e').hidden=false;b.disabled=false}})}
+function sheetCode(tel='',pays='',wa=null){
+  openSheet(shh('Nouveau mot de passe')+(wa!==null?`<div class="stat ok"><b>Demande envoyée</b><p class="small">NEXORA va vérifier votre numéro et vous envoyer le code sur WhatsApp. Gardez cette page ou revenez plus tard : « Mot de passe oublié ? », puis « J’ai déjà reçu un code ».</p>${wa?`<div class="btns" style="margin-top:8px">${waBtn(wa,'Bonjour NEXORA, j’ai demandé un code pour changer le mot de passe de mon compte ('+tel+').','Écrire à NEXORA')}</div>`:''}</div>`:'')+
+   `<form id="fco2"><div class="two"><div class="fl"><label for="cd-p">Pays</label><select id="cd-p">${paysOptions(pays||netPays())}</select></div><div class="fl"><label for="cd-t">Téléphone du compte</label><input id="cd-t" type="tel" inputmode="tel" required value="${esc(tel)}"></div></div>
+   <div class="fl"><label for="cd-c">Code reçu par WhatsApp</label><input id="cd-c" class="code6" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder="000000"></div>
+   <div class="fl"><label for="cd-m">Nouveau mot de passe (6 caractères minimum)</label>${pwBox('cd-m','required minlength="6" autocomplete="new-password"')}</div>
+   <p class="warn" id="cd-e" hidden></p><div class="fl"><button class="btn p wide" type="submit">Changer le mot de passe</button></div></form>`);
+  g('fco2').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
+    try{const r=await api('/api/comptes/nouveau-mot-de-passe',{method:'POST',auth:false,body:{telephone:g('cd-t').value,pays:g('cd-p').value,code:g('cd-c').value.trim(),mot_de_passe:g('cd-m').value}});
+      apresConnexion(r);toast('Mot de passe changé : vous êtes connecté(e)')}
+    catch(x){g('cd-e').textContent=x.message;g('cd-e').hidden=false;b.disabled=false}})}
+function sheetMdp(){
+  openSheet(shh('Changer mon mot de passe')+`<form id="fmd"><div class="fl"><label for="md-a">Mot de passe actuel</label>${pwBox('md-a','required autocomplete="current-password"')}</div>
+   <div class="fl"><label for="md-n">Nouveau mot de passe (6 caractères minimum)</label>${pwBox('md-n','required minlength="6" autocomplete="new-password"')}</div>
+   <p class="warn" id="md-e" hidden></p><div class="fl"><button class="btn p wide" type="submit">Enregistrer</button></div></form><p class="small">Vos autres téléphones connectés devront se reconnecter.</p>`);
+  g('fmd').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
+    try{const r=await api('/api/comptes/moi/mot-de-passe',{method:'PUT',body:{ancien:g('md-a').value,nouveau:g('md-n').value}});st.net.jeton=r.jeton;st.net.compte=r.compte;saveNet();closeSheet();toast('Mot de passe changé')}
+    catch(x){g('md-e').textContent=x.message;g('md-e').hidden=false;b.disabled=false}})}
 const legalLinks=()=>`<a href="legal/conditions.html">Conditions d’utilisation</a> · <a href="legal/vente.html">Conditions de vente</a> · <a href="legal/confidentialite.html">Confidentialité</a>`;
 function sheetSuppression(){openSheet(shh('Supprimer mon compte')+`<p>Votre compte sera fermé : nom et numéro effacés, boutique et catalogue retirés, vitrine retirée, sauvegarde en ligne du carnet effacée. Les ventes et paiements passés restent enregistrés sans vos coordonnées, comme l’exige la comptabilité.</p>
   ${role()==='salon'?'<p class="small">Le carnet de ce téléphone (agenda, fiches, caisse) n’est pas touché.</p>':''}<p class="small">Impossible tant qu’une commande, une vente ou un acompte est en cours.</p>
@@ -771,17 +813,18 @@ function vBienvenue(){
   </div><p class="small" style="margin-top:16px">Déjà un compte ? <button type="button" class="lnk" data-n="login">Se connecter</button></p><p class="small">${legalLinks()}</p></div></section>`}
 
 /* ---- sign up / log in ---- */
-function sheetAuth(mode='signup',r='salon'){
-  const paysOpt=sel=>PAYSDATA.pays.map(p=>`<option value="${p.code}"${p.code===sel?' selected':''}>${esc(p.nom)}${p.indicatif?' (+'+p.indicatif+')':''}</option>`).join('');
+function sheetAuth(mode='signup',r='salon',pre={}){
+  const paysOpt=paysOptions;
   const RL={salon:'Salon de coiffure ou coiffeuse',maquilleuse:'Maquilleuse',vendeur:'Vendeur de mèches ou de produits',cliente:'Cliente'};
   openSheet(shh(mode==='signup'?'Créer un compte':'Se connecter')+`<div class="seg2" role="group">${[['signup','Créer un compte'],['login','Se connecter']].map(([k,l])=>`<button type="button" data-m="${k}" aria-pressed="${mode===k}">${l}</button>`).join('')}</div>
   <form id="fau" autocomplete="on">${mode==='signup'?`<fieldset class="fl"><legend>Je suis</legend><div class="chips roles">${Object.entries(RL).map(([k,l])=>`<label class="chip"><input type="radio" name="au-r" value="${k}"${k===r?' checked':''}> ${l}</label>`).join('')}</div></fieldset>
   <div class="fl"><label for="au-n">Nom (du salon, de la boutique ou le vôtre)</label><input id="au-n" required autocomplete="name"></div>`:''}
-  <div class="two"><div class="fl"><label for="au-p">Pays</label><select id="au-p">${paysOpt(netPays())}</select></div><div class="fl"><label for="au-t">Téléphone</label><input id="au-t" type="tel" inputmode="tel" required autocomplete="tel" placeholder="07 00 00 00 00"></div></div>
+  <div class="two"><div class="fl"><label for="au-p">Pays</label><select id="au-p">${paysOpt(pre.pays||netPays())}</select></div><div class="fl"><label for="au-t">Téléphone</label><input id="au-t" type="tel" inputmode="tel" required autocomplete="tel" placeholder="07 00 00 00 00" value="${esc(pre.tel||'')}"></div></div>
   ${mode==='signup'?`<div class="two"><div class="fl"><label for="au-v">Ville</label><input id="au-v" required></div><div class="fl"><label for="au-q">Quartier</label><input id="au-q"></div></div>`:''}
-  <div class="fl"><label for="au-m">Mot de passe${mode==='signup'?' (6 caractères minimum)':''}</label><input id="au-m" type="password" required minlength="${mode==='signup'?6:1}" autocomplete="${mode==='signup'?'new-password':'current-password'}"></div>
-  <p class="warn" id="au-e" hidden></p>${mode==='signup'?`<p class="small">En créant un compte, vous acceptez les ${legalLinks()}.</p>`:''}<div class="fl"><button class="btn p wide" type="submit">${mode==='signup'?'Créer mon compte':'Me connecter'}</button></div></form>`,
-  e=>{const b=e.target.closest('[data-m]');if(b)sheetAuth(b.dataset.m,(document.querySelector('[name=au-r]:checked')||{}).value||r)});
+  <div class="fl"><label for="au-m">Mot de passe${mode==='signup'?' (6 caractères minimum)':''}</label>${pwBox('au-m',`required minlength="${mode==='signup'?6:1}" autocomplete="${mode==='signup'?'new-password':'current-password'}"`)}${mode==='login'?'<p class="small" style="margin-top:8px"><button type="button" class="lnk" data-a="oubli">Mot de passe oublié ?</button></p>':''}</div>
+  <p class="warn" id="au-e" hidden></p><div class="btns" id="au-x" hidden><button type="button" class="btn p" data-a="verslogin">Me connecter avec ce numéro</button><button type="button" class="btn" data-a="oubli">Mot de passe oublié ?</button></div>${mode==='signup'?`<p class="small">En créant un compte, vous acceptez les ${legalLinks()}.</p>`:''}<div class="fl"><button class="btn p wide" type="submit">${mode==='signup'?'Créer mon compte':'Me connecter'}</button></div></form>`,
+  e=>{const b=e.target.closest('[data-m]');if(b)sheetAuth(b.dataset.m,(document.querySelector('[name=au-r]:checked')||{}).value||r,{tel:g('au-t').value,pays:g('au-p').value});
+    const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='oubli')sheetOubli(g('au-t').value,g('au-p').value);else if(a.dataset.a==='verslogin')sheetAuth('login',r,{tel:g('au-t').value,pays:g('au-p').value})});
   g('fau').addEventListener('submit',async e=>{e.preventDefault();const btn=e.target.querySelector('[type=submit]'),err=g('au-e');btn.disabled=true;err.hidden=true;
     const choix=mode==='signup'?document.querySelector('[name=au-r]:checked').value:'';
     const body=mode==='signup'?{role:choix==='maquilleuse'?'salon':choix,nom:g('au-n').value,telephone:g('au-t').value,mot_de_passe:g('au-m').value,pays:g('au-p').value,ville:g('au-v').value,quartier:g('au-q').value}
@@ -793,7 +836,7 @@ function sheetAuth(mode='signup',r='salon'){
       closeSheet();st.tab=r.compte.role==='salon'?'reseau':r.compte.role==='vendeur'?'boutique':'salons';render();window.scrollTo(0,0);
       if(choix==='maquilleuse')addMaq();
       toast(mode==='signup'?'Compte créé':'Connecté : '+r.compte.nom)}
-    catch(x){err.textContent=x.message;err.hidden=false;btn.disabled=false}});
+    catch(x){err.textContent=x.message;err.hidden=false;btn.disabled=false;g('au-x').hidden=!(mode==='signup'&&/existe déjà/.test(x.message))}});
 }
 function logout(){api('/api/comptes/deconnexion',{method:'POST'}).catch(()=>{});st.net={};saveNet();lsSet(NP,null);st.nd={};st.tab='agenda';render();toast('Déconnecté')}
 
@@ -870,7 +913,7 @@ function vReseau(){const sub=st.sub,c=st.net.compte;let body='';
   if(sub==='fournisseurs')body+=vAnnuaire('boutiques');
   else if(!c)body+=`<p class="empty">Connectez-vous pour ${sub==='demandes'?'recevoir les demandes de rendez-vous':sub==='achats'?'suivre vos commandes':'publier la vitrine de votre salon'}.</p>`;
   else body+=sub==='demandes'?vDemandesSalon():sub==='achats'?vMesCommandes():vVitrine();
-  if(c)body+=`<p class="small" style="margin-top:22px">Connecté : ${esc(c.nom)} · ${esc(c.telephone)}${c.pro?' · Salon Pro':''} · <button type="button" class="lnk" data-n="logout">Se déconnecter</button></p>`;
+  if(c)body+=`<p class="small" style="margin-top:22px">Connecté : ${esc(c.nom)} · ${esc(c.telephone)}${c.pro?' · Salon Pro':''} · <button type="button" class="lnk" data-n="mdp">Changer mon mot de passe</button> · <button type="button" class="lnk" data-n="logout">Se déconnecter</button></p>`;
   body+=`<div class="btns" style="margin-top:22px"><button class="btn" type="button" data-n="inviter">Inviter mes clientes et des amis</button></div>`;
   body+=`<p class="small" style="margin-top:${c?6:22}px">${legalLinks()} · <button type="button" class="lnk" data-n="admin">Administration du réseau</button>${c?' · <button type="button" class="lnk" data-n="supprimer">Supprimer mon compte</button>':''}</p>`;
   return page(bandN('Réseau','Fournisseurs, réservations des clientes, Salon Pro',segBand(sub,[['fournisseurs','Fournisseurs'],['achats','Achats'],['demandes','Demandes'],['vitrine','Vitrine & Pro']],'sub')),body)}
@@ -1046,14 +1089,14 @@ function icsURL(d){const t=x=>String(x||'').replace(/([,;\\])/g,'\\$1').replace(
 /* ---- account (sellers and clients), administration ---- */
 function vCompte(){const c=st.net.compte;if(!c)return page(bandN('Compte',''),`<div class="btns"><button class="btn p" type="button" data-n="login">Se connecter</button></div><p class="small" style="margin-top:28px">${legalLinks()} · <button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`);
   return page(bandN('Compte',esc(c.nom)),`<div class="tile" style="margin-top:16px"><span>Téléphone</span><b style="font-size:18px">${esc(c.telephone)}</b></div><div class="tile" style="margin-top:10px"><span>Ville</span><b style="font-size:18px">${esc([c.quartier,c.ville].filter(Boolean).join(', '))} · ${esc((PAYS[c.pays]||PAYS.XX).nom)}</b></div>
-   <div class="btns" style="margin-top:16px"><button class="btn p" type="button" data-n="inviter">Inviter des amis</button><button class="btn" type="button" data-n="logout">Se déconnecter</button></div><p class="small" style="margin-top:28px">${legalLinks()}</p><p class="small"><button type="button" class="lnk" data-n="supprimer">Supprimer mon compte</button> · <button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`)}
+   <div class="btns" style="margin-top:16px"><button class="btn p" type="button" data-n="inviter">Inviter des amis</button><button class="btn" type="button" data-n="mdp">Changer mon mot de passe</button><button class="btn" type="button" data-n="logout">Se déconnecter</button></div><p class="small" style="margin-top:28px">${legalLinks()}</p><p class="small"><button type="button" class="lnk" data-n="supprimer">Supprimer mon compte</button> · <button type="button" class="lnk" data-n="admin">Administration du réseau</button></p>`)}
 const fin=(base,mois)=>{const d=parse(base&&base>today()?base:today());d.setMonth(d.getMonth()+mois);return iso(d)};
-function vAdmin(){if(!lsGet(NA))return page(bandN('Administration','Réservé à la gestion du réseau'),`<form id="fad"><div class="fl"><label for="ad-t">Jeton d’administration</label><input id="ad-t" type="password" required autocomplete="off"><small class="hint">C’est la valeur NEXORA_ADMIN_TOKEN du service Render.</small></div><div class="fl"><button class="btn p" type="submit">Entrer</button></div></form>${ADMIN_APP?'':'<p class="small"><button type="button" class="lnk" data-n="quitadmin">Retour</button></p>'}`);
+function vAdmin(){if(!lsGet(NA))return page(bandN('Administration','Réservé à la gestion du réseau'),`<form id="fad"><div class="fl"><label for="ad-t">Jeton d’administration</label>${pwBox('ad-t','required autocomplete="off"')}<small class="hint">C’est la valeur NEXORA_ADMIN_TOKEN du service Render.</small></div><div class="fl"><button class="btn p" type="submit">Entrer</button></div></form>${ADMIN_APP?'':'<p class="small"><button type="button" class="lnk" data-n="quitadmin">Retour</button></p>'}`);
   const mois=st.admMois||today().slice(0,7);
   const k=need('adm-ch',()=>api('/api/admin/chiffres',{admin:true})),L=need('adm-b',()=>api('/api/admin/boutiques',{admin:true})),R=need('adm-rev?'+mois,()=>api('/api/admin/revenus?mois='+mois,{admin:true})),
-    Vs=need('adm-v',()=>api('/api/admin/versements',{admin:true})),D=need('adm-do',()=>api('/api/admin/demandes-options',{admin:true})),O=need('adm-offre',()=>api('/api/admin/offre',{admin:true})),T=need('adm-taux',()=>api('/api/devises',{auth:false}));need('params',()=>api('/api/parametres',{auth:false}));
-  if([k,L,R,Vs,D,O,T].includes(undefined))return page(bandN('Administration',''),LOADING);
-  const bad=[k,L,R,Vs,D,O].find(x=>x&&x.erreur);if(bad)return page(bandN('Administration',''),errBox(bad)+`<div class="btns"><button class="btn" type="button" data-n="admout">Changer de jeton</button>${ADMIN_APP?'':'<button class="btn" type="button" data-n="quitadmin">Retour</button>'}</div>`);
+    Vs=need('adm-v',()=>api('/api/admin/versements',{admin:true})),D=need('adm-do',()=>api('/api/admin/demandes-options',{admin:true})),M=need('adm-mdp',()=>api('/api/admin/mots-de-passe',{admin:true})),O=need('adm-offre',()=>api('/api/admin/offre',{admin:true})),T=need('adm-taux',()=>api('/api/devises',{auth:false}));need('params',()=>api('/api/parametres',{auth:false}));
+  if([k,L,R,Vs,D,M,O,T].includes(undefined))return page(bandN('Administration',''),LOADING);
+  const bad=[k,L,R,Vs,D,M,O].find(x=>x&&x.erreur);if(bad)return page(bandN('Administration',''),errBox(bad)+`<div class="btns"><button class="btn" type="button" data-n="admout">Changer de jeton</button>${ADMIN_APP?'':'<button class="btn" type="button" data-n="quitadmin">Retour</button>'}</div>`);
   const XOF=n=>fmt(n,'XOF'),moisNom=cap(parse(mois+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}));
   const row=b=>{const[cl,t]=shopStatus(b);return `<div class="dem"><div class="dh"><b>${b.une?'<span class="une">À la une</span> ':''}${esc(b.nom)}</b><span class="stn ${cl==='ok'?'st-acceptee':cl==='wait'?'st-nouvelle':'st-refusee'}">${t}</span></div><p class="meta">${esc([b.compte.nom,b.compte.telephone,[b.quartier,b.ville].filter(Boolean).join(', '),paysNom(b.pays)].join(' · '))} · ${pl(b.nb_articles,'article')}</p>
    <div class="btns">${b.statut!=='active'?`<button class="btn p" type="button" data-n="valider" data-id="${+b.id}">Valider</button>`:`<button class="btn" type="button" data-n="paye" data-id="${+b.id}">À la une payée hors appli</button>`}${b.statut!=='suspendue'?`<button class="btn dg" type="button" data-n="suspendre" data-id="${+b.id}">Suspendre</button>`:''}${waBtn(b.compte.telephone,`Bonjour ${b.compte.nom}, ici l’administration du réseau NEXORA Coiffure.`)}</div></div>`};
@@ -1064,9 +1107,11 @@ function vAdmin(){if(!lsGet(NA))return page(bandN('Administration','Réservé à
      `<div class="top" style="margin-top:14px"><p class="sum">${esc(moisNom)} · gagné par le réseau</p><div class="nav"><button type="button" data-n="mois" data-v="-1" aria-label="Mois précédent">‹</button><button type="button" data-n="mois" data-v="1" aria-label="Mois suivant">›</button></div></div><p class="big">${XOF(R.total_xof)}</p>
       <p class="sum">Commissions ventes ${XOF(R.commissions_ventes_xof)} · acomptes ${XOF(R.commissions_acomptes_xof)} · à la une ${XOF(R.une_xof)} · Salon Pro ${XOF(R.pro_xof)}</p><p class="sum">Volume vendu : ${XOF(R.volume_ventes_xof)} en ${pl(R.nb_ventes,'vente')} · ${pl(R.nb_acomptes,'acompte')}</p>`,`<div class="nav"><button type="button" data-n="admref">Actualiser</button></div>`),
    `${!payOK()?'<p class="warn">Paiement en ligne fermé : ajoutez CINETPAY_APIKEY et CINETPAY_SITE_ID dans Render pour encaisser dans l’application.</p>':payDemo()?demoBadge():''}
-   <div class="tiles" style="margin-top:16px">${[['Options demandées',D.length],['À valider',k.boutiques.en_attente],['À la une',k.boutiques.a_la_une],['Litiges',Vs.litiges.length],['Demandes de RDV (30 j)',k.demandes_30_jours]].map(([l,v])=>`<div class="tile"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+   <div class="tiles" style="margin-top:16px">${[['Options demandées',D.length],['Mots de passe oubliés',M.length],['À valider',k.boutiques.en_attente],['À la une',k.boutiques.a_la_une],['Litiges',Vs.litiges.length],['Demandes de RDV (30 j)',k.demandes_30_jours]].map(([l,v])=>`<div class="tile"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
    ${D.length?`<div class="sec"><h2>Options demandées (${D.length})</h2><p class="small">Activez quand vous avez reçu le paiement (Mobile Money, espèces) : l’option démarre et compte dans les revenus du mois.</p>${D.map(x=>`<div class="dem"><div class="dh"><b>${esc(x.nom)}</b><span class="stn st-nouvelle">${fmt(x.montant,x.devise)}</span></div><p class="meta">${x.objet==='pro'?'Salon Pro':'À la une'} · ${pl(x.mois,'mois','')} · ${x.cible==='boutique'?'boutique':'salon'}${x.pays?' · '+esc(paysNom(x.pays)):''} · demande n° ${+x.id} du ${esc(dshort(x.cree_le.slice(0,10)))}</p>${telLine(x.telephone)}
      <div class="btns"><button class="btn p" type="button" data-n="optok" data-id="${+x.id}">Payé : activer</button><button class="btn dg" type="button" data-n="optno" data-id="${+x.id}">Refuser</button>${waBtn(x.telephone,`Bonjour, ici NEXORA au sujet de votre demande ${x.objet==='pro'?'Salon Pro':'« À la une »'} n° ${x.id} : ${fmt(x.montant,x.devise)}.`)}</div></div>`).join('')}</div>`:''}
+   ${M.length?`<div class="sec"><h2>Mots de passe oubliés (${M.length})</h2><p class="small">Avant d’envoyer un code, vérifiez que c’est bien la personne : appelez le numéro du compte.</p>${M.map(x=>{const c=x.compte||{};return `<div class="dem"><div class="dh"><b>${esc(c.nom||'Compte')}</b><span class="stn ${x.statut==='code'?'st-acceptee':'st-nouvelle'}">${x.statut==='code'?'Code envoyé':'À traiter'}</span></div><p class="meta">${esc({salon:'Salon',vendeur:'Vendeur',cliente:'Cliente'}[c.role]||'')} · ${esc([c.ville,paysNom(c.pays||'')].filter(Boolean).join(', '))} · demandé le ${esc(dshort(x.cree_le.slice(0,10)))}${x.statut==='code'&&x.expire_le?' · code valable jusqu’au '+esc(new Date(x.expire_le).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):''}</p>${telLine(c.telephone)}
+     <div class="btns"><button class="btn p" type="button" data-n="mdpcode" data-id="${+x.id}">${x.statut==='code'?'Nouveau code':'Générer le code'}</button><button class="btn dg" type="button" data-n="mdpno" data-id="${+x.id}">Annuler</button></div></div>`}).join('')}</div>`:''}
    <div class="sec"><h2>À verser (${Vs.a_verser.length})</h2>${Vs.a_verser.map(x=>`<div class="dem"><div class="dh"><b>${esc(x.nom)}</b><span class="stn st-nouvelle">${fmt(x.montant,x.devise)}</span></div><p class="meta">${TYPEV[x.beneficiaire]} · ${esc(paysNom(x.pays))} · ${pl(x.nb,'élément')} · à envoyer sur ${esc(x.numero||'numéro non renseigné')}${x.moyen?' ('+esc(payLabel(x.moyen))+')':''}</p><div class="btns"><button class="btn p" type="button" data-n="verse" data-v="${esc(x.beneficiaire)}" data-id="${+x.id}">Versement fait</button></div></div>`).join('')||'<p class="small">Rien à verser.</p>'}</div>
    ${Vs.litiges.length?`<div class="sec"><h2>Litiges (${Vs.litiges.length})</h2>${Vs.litiges.map(c=>`<div class="dem"><div class="dh"><b>${esc(c.boutique?c.boutique.nom:'')}</b><span class="stn st-nouvelle">${fmt(c.total,c.devise)}</span></div><p class="meta">Acheteur : ${esc(c.acheteur.nom)} · ${esc(c.acheteur.telephone)} · N° ${esc(c.reference)}</p><p class="meta">« ${esc(c.probleme)} »</p><div class="btns"><button class="btn" type="button" data-n="decider" data-v="recue" data-id="${+c.id}">Payer le vendeur</button><button class="btn dg" type="button" data-n="decider" data-v="annulee" data-id="${+c.id}">Annuler (rembourser l’acheteur)</button></div></div>`).join('')}</div>`:''}
    <div class="sec"><h2>À valider (${att.length})</h2>${att.map(row).join('')||'<p class="small">Aucune boutique en attente.</p>'}</div>
@@ -1140,6 +1185,10 @@ g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-n]')
   else if(n==='statj'){st.statJ=+v;render()}
   else if(n==='demopt'){t.disabled=true;try{sheetDemande(await api('/api/options/demande',{method:'POST',body:{objet:v,code:t.dataset.id||''}}))}catch(x){toast(x.message)}t.disabled=false}
   else if(n==='optok')sheetOptOk(id);
+  else if(n==='mdp')sheetMdp();
+  else if(n==='mdpcode'){if(!arm(t))return;try{const r=await api('/api/admin/mots-de-passe/'+id+'/code',{method:'POST',admin:true});refresh('adm-mdp');const c=r.compte||{};
+    openSheet(shh('Code pour '+esc(c.nom||'le compte'),esc(c.telephone||''))+`<div class="grandcode">${esc(r.code)}</div><p>Valable 24 h, une seule fois. Envoyez-le <b>uniquement au numéro du compte</b>, après avoir vérifié que c’est bien la personne.</p><div class="btns">${waBtn(c.telephone,`Bonjour ${c.nom||''}, voici votre code NEXORA Coiffure pour changer de mot de passe : ${r.code} (valable 24 h). Dans l’application : « Mot de passe oublié ? », puis « J’ai déjà reçu un code ». Ne donnez ce code à personne.`,'Envoyer par WhatsApp')}</div><p class="small">Ce code ne sera plus affiché : s’il est perdu, générez-en un nouveau.</p>`)}catch(x){toast(x.message)}}
+  else if(n==='mdpno'){if(!arm(t))return;try{await api('/api/admin/mots-de-passe/'+id+'/annuler',{method:'POST',admin:true});refresh('adm-mdp');toast('Demande annulée')}catch(x){toast(x.message)}}
   else if(n==='optno'){if(!arm(t))return;try{await api('/api/admin/demandes-options/'+id,{method:'POST',admin:true,body:{action:'refuser'}});refresh('adm-do');toast('Demande refusée')}catch(x){toast(x.message)}}
   else if(n==='admref'){Object.keys(st.nd).forEach(x=>{if(x.startsWith('adm-'))delete st.nd[x]});render();toast('Données actualisées')}
   else if(n==='inviter')inviter();
