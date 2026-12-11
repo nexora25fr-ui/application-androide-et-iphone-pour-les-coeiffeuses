@@ -5,7 +5,10 @@ Sur Render :       voir render.yaml à la racine du dépôt.
 
 Sert aussi l'application web (dossier www/ du dépôt) à la racine « / ».
 """
+import json
 import logging
+import time
+import urllib.request
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -63,6 +66,36 @@ APK_ANDROID = "https://github.com/nexora25fr-ui/application-androide-et-iphone-p
 @app.get("/android", include_in_schema=False)
 def android():
     return RedirectResponse(APK_ANDROID, status_code=302)
+
+
+# Dernière version publiée de l'application Android (page Releases de GitHub), gardée 15 minutes :
+# l'application installée compare avec la sienne et propose « Nouvelle version disponible ».
+DEPOT = "nexora25fr-ui/application-androide-et-iphone-pour-les-coeiffeuses"
+_VERSION = {"t": 0.0, "v": None}
+
+
+def _telecharger_version() -> str | None:
+    req = urllib.request.Request(f"https://api.github.com/repos/{DEPOT}/releases/latest",
+                                 headers={"Accept": "application/vnd.github+json", "User-Agent": "nexora-coiffure"})
+    with urllib.request.urlopen(req, timeout=5) as r:  # noqa: S310 (adresse fixe)
+        return (json.load(r).get("tag_name") or "").lstrip("v") or None
+
+
+def derniere_version() -> str | None:
+    if time.time() - _VERSION["t"] < 900:
+        return _VERSION["v"]
+    try:
+        _VERSION["v"] = _telecharger_version()
+    except Exception:  # noqa: BLE001 — sans réponse de GitHub, on garde la dernière connue
+        logger.warning("Version Android : GitHub injoignable")
+    _VERSION["t"] = time.time()
+    return _VERSION["v"]
+
+
+@app.get("/api/version")
+def version():
+    v = derniere_version()
+    return {"android": {"version": v, "lien": "/android"} if v else None}
 
 
 @app.get("/api/pays")

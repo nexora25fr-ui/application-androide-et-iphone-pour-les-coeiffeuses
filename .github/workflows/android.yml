@@ -28,14 +28,33 @@ jobs:
       - run: npm ci
       - name: Construire www/ et le copier dans le projet Android
         run: npm run build && npx cap sync android
-      - name: Construire l'APK
+      - name: Construire l'APK (signature fixe NEXORA si le secret est là)
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        env:
+          NEXORA_SIGNING_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
+        run: |
+          if [ -n "$NEXORA_SIGNING_PASSWORD" ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -in signature/nexora-release.p12.enc -out "$RUNNER_TEMP/nexora.p12" -pass env:NEXORA_SIGNING_PASSWORD
+            export NEXORA_KEYSTORE="$RUNNER_TEMP/nexora.p12"
+            ./gradlew assembleRelease --no-daemon --stacktrace
+            rm -f "$RUNNER_TEMP/nexora.p12"
+            cp app/build/outputs/apk/release/app-release.apk ../app-construite.apk
+            # Contrôle : l'APK porte bien la signature NEXORA (empreinte dans signature/empreinte-sha256.txt)
+            APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+            "$APKSIGNER" verify --print-certs ../app-construite.apk | tee "$RUNNER_TEMP/certs.txt"
+            ATTENDU=$(tr -d ': \n' < signature/empreinte-sha256.txt | tr 'A-F' 'a-f')
+            grep -qi "SHA-256 digest: $ATTENDU" "$RUNNER_TEMP/certs.txt" || { echo "::error::Signature inattendue"; exit 1; }
+            echo "Signature NEXORA vérifiée."
+          else
+            echo "::warning::Secret ANDROID_SIGNING_PASSWORD absent : APK signé avec une clé de test (à réinstaller à chaque version)."
+            ./gradlew assembleDebug --no-daemon --stacktrace
+            cp app/build/outputs/apk/debug/app-debug.apk ../app-construite.apk
+          fi
       - name: Nommer l'APK
         run: |
           V=$(node -p "require('./package.json').version")
           mkdir -p sortie
-          cp android/app/build/outputs/apk/debug/app-debug.apk "sortie/nexora-coiffure-$V.apk"
+          cp app-construite.apk "sortie/nexora-coiffure-$V.apk"
           # Même fichier sous un nom fixe : le lien releases/latest/download/nexora-coiffure.apk
           # (page /telecharger/) donne toujours la dernière version.
           cp "sortie/nexora-coiffure-$V.apk" sortie/nexora-coiffure.apk

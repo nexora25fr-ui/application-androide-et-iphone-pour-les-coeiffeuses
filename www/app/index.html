@@ -17,7 +17,7 @@
 <script>
 /* Hors ligne : service worker, seulement sur un site web (pas dans l'appli native ni en fichier local). */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) {
-  addEventListener('load', () => navigator.serviceWorker.register('../sw.js?v=a3ac3739fc', { scope: '../' }).catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register('../sw.js?v=a4fc4004c7', { scope: '../' }).catch(() => {}));
 }
 </script>
 </head>
@@ -246,6 +246,10 @@ p.small a{color:var(--pink)}
 .choix b{display:block;font-size:18px}
 .chip input{margin:0;accent-color:var(--act)}
 .chips .chip{display:inline-flex}
+.maj{border:1.5px solid #d9a441;background:var(--card);border-radius:14px;padding:12px 14px;margin-top:12px}
+.maj b{display:block;font-size:16px}
+.maj span{display:block;font-size:14px;color:var(--mute);margin-top:2px}
+.maj .btns{margin-top:10px}.maj a.btn{text-decoration:none}
 .pw{position:relative}
 .pw input{padding-right:54px;width:100%}
 .oeil{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;background:none;color:var(--mute);display:grid;place-items:center;border-radius:10px}
@@ -398,7 +402,9 @@ function tress(items,h=40){const cs=(items&&items.length?items:[{c:'coupe'}]).sl
 
 /* ---------- views ---------- */
 const head=(title,sub,extra='')=>`<header class="band g"><div class="wrap"><div class="top"><p class="sal">${esc(st.set.name)}</p>${extra}</div><h1 class="d">${title}</h1>${sub?`<p class="sum">${sub}</p>`:''}</div></header>`;
-const noteHTML=()=>st.note?`<div class="g"><p class="note">${esc(st.note)}</p></div>`:'';
+/* Android app: banner when a newer version is published (the web versions update themselves) */
+const majHTML=()=>st.maj&&!st.majPlusTard?`<div class="g"><div class="wrap"><div class="maj"><b>Nouvelle version ${esc(st.maj.version)} disponible</b><span>Touchez « Télécharger », puis ouvrez le fichier pour l’installer par-dessus l’ancienne. Si le téléphone refuse, désinstallez d’abord l’ancienne version (une seule fois).</span><div class="btns"><a class="btn p" href="${esc(st.maj.lien)}" target="_blank" rel="noopener">Télécharger</a><button class="btn" type="button" data-n="majplustard">Plus tard</button></div></div></div></div>`:'';
+const noteHTML=()=>majHTML()+(st.note?`<div class="g"><p class="note">${esc(st.note)}</p></div>`:'');
 
 function vAgenda(){
   const d=st.day,T=today(),N=nowMin(),L=ofDay(d);needRange(d,d);
@@ -1223,6 +1229,7 @@ g('app').addEventListener('click',async e=>{const t=e.target.closest('[data-n]')
   else if(n==='demopt'){t.disabled=true;try{sheetDemande(await api('/api/options/demande',{method:'POST',body:{objet:v,code:t.dataset.id||''}}))}catch(x){toast(x.message)}t.disabled=false}
   else if(n==='optok')sheetOptOk(id);
   else if(n==='mdp')sheetMdp();
+  else if(n==='majplustard'){st.majPlusTard=true;render()}
   else if(n==='admrole'){(st.admF||(st.admF={r:'',q:''})).r=v;render()}
   else if(n==='cptbloq'||n==='cptact'){if(n==='cptbloq'&&!arm(t))return;try{await api('/api/admin/comptes/'+id,{method:'POST',admin:true,body:{statut:n==='cptbloq'?'bloque':'actif'}});refresh('adm-comptes','adm-ch','adm-b');toast(n==='cptbloq'?'Compte bloqué : il est déconnecté':'Compte réactivé')}catch(x){toast(x.message)}}
   else if(n==='mdpcode'){t.disabled=true;t.textContent='Génération…';try{const r=await api('/api/admin/mots-de-passe/'+id+'/code',{method:'POST',admin:true});refresh('adm-mdp');const c=r.compte||{};
@@ -1261,9 +1268,13 @@ async function cloudGet(){try{const r=await api('/api/mon-carnet');if(!r){toast(
    e=>{if(!e.target.closest('[data-a=ok]'))return;unpack(o);saveLocal();closeSheet();render();toast('Carnet récupéré')})}catch(x){toast(x.message)}}
 st.lastCloud=+(lsGet('carnet-cloud')||0)||0;
 let quitteLe=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){quitteLe=Date.now();return}if(API&&Date.now()-quitteLe>20000){st.nd={};render()}});
+const plusRecente=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false};
+async function verifMaj(){if(!st.native||!CAP||!CAP.App||!API)return;
+  try{const [info,v]=await Promise.all([CAP.App.getInfo(),api('/api/version',{auth:false})]);const der=v&&v.android&&v.android.version;
+    if(der&&info&&info.version&&plusRecente(der,info.version)){st.maj={version:der,lien:SITE+'/android'};render()}}catch(e){}}
 function notifBoot(){const L=LN();if(!L)return;try{L.addListener('localNotificationActionPerformed',a=>{const x=(a&&a.notification&&a.notification.extra)||{};if(!x.tab)return;st.tab=x.tab;st.nd={};render();if(x.rappels)sheetRappels(x.rappels)})}catch(e){}}
 notifBoot();
-function netBoot(){if(!API)return;loadTaux();api('/api/parametres',{auth:false}).then(p=>{st.pinfo=p;render()}).catch(()=>{});suiviPaiement();
+function netBoot(){if(!API)return;verifMaj();loadTaux();api('/api/parametres',{auth:false}).then(p=>{st.pinfo=p;render()}).catch(()=>{});suiviPaiement();
   if(st.net.compte){if(role()!=='salon')st.tab=tabsFor()[0][0];api('/api/comptes/moi').then(c=>{st.net.compte=c;saveNet();render()}).catch(()=>{})}
   else if(!lsGet(NP)&&!Object.keys(st.clients).length&&!Object.keys(st.rdv).length)st.tab='bienvenue';
   /* direct address to the administration: …/?admin */

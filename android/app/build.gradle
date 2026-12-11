@@ -20,10 +20,25 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Signature fixe (voir android/signature/LISEZ-MOI.md) : la fabrication GitHub déchiffre la clé
+    // avec le secret ANDROID_SIGNING_PASSWORD et donne son chemin dans NEXORA_KEYSTORE.
+    signingConfigs {
+        nexora {
+            def cle = System.getenv('NEXORA_KEYSTORE')
+            if (cle) {
+                storeFile file(cle)
+                storeType 'pkcs12'
+                storePassword System.getenv('NEXORA_SIGNING_PASSWORD')
+                keyAlias 'nexora'
+                keyPassword System.getenv('NEXORA_SIGNING_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            signingConfig System.getenv('NEXORA_KEYSTORE') ? signingConfigs.nexora : signingConfigs.debug
         }
     }
 }

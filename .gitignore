@@ -4,3 +4,9 @@ node_modules/
 __pycache__/
 .pytest_cache/
 *.db
+
+# Clés de signature en clair : jamais dans le dépôt (seule la version chiffrée .p12.enc y est)
+*.p12
+*.jks
+*.keystore
+app-construite.apk
