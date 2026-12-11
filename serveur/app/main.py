@@ -6,6 +6,7 @@ Sur Render :       voir render.yaml à la racine du dépôt.
 Sert aussi l'application web (dossier www/ du dépôt) à la racine « / ».
 """
 import json
+import re
 import logging
 import time
 import urllib.request
@@ -75,6 +76,18 @@ _VERSION = {"t": 0.0, "v": None}
 
 
 def _telecharger_version() -> str | None:
+    """Last published Android version. The public releases page redirects to
+    /releases/tag/vX.Y.Z and has no rate limit (unlike the GitHub API, shared
+    by every service on Render); the API is only a fallback."""
+    try:
+        req = urllib.request.Request(f"https://github.com/{DEPOT}/releases/latest", method="HEAD",
+                                     headers={"User-Agent": "nexora-coiffure"})
+        with urllib.request.urlopen(req, timeout=5) as r:  # noqa: S310 (adresse fixe)
+            m = re.search(r"/releases/tag/v?([0-9][0-9A-Za-z.\-]*)$", r.geturl())
+        if m:
+            return m.group(1)
+    except Exception:  # noqa: BLE001
+        pass
     req = urllib.request.Request(f"https://api.github.com/repos/{DEPOT}/releases/latest",
                                  headers={"Accept": "application/vnd.github+json", "User-Agent": "nexora-coiffure"})
     with urllib.request.urlopen(req, timeout=5) as r:  # noqa: S310 (adresse fixe)
@@ -82,13 +95,16 @@ def _telecharger_version() -> str | None:
 
 
 def derniere_version() -> str | None:
-    if time.time() - _VERSION["t"] < 900:
+    if time.time() < _VERSION["t"]:
         return _VERSION["v"]
     try:
-        _VERSION["v"] = _telecharger_version()
-    except Exception:  # noqa: BLE001 — sans réponse de GitHub, on garde la dernière connue
+        v = _telecharger_version()
+        if v:
+            _VERSION["v"] = v
+        _VERSION["t"] = time.time() + (900 if v else 120)
+    except Exception:  # noqa: BLE001 — sans réponse de GitHub, on garde la dernière connue et on réessaie bientôt
         logger.warning("Version Android : GitHub injoignable")
-    _VERSION["t"] = time.time()
+        _VERSION["t"] = time.time() + 120
     return _VERSION["v"]
 
 
