@@ -32,8 +32,13 @@ WWW = Path(__file__).resolve().parents[2] / "www"
 async def demarrage(application: FastAPI):
     if db.engine is None and db.SessionLocal is None:
         db.configurer(db.adresse_base())
-    db.creer_tables()
-    logger.info("Base prête : %s", db.engine is not None)
+    # Sans base joignable, le site démarre quand même : téléchargement Android, pages légales
+    # et carnet hors ligne restent disponibles ; seules les fonctions du réseau répondent en erreur.
+    try:
+        db.creer_tables()
+        logger.info("Base prête : %s", db.engine is not None)
+    except Exception:  # noqa: BLE001
+        logger.exception("Base de données injoignable : le site démarre sans le réseau")
     yield
 
 
