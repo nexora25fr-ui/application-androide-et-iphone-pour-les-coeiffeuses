@@ -12,6 +12,7 @@ Tout ce qu'il faut pour aller chercher les premiers vendeurs, salons et clientes
 | `video/NEXORA-Coiffure-pub.mp4` | Vidéo publicitaire verticale de 40 s (1080 × 1920, MP4) pour statut WhatsApp, TikTok, Reels, Facebook : agenda, rappels WhatsApp, acompte, mèches, chiffres des vendeurs, puis lien et QR code. Muette (bande son silencieuse) : ajoutez une musique avec CapCut ou InShot si vous voulez |
 | `messages-whatsapp.md` | Messages prêts à copier : premier contact, relance, après l'inscription |
 | `argumentaire.md` | Chiffres, pitch en 30 secondes, réponses aux objections |
+| `recrutement-testeurs.md` | Recruter les 12 testeurs exigés par Google Play (14 jours) : messages de recrutement, lien du test, rappel, remerciement, tableau de suivi |
 | `source/` | Fichiers de fabrication (HTML, captures, QR code) |
 
 Le QR code des affiches ouvre **https://nexora-carnet-salon.onrender.com** (vérifié).
