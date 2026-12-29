@@ -42,6 +42,10 @@ def configurer(url: str | None) -> None:
         engine, SessionLocal = None, None
         return
     options = {"pool_pre_ping": True}
+    if "-pooler." in url:
+        # Adresse « pooled » de Neon (PgBouncer en mode transaction) : sans requêtes
+        # préparées, aucune erreur « prepared statement does not exist ».
+        options["connect_args"] = {"prepare_threshold": None}
     if url.startswith("sqlite"):
         options = {"connect_args": {"check_same_thread": False}}
         if url in ("sqlite://", "sqlite:///:memory:"):

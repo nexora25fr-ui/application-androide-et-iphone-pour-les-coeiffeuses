@@ -11,8 +11,9 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.10
-      # Adresse INTERNE de la base PostgreSQL Render (celle de nexora-store peut servir :
-      # toutes les tables du carnet commencent par carnet_). À coller dans Render, jamais dans GitHub.
+      # Adresse de la base PostgreSQL Neon (projet nexora-coiffure, partagée avec nexora-store :
+      # toutes les tables du carnet commencent par carnet_). L'adresse « pooled » (-pooler) convient.
+      # À coller dans Render, jamais dans un fichier du dépôt.
       - key: DATABASE_URL
         sync: false
       # Jeton d'administration du réseau, créé au hasard par Render (Environment → voir la valeur).
