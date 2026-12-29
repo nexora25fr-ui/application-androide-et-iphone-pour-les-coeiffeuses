@@ -1,0 +1,44 @@
+# Copie la base PostgreSQL de Render vers Neon (NEXORA Coiffure et NEXORA Store ensemble).
+# Lancement à la main seulement : Actions → « Déménager la base vers Neon » → Run workflow.
+# Secrets à créer avant (Settings → Secrets and variables → Actions), à supprimer après :
+#   ANCIENNE_BASE_URL : Render → nexora-carnet-db → Connect → External Database URL
+#   NOUVELLE_BASE_URL : Neon → Connect → adresse de connexion (sans « pooled »)
+# L'ancienne base est seulement lue. Le dépôt étant public, aucune donnée n'est affichée.
+name: Déménager la base vers Neon
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Écrire DEMENAGER pour lancer la copie"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demenager-base
+  cancel-in-progress: false
+
+jobs:
+  copier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Vérifier la confirmation
+        if: ${{ inputs.confirmation != 'DEMENAGER' }}
+        run: |
+          echo "::error::Écrivez DEMENAGER (en majuscules) dans la case pour lancer la copie."
+          exit 1
+
+      - uses: actions/checkout@v7
+
+      - name: Préparer les outils PostgreSQL 18
+        run: docker pull -q postgres:18-alpine
+
+      - name: Copier et vérifier
+        env:
+          ANCIENNE_BASE_URL: ${{ secrets.ANCIENNE_BASE_URL }}
+          NOUVELLE_BASE_URL: ${{ secrets.NOUVELLE_BASE_URL }}
+          PGRUN: docker run --rm -i -e PGCONNECT_TIMEOUT=30 postgres:18-alpine
+        run: bash outils/demenager_base.sh
