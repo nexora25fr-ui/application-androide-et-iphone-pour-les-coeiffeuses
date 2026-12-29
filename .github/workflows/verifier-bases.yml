@@ -1,0 +1,35 @@
+# Après le déménagement : quelle base les sites utilisent-ils vraiment ?
+# Compte les connexions ouvertes sur l'ancienne base (Render) et sur la nouvelle (Neon).
+# N'affiche que des nombres (le dépôt est public). À lancer à la main (onglet Actions).
+name: Vérifier les bases (connexions)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ANCIENNE_BASE_URL: ${{ secrets.ANCIENNE_BASE_URL }}
+      NOUVELLE_BASE_URL: ${{ secrets.NOUVELLE_BASE_URL }}
+    steps:
+      - name: Compter les connexions des sites sur chaque base
+        run: |
+          set -euo pipefail
+          docker pull -q postgres:18-alpine >/dev/null
+          REQ="select count(*) from pg_stat_activity
+               where usename = current_user and pid <> pg_backend_pid() and backend_type = 'client backend'"
+          for nom in ANCIENNE NOUVELLE; do
+            url="${nom}_BASE_URL"; url="${!url}"
+            # Connexion directe (sans -pooler) : sinon notre requête pourrait prendre la
+            # connexion même d'un site, qui ne serait alors pas comptée.
+            url=${url/-pooler./.}
+            if [ -z "$url" ]; then echo "$nom : secret absent"; continue; fi
+            n=$(docker run --rm -i -e PGCONNECT_TIMEOUT=30 postgres:18-alpine psql "$url" -X -At -c "$REQ" 2>/dev/null || echo "injoignable")
+            echo "Base $nom : $n connexion(s) ouverte(s) par les sites"
+            echo "- Base $nom : $n connexion(s) ouverte(s) par les sites" >> "$GITHUB_STEP_SUMMARY"
+          done
