@@ -14,6 +14,9 @@ set -euo pipefail
 : "${ANCIENNE_BASE_URL:?secret ANCIENNE_BASE_URL manquant}"
 : "${NOUVELLE_BASE_URL:?secret NOUVELLE_BASE_URL manquant}"
 PGRUN=${PGRUN-}
+# Neon donne d'abord l'adresse « pooled » (…-pooler.…) : pour une copie complète il faut la
+# connexion directe, qui est la même adresse sans « -pooler ».
+NOUVELLE_BASE_URL=${NOUVELLE_BASE_URL/-pooler./.}
 TRAVAIL=$(mktemp -d)
 trap 'rm -rf "$TRAVAIL"' EXIT
 
