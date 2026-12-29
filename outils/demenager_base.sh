@@ -26,6 +26,8 @@ COMPTES="select table_name, (xpath('/row/n/text()', query_to_xml(format('select 
          from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1"
 
 echo "1. Connexion aux deux bases"
+region() { printf '%s' "$1" | sed -E 's#^[^@]*@([^/:?]*).*#\1#' | grep -oE '[a-z]{2}-[a-z]+-[0-9]+|oregon|frankfurt|ohio|virginia|singapore' | head -1 || true; }
+echo "   ancienne base : région $(region "$ANCIENNE_BASE_URL") ; nouvelle base : région $(region "$NOUVELLE_BASE_URL")"
 V_ANC=$(sql "$ANCIENNE_BASE_URL" "show server_version_num") || { echo "::error::Impossible de se connecter à l'ancienne base (vérifiez ANCIENNE_BASE_URL : l'adresse EXTERNE de Render)."; exit 1; }
 V_NOU=$(sql "$NOUVELLE_BASE_URL" "show server_version_num") || { echo "::error::Impossible de se connecter à la nouvelle base (vérifiez NOUVELLE_BASE_URL)."; exit 1; }
 M_ANC=$((V_ANC / 10000)); M_NOU=$((V_NOU / 10000))
