@@ -103,7 +103,9 @@ Dossier `kit-lancement/` : affiches A4 pour les salons et pour les vendeurs (PDF
 Le serveur (`serveur/`, FastAPI + PostgreSQL) se déploie comme `nexora-store`. Pour encaisser dans l'application, voir aussi « Ouvrir le paiement en ligne ».
 
 1. Dans Render : **New → Blueprint**, choisir ce dépôt (si Render ne le voit pas, lui donner accès au dépôt dans GitHub). Le fichier `render.yaml` crée le service `nexora-carnet-salon`.
-2. Quand Render demande `DATABASE_URL`, coller l'**Internal Database URL** d'une base PostgreSQL Render. Celle de `nexora-store` convient : toutes les tables du carnet commencent par `carnet_`. Ne jamais mettre cette adresse dans GitHub.
+2. Quand Render demande `DATABASE_URL`, coller l'adresse de la base **Neon** (projet `nexora-coiffure`, bouton *Connect* → *Copy*), la même que celle de `nexora-store` : toutes les tables du carnet commencent par `carnet_`. L'adresse « pooled » (avec `-pooler`) convient. Ne jamais mettre cette adresse dans un fichier du dépôt.
+
+   > Depuis le 30/12/2026, la base est chez Neon (offre gratuite, sans date d'expiration) : l'ancienne base gratuite Render `nexora-carnet-db` expirait le 31/12/2026. Le déménagement s'est fait avec le flux GitHub « Déménager la base vers Neon » (`outils/demenager_base.sh`), puis « Vérifier les bases (connexions) ».
 3. Après le déploiement, vérifier https://nexora-carnet-salon.onrender.com/health (réponse `{"statut":"ok"}`) puis `/ready` (connexion à la base).
 4. Récupérer le jeton d'administration : service → *Environment* → `NEXORA_ADMIN_TOKEN`.
 5. Si Render a donné une autre adresse que `nexora-carnet-salon.onrender.com`, la mettre dans `config.json`, puis `npm run build` et envoyer : le site, l'APK et l'iPhone utiliseront la nouvelle adresse.
