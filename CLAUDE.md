@@ -14,3 +14,4 @@
 
 - Clientes, salons, vendeurs : https://nexora-carnet-salon.onrender.com, qui renvoie vers `/app/` (lien à partager : `/telecharger` ; Android direct : `/android`). Ne jamais remettre l'application installable à la racine : son périmètre engloberait `/admin/` et Chrome confondrait les deux applications.
 - Administration (propriétaire seulement) : **NEXORA Admin**, https://nexora-carnet-salon.onrender.com/admin/ (clé `NEXORA_ADMIN_TOKEN` du service Render `nexora-carnet-salon` ; ne jamais l'écrire ni la demander dans une conversation).
+- Base de données (partagée par nexora-carnet-salon et nexora-store) : **Neon**, projet `nexora-coiffure` (AWS US West 2, offre gratuite sans expiration), depuis le 30/12/2026. L'adresse est seulement dans `DATABASE_URL` des deux services Render : ne jamais l'écrire ni la demander dans une conversation.
