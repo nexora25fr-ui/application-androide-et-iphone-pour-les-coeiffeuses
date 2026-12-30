@@ -17,7 +17,7 @@
 <script>
 /* Hors ligne : service worker, seulement sur un site web (pas dans l'appli native ni en fichier local). */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=a4fc4004c7', { scope: './' }).catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=a9665aa4fc', { scope: './' }).catch(() => {}));
 }
 </script>
 </head>
@@ -403,7 +403,7 @@ function tress(items,h=40){const cs=(items&&items.length?items:[{c:'coupe'}]).sl
 /* ---------- views ---------- */
 const head=(title,sub,extra='')=>`<header class="band g"><div class="wrap"><div class="top"><p class="sal">${esc(st.set.name)}</p>${extra}</div><h1 class="d">${title}</h1>${sub?`<p class="sum">${sub}</p>`:''}</div></header>`;
 /* Android app: banner when a newer version is published (the web versions update themselves) */
-const majHTML=()=>st.maj&&!st.majPlusTard?`<div class="g"><div class="wrap"><div class="maj"><b>Nouvelle version ${esc(st.maj.version)} disponible</b><span>Touchez « Télécharger », puis ouvrez le fichier pour l’installer par-dessus l’ancienne. Si le téléphone refuse, désinstallez d’abord l’ancienne version (une seule fois).</span><div class="btns"><a class="btn p" href="${esc(st.maj.lien)}" target="_blank" rel="noopener">Télécharger</a><button class="btn" type="button" data-n="majplustard">Plus tard</button></div></div></div></div>`:'';
+const majHTML=()=>st.maj&&!st.majPlusTard?`<div class="g"><div class="wrap"><div class="maj"><b>Nouvelle version ${esc(st.maj.version)} disponible</b><span>Touchez « Télécharger », puis ouvrez le fichier : la nouvelle version s’installe par-dessus l’ancienne, sans rien perdre. Si le téléphone refuse : faites d’abord une sauvegarde (Tarifs → Sauvegarde), puis désinstallez l’ancienne version.</span><div class="btns"><a class="btn p" href="${esc(st.maj.lien)}" target="_blank" rel="noopener">Télécharger</a><button class="btn" type="button" data-n="majplustard">Plus tard</button></div></div></div></div>`:'';
 const noteHTML=()=>majHTML()+(st.note?`<div class="g"><p class="note">${esc(st.note)}</p></div>`:'');
 
 function vAgenda(){

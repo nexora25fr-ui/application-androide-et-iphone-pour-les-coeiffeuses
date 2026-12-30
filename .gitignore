@@ -10,3 +10,4 @@ __pycache__/
 *.jks
 *.keystore
 app-construite.apk
+app-construite.aab

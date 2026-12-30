@@ -36,9 +36,11 @@ jobs:
           if [ -n "$NEXORA_SIGNING_PASSWORD" ]; then
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -in signature/nexora-release.p12.enc -out "$RUNNER_TEMP/nexora.p12" -pass env:NEXORA_SIGNING_PASSWORD
             export NEXORA_KEYSTORE="$RUNNER_TEMP/nexora.p12"
-            ./gradlew assembleRelease --no-daemon --stacktrace
+            # APK (téléchargement direct) et AAB (fichier à déposer sur Google Play), même signature
+            ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
             rm -f "$RUNNER_TEMP/nexora.p12"
             cp app/build/outputs/apk/release/app-release.apk ../app-construite.apk
+            cp app/build/outputs/bundle/release/app-release.aab ../app-construite.aab
             # Contrôle : l'APK porte bien la signature NEXORA (empreinte dans signature/empreinte-sha256.txt)
             APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
             "$APKSIGNER" verify --print-certs ../app-construite.apk | tee "$RUNNER_TEMP/certs.txt"
@@ -58,10 +60,12 @@ jobs:
           # Même fichier sous un nom fixe : le lien releases/latest/download/nexora-coiffure.apk
           # (page /telecharger/) donne toujours la dernière version.
           cp "sortie/nexora-coiffure-$V.apk" sortie/nexora-coiffure.apk
+          # Fichier pour Google Play (seulement quand la signature NEXORA est là)
+          if [ -f app-construite.aab ]; then cp app-construite.aab "sortie/nexora-coiffure-$V.aab"; fi
       - uses: actions/upload-artifact@v7
         with:
           name: nexora-coiffure-android
-          path: sortie/*.apk
+          path: sortie/*
           if-no-files-found: error
       - name: Publier la version si elle est nouvelle
         # Crée la version vX.Y.Z (page Releases, avec l'APK) quand la version de package.json
@@ -74,6 +78,6 @@ jobs:
           if gh release view "v$V" >/dev/null 2>&1; then
             echo "La version v$V est déjà publiée : rien à faire."
           else
-            gh release create "v$V" sortie/*.apk --target "$GITHUB_SHA" \
+            gh release create "v$V" sortie/* --target "$GITHUB_SHA" \
               --title "NEXORA Coiffure $V" --generate-notes
           fi
